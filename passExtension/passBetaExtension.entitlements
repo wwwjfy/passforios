@@ -4,11 +4,11 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.me.mssun.passforiosbeta</string>
+		<string>group.net.wwwjfy.passforios</string>
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)group.me.mssun.passforiosbeta</string>
+		<string>$(AppIdentifierPrefix)group.net.wwwjfy.passforiosbeta.find-login-action-extension</string>
 	</array>
 </dict>
 </plist>

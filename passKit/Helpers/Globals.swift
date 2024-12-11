@@ -12,9 +12,9 @@ import UIKit
 public final class Globals {
     public static let bundleIdentifier: String = {
         #if BETA
-            return "me.mssun.passforiosbeta"
+            return "net.wwwjfy.passforiosbeta"
         #else
-            return "me.mssun.passforios"
+            return "net.wwwjfy.passforios"
         #endif
     }()
 
