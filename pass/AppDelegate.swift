@@ -6,13 +6,11 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import CoreData
 import passKit
 import SVProgressHUD
-import SwiftyUserDefaults
 import UIKit
 
-@UIApplicationMain
+@main
 class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
@@ -22,8 +20,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func application(_: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        if window?.rootViewController is PasscodeLockViewController {
-            window?.frame = UIScreen.main.bounds
+        if window?.rootViewController is PasscodeLockViewController, let bounds = window?.windowScene?.screen.bounds {
+            window?.frame = bounds
         }
         return .all
     }
