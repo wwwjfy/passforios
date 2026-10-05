@@ -14,10 +14,6 @@ import UIKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
-    enum ViewTag: Int {
-        case blur = 100, appicon
-    }
-
     var window: UIWindow?
 
     lazy var passcodeLockPresenter = PasscodeLockPresenter(mainWindow: self.window)
@@ -61,26 +57,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
         // Use this method to pause ongoing tasks, disable timers, and invalidate graphics rendering callbacks. Games should use this method to pause the game.
 
-        // Display a blur effect view
-        let blurEffect = UIBlurEffect(style: UIBlurEffect.Style.light)
-        let blurEffectView = UIVisualEffectView(effect: blurEffect)
-        blurEffectView.frame = (window?.frame)!
-        blurEffectView.tag = ViewTag.blur.rawValue
-        blurEffectView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        window?.addSubview(blurEffectView)
-
-        // Display the Pass icon in the middle of the screen
-        let iconsDictionary = Bundle.main.infoDictionary?["CFBundleIcons"] as? NSDictionary
-        let primaryIconsDictionary = iconsDictionary?["CFBundlePrimaryIcon"] as? NSDictionary
-        let iconFiles = primaryIconsDictionary!["CFBundleIconFiles"] as! NSArray
-        let appIcon = UIImage(named: iconFiles.lastObject as! String)
-        let appIconView = UIImageView(image: appIcon)
-        appIconView.layer.cornerRadius = (appIcon?.size.height)! / 5
-        appIconView.layer.masksToBounds = true
-        appIconView.center = (window?.center)!
-        appIconView.tag = ViewTag.appicon.rawValue
-        window?.addSubview(appIconView)
-
+        window?.showPrivacyCover()
         PersistenceController.shared.save()
     }
 
@@ -97,8 +74,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidBecomeActive(_: UIApplication) {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
 
-        window?.viewWithTag(ViewTag.appicon.rawValue)?.removeFromSuperview()
-        window?.viewWithTag(ViewTag.blur.rawValue)?.removeFromSuperview()
+        window?.hidePrivacyCover()
     }
 
     func applicationWillTerminate(_: UIApplication) {
