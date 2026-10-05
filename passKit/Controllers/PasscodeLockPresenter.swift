@@ -28,7 +28,11 @@ open class PasscodeLockPresenter {
 
         // new window
         mainWindow?.endEditing(true)
-        passcodeLockWindow = UIWindow(frame: mainWindow!.frame)
+        if let windowScene = mainWindow?.windowScene {
+            passcodeLockWindow = UIWindow(windowScene: windowScene)
+        } else {
+            passcodeLockWindow = UIWindow(frame: mainWindow!.frame)
+        }
         moveWindowsToFront(windowLevel: windowLevel)
         passcodeLockWindow?.isHidden = false
 
