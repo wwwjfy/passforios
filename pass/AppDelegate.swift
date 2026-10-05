@@ -22,10 +22,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Override point for customization after application launch.
         SVProgressHUD.setMinimumSize(CGSize(width: 150, height: 100))
         passcodeLockPresenter.present(windowLevel: UIApplication.shared.windows.last?.windowLevel.rawValue)
-        if let shortcutItem = launchOptions?[UIApplication.LaunchOptionsKey.shortcutItem] as? UIApplicationShortcutItem {
-            if shortcutItem.type == Globals.bundleIdentifier + ".search" {
-                perform(#selector(postSearchNotification), with: nil, afterDelay: 0.4)
-            }
+        if let shortcutItem = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem, SearchShortcut.matches(shortcutItem) {
+            SearchShortcut.postSearchNotification()
         }
         UNUserNotificationCenter.current().delegate = NotificationCenterDispatcher.shared
         return true
@@ -38,18 +36,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return .all
     }
 
-    @objc
-    func postSearchNotification() {
-        NotificationCenter.default.post(name: .passwordSearch, object: nil)
-    }
-
     func application(_: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler _: @escaping (Bool) -> Void) {
-        if shortcutItem.type == Globals.bundleIdentifier + ".search" {
-            let tabBarController = window!.rootViewController as! UITabBarController
-            tabBarController.selectedIndex = 0
-            let navigationController = tabBarController.selectedViewController as! UINavigationController
-            navigationController.popToRootViewController(animated: false)
-            perform(#selector(postSearchNotification), with: nil, afterDelay: 0.4)
+        if SearchShortcut.matches(shortcutItem) {
+            SearchShortcut.handle(in: window)
         }
     }
 
