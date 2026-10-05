@@ -15,7 +15,7 @@ Spec: [SPEC.md](SPEC.md) · Branch: `iOS27` · One commit per task.
 | T1 | Scene-aware `PasscodeLockPresenter` | 1 prep | no | ✅ done |
 | T2 | Extract privacy cover → `UIWindow+PrivacyCover` | 1 prep | no | ✅ done |
 | T3 | Extract Search shortcut → `SearchShortcut` | 1 prep | no | ✅ done |
-| T4 | Add dormant `SceneDelegate` | 1 prep | no (not wired) | ☐ |
+| T4 | Add dormant `SceneDelegate` | 1 prep | no (not wired) | ✅ done |
 | T5 | **Switch** to scene life cycle | 2 | **yes** | ☐ |
 | T6 | Cleanup deprecated APIs | 3 | no | ☐ |
 | T7 | Verify (sim + tests + manual checklist) | 4 | — | ☐ |
