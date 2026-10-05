@@ -18,7 +18,7 @@ Spec: [SPEC.md](SPEC.md) · Branch: `iOS27` · One commit per task.
 | T4 | Add dormant `SceneDelegate` | 1 prep | no (not wired) | ✅ done |
 | T5 | **Switch** to scene life cycle | 2 | **yes** | ✅ done |
 | T6 | Cleanup deprecated APIs | 3 | no | ✅ done |
-| T7 | Verify (sim + tests + manual checklist) | 4 | — | ☐ |
+| T7 | Verify (sim + tests + manual checklist) | 4 | — | 🟡 automated ✅, manual pending |
 
 ```
  T1 ─┐
