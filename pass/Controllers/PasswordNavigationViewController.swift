@@ -133,7 +133,9 @@ class PasswordNavigationViewController: UIViewController {
         configureTableViewDataSource(in: dir, isShowFolder: Defaults.isShowFolderOn)
         tableView.addGestureRecognizer(gestureRecognizer)
         tableView.delegate = self
-        tableView.layoutIfNeeded()
+        if tableView.window != nil {
+            tableView.layoutIfNeeded()
+        }
         tableView.contentInset.top = 8
         let atribbutedTitle = "LastSynced".localize() + ": \(PasswordStore.shared.lastSyncedTimeString)"
         refreshControl.attributedTitle = NSAttributedString(string: atribbutedTitle)
@@ -412,7 +414,9 @@ extension PasswordNavigationViewController {
 
     func resetViews() {
         configureTableView(in: parentPasswordEntity)
-        tableView.layoutIfNeeded()
+        if tableView.window != nil {
+            tableView.layoutIfNeeded()
+        }
         tableView.reloadData()
         configureNavigationItem()
         configureTabBarItem()
