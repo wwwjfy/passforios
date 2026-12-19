@@ -10,7 +10,7 @@
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)group.net.wwwjfy.passforiosbeta</string>
+		<string>$(AppIdentifierPrefix)net.wwwjfy.passforios.auto-fill-credential-extension</string>
 	</array>
 </dict>
 </plist>

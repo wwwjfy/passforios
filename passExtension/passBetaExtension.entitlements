@@ -8,7 +8,7 @@
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)group.net.wwwjfy.passforiosbeta.find-login-action-extension</string>
+		<string>$(AppIdentifierPrefix)group.net.wwwjfy.passforios.find-login-action-extension</string>
 	</array>
 </dict>
 </plist>

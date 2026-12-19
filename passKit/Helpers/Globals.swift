@@ -10,13 +10,7 @@ import Foundation
 import UIKit
 
 public final class Globals {
-    public static let bundleIdentifier: String = {
-        #if BETA
-            return "net.wwwjfy.passforiosbeta"
-        #else
-            return "net.wwwjfy.passforios"
-        #endif
-    }()
+    public static let bundleIdentifier = "net.wwwjfy.passforios"
 
     public static let groupIdentifier = "group." + bundleIdentifier
     public static let passKitBundleIdentifier = bundleIdentifier + ".passKit"
