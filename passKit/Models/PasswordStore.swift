@@ -7,9 +7,8 @@
 //
 
 import Foundation
-import KeychainAccess
-import UIKit
 
+/// Facade over the password store services: keeps the working copy, the index and the notifications in step.
 public class PasswordStore {
     public static let shared = PasswordStore()
     private static let dateFormatter: DateFormatter = {
@@ -19,46 +18,58 @@ public class PasswordStore {
         return dateFormatter
     }()
 
-    public var storeURL: URL
+    public let repository: RepositoryService
+    public let crypto: PasswordCrypto
+    public let index: PasswordIndex
+    public let secrets: SecretsStore
 
-    public var gitRepository: (any GitRepository)?
+    private let notificationCenter = NotificationCenter.default
+
+    init(url: URL = Globals.repositoryURL, index: PasswordIndex = PasswordIndex(), secrets: SecretsStore = SecretsStore()) {
+        self.repository = RepositoryService(storeURL: url)
+        self.crypto = PasswordCrypto(storeURL: url)
+        self.index = index
+        self.secrets = secrets
+
+        // Migration
+        importExistingKeysIntoKeychain()
+    }
+
+    private func importExistingKeysIntoKeychain() {
+        // App Store update: v0.5.1 -> v0.6.0
+        try? KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: Globals.pgpPublicKeyPath).importKeyFromFileSharing()
+        try? KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Globals.pgpPrivateKeyPath).importKeyFromFileSharing()
+        try? KeyFileManager(keyType: SSHKey.PRIVATE, keyPath: Globals.gitSSHPrivateKeyPath).importKeyFromFileSharing()
+        Defaults.pgpPublicKeyArmor = nil
+        Defaults.pgpPrivateKeyArmor = nil
+        Defaults.gitSSHPrivateKeyArmor = nil
+    }
+
+    // MARK: - Repository
+
+    public var storeURL: URL {
+        repository.storeURL
+    }
+
+    public var gitRepository: (any GitRepository)? {
+        repository.gitRepository
+    }
 
     /// `nil` when the configured name or email is not a valid git signature.
     public var gitSignatureForNow: GitSignature? {
-        let signature = GitSignature(
-            name: Defaults.gitSignatureName ?? Globals.gitSignatureDefaultName,
-            email: Defaults.gitSignatureEmail ?? Globals.gitSignatureDefaultEmail
-        )
-        return signature.isValid ? signature : nil
-    }
-
-    public let secrets: SecretsStore
-    public let crypto: PasswordCrypto
-    public let index: PasswordIndex
-
-    public var gitPassword: String? {
-        get { secrets.gitPassword }
-        set { secrets.gitPassword = newValue }
-    }
-
-    public var gitSSHPrivateKeyPassphrase: String? {
-        get { secrets.gitSSHPrivateKeyPassphrase }
-        set { secrets.gitSSHPrivateKeyPassphrase = newValue }
-    }
-
-    private let fileManager = FileManager.default
-    private let notificationCenter = NotificationCenter.default
-
-    public var numberOfPasswords: Int {
-        index.numberOfPasswords
+        repository.signatureForNow
     }
 
     public var sizeOfRepositoryByteCount: UInt64 {
-        (try? fileManager.allocatedSizeOfDirectoryAtURL(directoryURL: storeURL)) ?? 0
+        repository.sizeInBytes
+    }
+
+    public var numberOfCommits: Int? {
+        repository.numberOfCommits
     }
 
     public var numberOfLocalCommits: Int {
-        (try? getLocalCommits()).map(\.count) ?? 0
+        (try? repository.localCommits()).map(\.count) ?? 0
     }
 
     public var lastSyncedTime: Date? {
@@ -75,40 +86,22 @@ public class PasswordStore {
         return formatter.string(from: date)
     }
 
-    public var numberOfCommits: Int? {
-        gitRepository?.numberOfCommits()
-    }
-
-    init(url: URL = Globals.repositoryURL, index: PasswordIndex = PasswordIndex(), secrets: SecretsStore = SecretsStore()) {
-        self.storeURL = url
-        self.secrets = secrets
-        self.crypto = PasswordCrypto(storeURL: url)
-        self.index = index
-
-        // Migration
-        importExistingKeysIntoKeychain()
-
-        do {
-            if fileManager.fileExists(atPath: storeURL.path) {
-                try self.gitRepository = ObjectiveGitRepository(with: storeURL)
-            }
-        } catch {
-            print(error)
-        }
-    }
-
-    private func importExistingKeysIntoKeychain() {
-        // App Store update: v0.5.1 -> v0.6.0
-        try? KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: Globals.pgpPublicKeyPath).importKeyFromFileSharing()
-        try? KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Globals.pgpPrivateKeyPath).importKeyFromFileSharing()
-        try? KeyFileManager(keyType: SSHKey.PRIVATE, keyPath: Globals.gitSSHPrivateKeyPath).importKeyFromFileSharing()
-        Defaults.pgpPublicKeyArmor = nil
-        Defaults.pgpPrivateKeyArmor = nil
-        Defaults.gitSSHPrivateKeyArmor = nil
-    }
-
     public func repositoryExists() -> Bool {
-        fileManager.fileExists(atPath: Globals.repositoryURL.path)
+        repository.exists
+    }
+
+    public func getRecentCommits(count: Int) throws -> [GitCommit] {
+        try repository.recentCommits(count: count)
+    }
+
+    public func getLatestUpdateInfo(path: String) -> String {
+        guard let lastCommitDate = try? repository.lastCommitDate(path: path) else {
+            return "Unknown".localize()
+        }
+        if Date().timeIntervalSince(lastCommitDate) <= 60 {
+            return "JustNow".localize()
+        }
+        return Self.dateFormatter.string(from: lastCommitDate)
     }
 
     public func cloneRepository(
@@ -118,18 +111,23 @@ public class PasswordStore {
         transferProgressBlock: @escaping TransferProgressHandler = { _, _ in },
         checkoutProgressBlock: @escaping CheckoutProgressHandler = { _ in }
     ) throws {
-        try? fileManager.removeItem(at: storeURL)
-        gitPassword = nil
-        gitSSHPrivateKeyPassphrase = nil
+        secrets.gitPassword = nil
+        secrets.gitSSHPrivateKeyPassphrase = nil
         do {
-            gitRepository = try ObjectiveGitRepository(from: remoteRepoURL, to: storeURL, branchName: branchName, options: options, transferProgressBlock: transferProgressBlock, checkoutProgressBlock: checkoutProgressBlock)
+            try repository.clone(
+                from: remoteRepoURL,
+                branchName: branchName,
+                options: options,
+                transferProgressBlock: transferProgressBlock,
+                checkoutProgressBlock: checkoutProgressBlock
+            )
         } catch {
             Defaults.lastSyncedTime = nil
             DispatchQueue.main.async {
                 self.index.deleteAll()
                 self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
             }
-            throw (error)
+            throw error
         }
         Defaults.lastSyncedTime = Date()
         DispatchQueue.main.async {
@@ -142,10 +140,7 @@ public class PasswordStore {
         options: GitCredentialOptions,
         progressBlock: @escaping TransferProgressHandler = { _, _ in }
     ) throws {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        try gitRepository.pull(options: options, transferProgressBlock: progressBlock)
+        try repository.pull(options: options, progressBlock: progressBlock)
         Defaults.lastSyncedTime = Date()
         index.setAllSynced()
         DispatchQueue.main.async {
@@ -154,11 +149,28 @@ public class PasswordStore {
         }
     }
 
-    public func getRecentCommits(count: Int) throws -> [GitCommit] {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        return try gitRepository.getRecentCommits(count: count)
+    public func pushRepository(
+        options: GitCredentialOptions,
+        transferProgressBlock: @escaping PushProgressHandler = { _, _ in }
+    ) throws {
+        try repository.push(options: options, transferProgressBlock: transferProgressBlock)
+    }
+
+    /// Discards the local commits and returns how many there were.
+    public func reset() throws -> Int {
+        let localCommitsCount = try repository.reset()
+        index.setAllSynced()
+        index.rebuild(from: storeURL)
+
+        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+        notificationCenter.post(name: .passwordStoreChangeDiscarded, object: nil)
+        return localCommitsCount
+    }
+
+    // MARK: - Index
+
+    public var numberOfPasswords: Int {
+        index.numberOfPasswords
     }
 
     public func fetchPasswordEntityCoreData(parent: PasswordEntity?) -> [PasswordEntity] {
@@ -181,48 +193,14 @@ public class PasswordStore {
         index.setAllSynced()
     }
 
-    public func getLatestUpdateInfo(path: String) -> String {
-        guard let gitRepository else {
-            return "Unknown".localize()
-        }
-        guard let lastCommitDate = try? gitRepository.lastCommitDate(path: path) else {
-            return "Unknown".localize()
-        }
-        if Date().timeIntervalSince(lastCommitDate) <= 60 {
-            return "JustNow".localize()
-        }
-        return Self.dateFormatter.string(from: lastCommitDate)
-    }
-
-    private func deleteDirectoryTree(at url: URL) throws {
-        var tempURL = url.deletingLastPathComponent()
-        while try fileManager.contentsOfDirectory(atPath: tempURL.path).isEmpty {
-            try fileManager.removeItem(at: tempURL)
-            tempURL.deleteLastPathComponent()
-        }
-    }
-
-    private func createDirectoryTree(at url: URL) throws {
-        let tempURL = url.deletingLastPathComponent()
-        try fileManager.createDirectory(at: tempURL, withIntermediateDirectories: true)
-    }
-
-    public func pushRepository(
-        options: GitCredentialOptions,
-        transferProgressBlock: @escaping PushProgressHandler = { _, _ in }
-    ) throws {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        try gitRepository.push(options: options, transferProgressBlock: transferProgressBlock)
-    }
+    // MARK: - Passwords
 
     public func add(password: Password, keyID: String? = nil) throws -> PasswordEntity? {
         let saveURL = password.fileURL(in: storeURL)
-        try createDirectoryTree(at: saveURL)
-        try encrypt(password: password, keyID: keyID).write(to: saveURL)
-        try gitAdd(path: password.path)
-        try gitCommit(message: "AddPassword.".localize(password.path))
+        try repository.createParentDirectories(of: saveURL)
+        try crypto.encrypt(password: password, keyID: keyID).write(to: saveURL)
+        try repository.add(path: password.path)
+        try repository.commit(message: "AddPassword.".localize(password.path))
         let newPasswordEntity = try index.insert(password)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
@@ -236,11 +214,11 @@ public class PasswordStore {
         let deletedFileURL = passwordEntity.fileURL(in: storeURL)
         let deletedFilePath = passwordEntity.path
         if !passwordEntity.isDir {
-            try gitRm(path: passwordEntity.path)
+            try repository.rm(path: passwordEntity.path)
         }
         index.delete(passwordEntity)
-        try deleteDirectoryTree(at: deletedFileURL)
-        try gitCommit(message: "RemovePassword.".localize(deletedFilePath))
+        try repository.removeEmptyParentDirectories(of: deletedFileURL)
+        try repository.commit(message: "RemovePassword.".localize(deletedFilePath))
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
     }
 
@@ -254,82 +232,24 @@ public class PasswordStore {
         let url = passwordEntity.fileURL(in: storeURL)
 
         if password.changed & PasswordChange.content.rawValue != 0 {
-            try encrypt(password: password, keyID: keyID).write(to: url)
-            try gitAdd(path: password.path)
-            try gitCommit(message: "EditPassword.".localize(passwordEntity.path))
+            try crypto.encrypt(password: password, keyID: keyID).write(to: url)
+            try repository.add(path: password.path)
+            try repository.commit(message: "EditPassword.".localize(passwordEntity.path))
             index.markUnsynced(passwordEntity)
             newPasswordEntity = passwordEntity
         }
 
         if password.changed & PasswordChange.path.rawValue != 0 {
-            let deletedFileURL = url
-            // add
-            let newFileURL = password.fileURL(in: storeURL)
-            try createDirectoryTree(at: newFileURL)
+            try repository.createParentDirectories(of: password.fileURL(in: storeURL))
             newPasswordEntity = try index.insert(password)
-
-            // mv
-            try gitMv(from: passwordEntity.path, to: password.path)
-
-            // delete
-            try deleteDirectoryTree(at: deletedFileURL)
+            try repository.mv(from: passwordEntity.path, to: password.path)
+            try repository.removeEmptyParentDirectories(of: url)
             let deletedFilePath = passwordEntity.path
             index.delete(passwordEntity)
-            try gitCommit(message: "RenamePassword.".localize(deletedFilePath, password.path))
+            try repository.commit(message: "RenamePassword.".localize(deletedFilePath, password.path))
         }
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
-    }
-
-    public func eraseStoreData() {
-        // Delete files.
-        try? fileManager.removeItem(at: storeURL)
-
-        // Delete core data.
-        index.deleteAll()
-
-        // Clean up variables inside PasswordStore.
-        gitRepository = nil
-
-        // Broadcast.
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
-        notificationCenter.post(name: .passwordStoreErased, object: nil)
-    }
-
-    public func erase() {
-        eraseStoreData()
-
-        // Delete PGP key, SSH key and other secrets from the keychain.
-        secrets.removeAll()
-
-        // Delete default settings.
-        Defaults.removeAll()
-
-        // Delete cache explicitly.
-        PasscodeLock.shared.delete()
-        PGPAgent.shared.uninitKeys()
-    }
-
-    // return the number of discarded commits
-    public func reset() throws -> Int {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        let localCommitsCount = try getLocalCommits().count
-        try gitRepository.reset()
-        index.setAllSynced()
-        index.rebuild(from: storeURL)
-
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
-        notificationCenter.post(name: .passwordStoreChangeDiscarded, object: nil)
-        return localCommitsCount
-    }
-
-    private func getLocalCommits() throws -> [GitCommit] {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        return try gitRepository.getLocalCommits()
     }
 
     /// Safe to call from any context: entity attributes are read on the context's queue.
@@ -351,42 +271,42 @@ public class PasswordStore {
         try crypto.encrypt(password: password, keyID: keyID)
     }
 
+    // MARK: - Secrets and erasing
+
+    public var gitPassword: String? {
+        get { secrets.gitPassword }
+        set { secrets.gitPassword = newValue }
+    }
+
+    public var gitSSHPrivateKeyPassphrase: String? {
+        get { secrets.gitSSHPrivateKeyPassphrase }
+        set { secrets.gitSSHPrivateKeyPassphrase = newValue }
+    }
+
     public func removeGitSSHKeys() {
-        try? fileManager.removeItem(atPath: Globals.gitSSHPrivateKeyPath)
+        try? FileManager.default.removeItem(atPath: Globals.gitSSHPrivateKeyPath)
         Defaults.gitSSHKeySource = nil
         Defaults.gitSSHPrivateKeyArmor = nil
         Defaults.gitSSHPrivateKeyURL = nil
         secrets.removeGitSSHPrivateKey()
     }
-}
 
-extension PasswordStore {
-    private func gitAdd(path: String) throws {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        try gitRepository.add(path: path)
+    /// Deletes the working copy and the index.
+    public func eraseStoreData() {
+        repository.removeWorkingCopy()
+        index.deleteAll()
+
+        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+        notificationCenter.post(name: .passwordStoreErased, object: nil)
     }
 
-    private func gitRm(path: String) throws {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        try gitRepository.rm(path: path)
-    }
+    /// Deletes the store, every secret and all settings.
+    public func erase() {
+        eraseStoreData()
+        secrets.removeAll()
+        Defaults.removeAll()
 
-    private func gitMv(from: String, to: String) throws {
-        guard let gitRepository else {
-            throw AppError.repositoryNotSet
-        }
-        try gitRepository.mv(from: from, to: to)
-    }
-
-    @discardableResult
-    private func gitCommit(message: String) throws -> GitCommit {
-        guard let gitRepository, let gitSignatureForNow else {
-            throw AppError.repositoryNotSet
-        }
-        return try gitRepository.commit(signature: gitSignatureForNow, message: message)
+        PasscodeLock.shared.delete()
+        PGPAgent.shared.uninitKeys()
     }
 }
