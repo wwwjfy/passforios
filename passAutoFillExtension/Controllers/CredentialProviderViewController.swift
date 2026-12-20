@@ -17,7 +17,12 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
     private lazy var passwordsViewController: PasswordsViewController = (children.first as! UINavigationController).viewControllers.first as! PasswordsViewController
 
     private lazy var credentialProvider: CredentialProvider = { [unowned self] in
-        CredentialProvider(viewController: self, extensionContext: extensionContext, afterDecryption: NotificationCenterDispatcher.showOTPNotification)
+        CredentialProvider(
+            viewController: self,
+            extensionContext: extensionContext,
+            decrypt: { decryptPassword(in: $0, with: $1, completion: $2) },
+            afterDecryption: NotificationCenterDispatcher.showOTPNotification
+        )
     }()
 
     private lazy var passwordsTableEntries = PasswordStore.shared.fetchPasswordEntityCoreData(withDir: false)

@@ -9,16 +9,49 @@
 import AuthenticationServices
 import passKit
 
+typealias PasswordDecrypting = (_ controller: UIViewController, _ passwordPath: String, _ completion: @escaping (Password) -> Void) -> Void
+
+protocol CredentialRequestCompleting: AnyObject {
+    func completeRequest(withSelectedCredential credential: ASPasswordCredential, completionHandler: ((Bool) -> Void)?)
+}
+
+extension ASCredentialProviderExtensionContext: CredentialRequestCompleting {}
+
+protocol CredentialIdentityStoring {
+    func saveIfEnabled(_ identities: [ASPasswordCredentialIdentity])
+}
+
+struct SystemCredentialIdentityStore: CredentialIdentityStoring {
+    func saveIfEnabled(_ identities: [ASPasswordCredentialIdentity]) {
+        ASCredentialIdentityStore.shared.getState { state in
+            guard state.isEnabled else {
+                return
+            }
+            ASCredentialIdentityStore.shared.saveCredentialIdentities(identities)
+        }
+    }
+}
+
 class CredentialProvider {
     private let viewController: UIViewController
-    private let extensionContext: ASCredentialProviderExtensionContext
+    private let extensionContext: CredentialRequestCompleting
+    private let identityStore: CredentialIdentityStoring
+    private let decrypt: PasswordDecrypting
     private let afterDecryption: (Password) -> Void
 
     var identifier: ASCredentialServiceIdentifier?
 
-    init(viewController: UIViewController, extensionContext: ASCredentialProviderExtensionContext, afterDecryption: @escaping (Password) -> Void) {
+    init(
+        viewController: UIViewController,
+        extensionContext: CredentialRequestCompleting,
+        identityStore: CredentialIdentityStoring = SystemCredentialIdentityStore(),
+        decrypt: @escaping PasswordDecrypting,
+        afterDecryption: @escaping (Password) -> Void
+    ) {
         self.viewController = viewController
         self.extensionContext = extensionContext
+        self.identityStore = identityStore
+        self.decrypt = decrypt
         self.afterDecryption = afterDecryption
     }
 
@@ -27,28 +60,23 @@ class CredentialProvider {
             return
         }
 
-        decryptPassword(in: viewController, with: recordIdentifier) { password in
-            self.extensionContext.completeRequest(withSelectedCredential: .from(password))
+        decrypt(viewController, recordIdentifier) { password in
+            self.extensionContext.completeRequest(withSelectedCredential: .from(password), completionHandler: nil)
             self.afterDecryption(password)
         }
     }
 
     func persistAndProvideCredentials(with passwordPath: String) {
-        decryptPassword(in: viewController, with: passwordPath) { password in
+        decrypt(viewController, passwordPath) { password in
             if let identifier = self.identifier {
-                ASCredentialIdentityStore.shared.getState { state in
-                    guard state.isEnabled else {
-                        return
-                    }
-                    let credentialIdentity = ASPasswordCredentialIdentity(
-                        serviceIdentifier: identifier,
-                        user: password.getUsernameForCompletion(),
-                        recordIdentifier: passwordPath
-                    )
-                    ASCredentialIdentityStore.shared.saveCredentialIdentities([credentialIdentity])
-                }
+                let credentialIdentity = ASPasswordCredentialIdentity(
+                    serviceIdentifier: identifier,
+                    user: password.getUsernameForCompletion(),
+                    recordIdentifier: passwordPath
+                )
+                self.identityStore.saveIfEnabled([credentialIdentity])
             }
-            self.extensionContext.completeRequest(withSelectedCredential: .from(password))
+            self.extensionContext.completeRequest(withSelectedCredential: .from(password), completionHandler: nil)
             self.afterDecryption(password)
         }
     }
