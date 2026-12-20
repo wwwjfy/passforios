@@ -11,13 +11,15 @@ import Foundation
 public final class RepositoryService {
     public let storeURL: URL
 
+    private let settings: Settings
     private let fileManager = FileManager.default
     private let lock = NSLock()
     private var repository: (any GitRepository)?
 
     /// Opens the repository at `storeURL` if there is one.
-    public init(storeURL: URL) {
+    public init(storeURL: URL, settings: Settings) {
         self.storeURL = storeURL
+        self.settings = settings
         guard fileManager.fileExists(atPath: storeURL.path) else {
             return
         }
@@ -39,8 +41,8 @@ public final class RepositoryService {
     /// `nil` when the configured name or email is not a valid git signature.
     public var signatureForNow: GitSignature? {
         let signature = GitSignature(
-            name: Defaults.gitSignatureName ?? Globals.gitSignatureDefaultName,
-            email: Defaults.gitSignatureEmail ?? Globals.gitSignatureDefaultEmail
+            name: settings.gitSignatureName ?? Globals.gitSignatureDefaultName,
+            email: settings.gitSignatureEmail ?? Globals.gitSignatureDefaultEmail
         )
         return signature.isValid ? signature : nil
     }

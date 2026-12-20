@@ -10,13 +10,11 @@ import Foundation
 import KeychainAccess
 
 public class AppKeychain: KeyStore {
-    public static let shared: AppKeychain = UITestMode.isEnabled ? InMemoryAppKeychain() : AppKeychain()
-
     private let keychain = Keychain(service: Globals.bundleIdentifier, accessGroup: Globals.groupIdentifier)
         .accessibility(.whenUnlockedThisDeviceOnly)
         .synchronizable(false)
 
-    init() {}
+    public init() {}
 
     public func add(string: String?, for key: String) {
         keychain[key] = string

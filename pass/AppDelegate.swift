@@ -11,14 +11,14 @@ import UIKit
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+    /// The composition root of the app. Built on first use, so a startup error (`Globals.startupError`) never opens the
+    /// store.
+    private(set) lazy var environment = AppEnvironment.makeLive(pasteboard: SecurePasteboard())
+    private let notificationCenterDispatcher = NotificationCenterDispatcher()
+
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        do {
-            try UITestMode.prepare()
-        } catch {
-            fatalError("UI test mode setup failed: \(error)")
-        }
         SVProgressHUDPresenter.configureDefaults()
-        UNUserNotificationCenter.current().delegate = NotificationCenterDispatcher.shared
+        UNUserNotificationCenter.current().delegate = notificationCenterDispatcher
         return true
     }
 
@@ -32,6 +32,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationWillTerminate(_: UIApplication) {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
         // Saves changes in the application's managed object context before the application terminates.
-        PersistenceController.shared.save()
+        if Globals.startupError == nil {
+            environment.persistence.save()
+        }
     }
 }

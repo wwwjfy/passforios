@@ -11,7 +11,7 @@ import Foundation
 public final class SecretsStore {
     private let keyStore: KeyStore
 
-    public init(keyStore: KeyStore = AppKeychain.shared) {
+    public init(keyStore: KeyStore) {
         self.keyStore = keyStore
     }
 

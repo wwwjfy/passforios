@@ -13,13 +13,17 @@ import UIKit
 open class PasscodeLockPresenter {
     private var mainWindow: UIWindow?
     private var passcodeLockWindow: UIWindow?
+    private let passcodeLock: PasscodeLock
+    private let passwordStore: PasswordStore
 
-    public init(mainWindow window: UIWindow?) {
+    public init(mainWindow window: UIWindow?, passcodeLock: PasscodeLock, passwordStore: PasswordStore) {
         self.mainWindow = window
+        self.passcodeLock = passcodeLock
+        self.passwordStore = passwordStore
     }
 
     open func present(windowLevel: CGFloat?) {
-        guard PasscodeLock.shared.hasPasscode else {
+        guard passcodeLock.hasPasscode else {
             return
         }
 
@@ -37,7 +41,7 @@ open class PasscodeLockPresenter {
         passcodeLockWindow?.isHidden = false
 
         // new vc
-        let passcodeLockVC = PasscodeLockViewController()
+        let passcodeLockVC = PasscodeLockViewController(passcodeLock: passcodeLock, passwordStore: passwordStore)
         let userDismissCompletionCallback = passcodeLockVC.dismissCompletionCallback
         passcodeLockVC.dismissCompletionCallback = { [weak self] in
             userDismissCompletionCallback?()

@@ -9,8 +9,12 @@
 import passKit
 import UIKit
 
-class GitConfigSettingsTableViewController: UITableViewController {
-    let passwordStore = PasswordStore.shared
+class GitConfigSettingsTableViewController: UITableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
 
     @IBOutlet var nameTextField: UITextField!
     @IBOutlet var emailTextField: UITextField!

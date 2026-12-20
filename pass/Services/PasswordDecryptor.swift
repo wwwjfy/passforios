@@ -15,6 +15,7 @@ import YubiKit
 func decryptPassword(
     in controller: UIViewController,
     with passwordPath: String,
+    environment: AppEnvironment,
     using keyID: String? = nil,
     completion: @escaping ((Password) -> Void)
 ) {
@@ -30,13 +31,13 @@ func decryptPassword(
     Task { @MainActor in
         do {
             let passphraseProvider = AlertPassphraseProvider(controller: controller)
-            let decryptedPassword = try await PasswordStore.shared.decrypt(path: passwordPath, passphraseProvider: passphraseProvider, keyID: keyID)
+            let decryptedPassword = try await environment.passwordStore.decrypt(path: passwordPath, passphraseProvider: passphraseProvider, keyID: keyID)
             completion(decryptedPassword)
         } catch let AppError.pgpPrivateKeyNotFound(keyID: key) {
             let alert = UIAlertController(title: "CannotShowPassword".localize(), message: AppError.pgpPrivateKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction.cancelAndPopView(controller: controller))
-            let selectKey = UIAlertAction.selectKey(controller: controller) { action in
-                decryptPassword(in: controller, with: passwordPath, using: action.title, completion: completion)
+            let selectKey = UIAlertAction.selectKey(controller: controller, pgpAgent: environment.pgpAgent) { action in
+                decryptPassword(in: controller, with: passwordPath, environment: environment, using: action.title, completion: completion)
             }
             alert.addAction(selectKey)
 

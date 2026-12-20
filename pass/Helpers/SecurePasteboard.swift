@@ -6,14 +6,14 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
+import passKit
 import UIKit
 
-class SecurePasteboard {
-    static let shared = SecurePasteboard()
-
+/// Asks for background time so that the pasteboard is also cleared when the app is suspended.
+final class SecurePasteboard: Pasteboard {
     private var backgroundTaskID = UIBackgroundTaskIdentifier.invalid
 
-    func copy(textToCopy: String?, expirationTime: Double = 45) {
+    func copy(textToCopy: String?, expirationTime: Double) {
         // copy to the pasteboard
         UIPasteboard.general.string = textToCopy ?? ""
 

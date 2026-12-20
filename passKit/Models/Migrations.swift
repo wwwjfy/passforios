@@ -10,16 +10,18 @@ import Foundation
 /// A one-time data migration. Versions only grow; never renumber or remove a shipped migration.
 struct Migration {
     let version: Int
-    let run: (Settings) -> Void
+    let run: (Settings, KeyStore) -> Void
 }
 
 /// Runs the migrations newer than `Settings.migrationVersion` in version order and records each one as done.
 struct Migrations {
     static let all = [
         // App Store update: v0.5.1 -> v0.6.0
-        Migration(version: 1) { settings in
-            importLegacyKeyFiles(settings: settings, keyStore: AppKeychain.shared)
+        Migration(version: 1) { settings, keyStore in
+            importLegacyKeyFiles(settings: settings, keyStore: keyStore)
         },
+        // Passcode kept in the settings by early versions
+        Migration(version: 2, run: PasscodeLock.importLegacyPasscode),
     ]
 
     static let legacyKeyFiles: [(key: CryptographicKey, path: String)] = [
@@ -28,24 +30,19 @@ struct Migrations {
         (SSHKey.PRIVATE, Globals.gitSSHPrivateKeyPath),
     ]
 
-    private static let runOnce: Void = Self(settings: Defaults).run()
-
     private let settings: Settings
+    private let keyStore: KeyStore
     private let migrations: [Migration]
 
-    init(settings: Settings, migrations: [Migration] = Self.all) {
+    init(settings: Settings, keyStore: KeyStore, migrations: [Migration] = Self.all) {
         self.settings = settings
+        self.keyStore = keyStore
         self.migrations = migrations.sorted { $0.version < $1.version }
-    }
-
-    /// Runs the pending migrations once per process.
-    static func runIfNeeded() {
-        runOnce
     }
 
     func run() {
         for migration in migrations where migration.version > settings.migrationVersion {
-            migration.run(settings)
+            migration.run(settings, keyStore)
             settings.migrationVersion = migration.version
         }
     }

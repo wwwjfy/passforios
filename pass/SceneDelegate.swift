@@ -12,13 +12,24 @@ import UIKit
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
-    lazy var passcodeLockPresenter = PasscodeLockPresenter(mainWindow: window)
+    private var environment: AppEnvironment {
+        (UIApplication.shared.delegate as! AppDelegate).environment
+    }
+
+    private lazy var passcodeLockPresenter = PasscodeLockPresenter(
+        mainWindow: window,
+        passcodeLock: environment.passcodeLock,
+        passwordStore: environment.passwordStore
+    )
 
     func scene(_: UIScene, willConnectTo _: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         // window is created from the scene's storyboard before this is called
         if let error = Globals.startupError {
             window?.rootViewController = StartupErrorViewController(error: error)
             return
+        }
+        if let rootViewController = window?.rootViewController {
+            environment.inject(into: rootViewController)
         }
         presentPasscodeLock()
         if let shortcutItem = connectionOptions.shortcutItem, SearchShortcut.matches(shortcutItem) {
@@ -37,7 +48,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneWillResignActive(_: UIScene) {
         window?.showPrivacyCover()
-        PersistenceController.shared.save()
+        if Globals.startupError == nil {
+            environment.persistence.save()
+        }
     }
 
     func sceneWillEnterForeground(_: UIScene) {

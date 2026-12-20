@@ -14,18 +14,28 @@ import XCTest
 final class PasswordStoreTest: XCTestCase {
     private let localRepoURL: URL = Globals.sharedContainerURL.appendingPathComponent("Library/password-store-test/")
 
+    private var environment: AppEnvironment!
     private var passwordStore: PasswordStore! = nil
     private var originalSettings: Settings!
 
     override func setUp() {
         originalSettings = Defaults
-        Defaults = InMemorySettings()
-        passwordStore = PasswordStore(url: localRepoURL)
+        let settings = InMemorySettings()
+        Defaults = settings
+        environment = AppEnvironment(
+            settings: settings,
+            keychain: DictBasedKeychain(),
+            persistence: .forUnitTests(),
+            pasteboard: ExpiringPasteboard(),
+            repositoryURL: localRepoURL
+        )
+        passwordStore = environment.passwordStore
     }
 
     override func tearDown() {
         passwordStore.erase()
         passwordStore = nil
+        environment = nil
 
         Defaults = originalSettings
     }
@@ -74,23 +84,23 @@ final class PasswordStoreTest: XCTestCase {
         try cloneRepository(.withGPGID)
         try importSinglePGPKey()
         Defaults.gitSignatureName = "Test User"
-        PasscodeLock.shared.save(passcode: "1234")
+        environment.passcodeLock.save(passcode: "1234")
 
         XCTAssertGreaterThan(passwordStore.numberOfPasswords, 0)
-        XCTAssertTrue(AppKeychain.shared.contains(key: PGPKey.PUBLIC.getKeychainKey()))
+        XCTAssertTrue(environment.keychain.contains(key: PGPKey.PUBLIC.getKeychainKey()))
         XCTAssertEqual(Defaults.gitSignatureName, "Test User")
-        XCTAssertTrue(PasscodeLock.shared.hasPasscode)
-        XCTAssertTrue(PGPAgent.shared.isInitialized)
+        XCTAssertTrue(environment.passcodeLock.hasPasscode)
+        XCTAssertTrue(environment.pgpAgent.isInitialized)
 
         expectation(forNotification: .passwordStoreUpdated, object: nil)
         expectation(forNotification: .passwordStoreErased, object: nil)
         passwordStore.erase()
 
         XCTAssertEqual(passwordStore.numberOfPasswords, 0)
-        XCTAssertFalse(AppKeychain.shared.contains(key: PGPKey.PUBLIC.getKeychainKey()))
+        XCTAssertFalse(environment.keychain.contains(key: PGPKey.PUBLIC.getKeychainKey()))
         XCTAssertNil(Defaults.gitSignatureName)
-        XCTAssertFalse(PasscodeLock.shared.hasPasscode)
-        XCTAssertFalse(PGPAgent.shared.isInitialized)
+        XCTAssertFalse(environment.passcodeLock.hasPasscode)
+        XCTAssertFalse(environment.pgpAgent.isInitialized)
         waitForExpectations(timeout: 1, handler: nil)
     }
 
@@ -182,7 +192,7 @@ final class PasswordStoreTest: XCTestCase {
         _ = try passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "foobar"))
         Defaults.isRememberPGPPassphraseOn = true
         let passphraseKey = AppKeychain.getPGPKeyPassphraseKey(keyID: "")
-        AppKeychain.shared.removeContent(for: passphraseKey)
+        environment.keychain.removeContent(for: passphraseKey)
 
         let provider = TestPassphraseProvider.testKeys
         let decrypted = try awaitResult { [passwordStore] in
@@ -191,7 +201,7 @@ final class PasswordStoreTest: XCTestCase {
 
         XCTAssertEqual(decrypted.plainText, "foobar")
         XCTAssertEqual(provider.requests, [TestPassphraseProvider.Request(request: .pgpKey(keyID: ""), prefill: nil)])
-        XCTAssertEqual(AppKeychain.shared.get(for: passphraseKey), requestPGPKeyPassphrase(keyID: ""))
+        XCTAssertEqual(environment.keychain.get(for: passphraseKey), requestPGPKeyPassphrase(keyID: ""))
     }
 
     func testDeletePassword() throws {
@@ -428,17 +438,17 @@ final class PasswordStoreTest: XCTestCase {
     }
 
     private func importSinglePGPKey() throws {
-        let keychain = AppKeychain.shared
+        let keychain = environment.keychain
         try KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: "", keyHandler: keychain.add).importKey(from: RSA4096.publicKey)
         try KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: "", keyHandler: keychain.add).importKey(from: RSA4096.privateKey)
-        try PGPAgent.shared.initKeys()
+        try environment.pgpAgent.initKeys()
     }
 
     private func importMultiplePGPKeys() throws {
-        let keychain = AppKeychain.shared
+        let keychain = environment.keychain
         try KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: "", keyHandler: keychain.add).importKey(from: RSA2048_RSA4096.publicKeys)
         try KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: "", keyHandler: keychain.add).importKey(from: RSA2048_RSA4096.privateKeys)
-        try PGPAgent.shared.initKeys()
+        try environment.pgpAgent.initKeys()
     }
 
     private func decrypt(path: String, keyID: String? = nil) throws -> Password {

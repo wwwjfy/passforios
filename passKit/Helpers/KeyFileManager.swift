@@ -9,19 +9,11 @@
 public class KeyFileManager {
     public typealias KeyHandler = (String, String) -> Void
 
-    public static let PublicPGP = KeyFileManager(keyType: PGPKey.PUBLIC)
-    public static let PrivatePGP = KeyFileManager(keyType: PGPKey.PRIVATE)
-    public static let PrivateSSH = KeyFileManager(keyType: SSHKey.PRIVATE)
-
     private let keyType: CryptographicKey
     private let keyPath: String
     private let keyHandler: KeyHandler
 
-    private convenience init(keyType: CryptographicKey) {
-        self.init(keyType: keyType, keyPath: keyType.getFileSharingPath())
-    }
-
-    public init(keyType: CryptographicKey, keyPath: String, keyHandler: @escaping KeyHandler = AppKeychain.shared.add) {
+    public init(keyType: CryptographicKey, keyPath: String, keyHandler: @escaping KeyHandler) {
         self.keyType = keyType
         self.keyPath = keyPath
         self.keyHandler = keyHandler

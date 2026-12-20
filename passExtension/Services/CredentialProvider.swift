@@ -13,16 +13,18 @@ import UIKit
 class CredentialProvider {
     private let viewController: UIViewController
     private let extensionContext: NSExtensionContext
+    private let environment: AppEnvironment
     private let afterDecryption: (Password) -> Void
 
-    init(viewController: UIViewController, extensionContext: NSExtensionContext, afterDecryption: @escaping (Password) -> Void) {
+    init(viewController: UIViewController, extensionContext: NSExtensionContext, environment: AppEnvironment, afterDecryption: @escaping (Password) -> Void) {
         self.viewController = viewController
         self.extensionContext = extensionContext
+        self.environment = environment
         self.afterDecryption = afterDecryption
     }
 
     func provideCredentialsFindLogin(with passwordPath: String) {
-        decryptPassword(in: viewController, with: passwordPath) { password in
+        decryptPassword(in: viewController, with: passwordPath, environment: environment) { password in
             let extensionItem = NSExtensionItem()
             var returnDictionary = [
                 PassExtensionKey.usernameKey: password.getUsernameForCompletion(),
@@ -38,7 +40,7 @@ class CredentialProvider {
     }
 
     func provideCredentialsBrowser(with passwordPath: String) {
-        decryptPassword(in: viewController, with: passwordPath) { password in
+        decryptPassword(in: viewController, with: passwordPath, environment: environment) { password in
             Utils.copyToPasteboard(textToCopy: password.password)
             // return a dictionary for JavaScript for best-effor fill in
             let extensionItem = NSExtensionItem()

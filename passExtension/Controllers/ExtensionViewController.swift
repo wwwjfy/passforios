@@ -11,17 +11,29 @@ import MobileCoreServices
 import passKit
 
 class ExtensionViewController: UIViewController {
+    /// The composition root of the extension: one per process, built only after checking `Globals.startupError`.
+    private static let environment = AppEnvironment.makeLive()
+
+    private var environment: AppEnvironment {
+        Self.environment
+    }
+
     private lazy var passcodelock: PasscodeExtensionDisplay = { [unowned self] in
-        PasscodeExtensionDisplay(extensionContext: extensionContext!)
+        PasscodeExtensionDisplay(extensionContext: extensionContext!, environment: environment)
     }()
 
     private lazy var passwordsViewController: PasswordsViewController = (children.first as! UINavigationController).viewControllers.first as! PasswordsViewController
 
     private lazy var credentialProvider: CredentialProvider = { [unowned self] in
-        CredentialProvider(viewController: self, extensionContext: extensionContext!, afterDecryption: NotificationCenterDispatcher.showOTPNotification)
+        CredentialProvider(
+            viewController: self,
+            extensionContext: extensionContext!,
+            environment: environment,
+            afterDecryption: NotificationCenterDispatcher.showOTPNotification
+        )
     }()
 
-    private lazy var passwordsTableEntries = PasswordStore.shared.fetchPasswordEntityCoreData(withDir: false)
+    private lazy var passwordsTableEntries = environment.passwordStore.fetchPasswordEntityCoreData(withDir: false)
         .map(PasswordTableEntry.init)
 
     enum Action {

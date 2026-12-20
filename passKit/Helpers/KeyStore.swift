@@ -14,4 +14,5 @@ public protocol KeyStore {
     func get(for key: String) -> String?
     func removeContent(for key: String)
     func removeAllContent()
+    func removeAllContent(withPrefix prefix: String)
 }

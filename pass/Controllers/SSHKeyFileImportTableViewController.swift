@@ -9,7 +9,9 @@
 import passKit
 import UniformTypeIdentifiers
 
-class SSHKeyFileImportTableViewController: AutoCellHeightUITableViewController {
+class SSHKeyFileImportTableViewController: AutoCellHeightUITableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     @IBOutlet var sshPrivateKeyFile: UITableViewCell!
 
     private var privateKey: String?
@@ -73,6 +75,6 @@ extension SSHKeyFileImportTableViewController: KeyImporter {
         guard let privateKey else {
             return
         }
-        try KeyFileManager.PrivateSSH.importKey(from: privateKey)
+        try environment.keyFileManager(for: SSHKey.PRIVATE).importKey(from: privateKey)
     }
 }

@@ -9,7 +9,9 @@
 import passKit
 import UIKit
 
-class AddPasswordTableViewController: PasswordEditorTableViewController {
+class AddPasswordTableViewController: PasswordEditorTableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     var defaultDirPrefix = ""
 
     override func viewDidLoad() {
@@ -20,7 +22,7 @@ class AddPasswordTableViewController: PasswordEditorTableViewController {
     override func shouldPerformSegue(withIdentifier identifier: String, sender _: Any?) -> Bool {
         if identifier == "saveAddPasswordSegue" {
             // check PGP key
-            guard PGPAgent.shared.isPrepared else {
+            guard environment.pgpAgent.isPrepared else {
                 let alertTitle = "CannotAddPassword".localize()
                 let alertMessage = "PgpKeyNotSet.".localize()
                 Utils.alert(title: alertTitle, message: alertMessage, controller: self, completion: nil)

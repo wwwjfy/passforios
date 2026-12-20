@@ -11,14 +11,22 @@ import passKit
 import UIKit
 import YubiKit
 
-class SettingsTableViewController: UITableViewController, UITabBarControllerDelegate {
+class SettingsTableViewController: UITableViewController, UITabBarControllerDelegate, EnvironmentReceiving {
     @IBOutlet var pgpKeyTableViewCell: UITableViewCell!
     @IBOutlet var passcodeTableViewCell: UITableViewCell!
     @IBOutlet var passwordRepositoryTableViewCell: UITableViewCell!
     var setPasscodeLockAlert: UIAlertController?
 
-    let keychain = AppKeychain.shared
-    var passcodeLock = PasscodeLock.shared
+    var environment: AppEnvironment!
+
+    private var keychain: KeyStore {
+        environment.keychain
+    }
+
+    private var passcodeLock: PasscodeLock {
+        environment.passcodeLock
+    }
+
     var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
     func tabBarController(_: UITabBarController, didSelect _: UIViewController) {
@@ -40,9 +48,9 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
             Defaults.pgpKeySource = type(of: keyImporter).keySource
             do {
                 // Remove exiting passphrase
-                AppKeychain.shared.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
+                keychain.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
                 try keyImporter.importKeys()
-                try PGPAgent.shared.initKeys()
+                try environment.pgpAgent.initKeys()
                 DispatchQueue.main.async {
                     self.setPGPKeyTableViewCellDetailText()
                     self.progressPresenter.flashSuccess("Success".localize())
@@ -60,6 +68,10 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
     @IBAction
     private func saveGitServerSetting(segue _: UIStoryboardSegue) {
         passwordRepositoryTableViewCell.detailTextLabel?.text = Defaults.gitURL.host
+    }
+
+    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
+        environment.inject(into: segue.destination)
     }
 
     override func viewDidLoad() {
@@ -87,7 +99,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
     private func setPGPKeyTableViewCellDetailText() {
         var label = "NotSet".localize()
 
-        let keyID = (try? PGPAgent.shared.getShortKeyID()) ?? []
+        let keyID = (try? environment.pgpAgent.getShortKeyID()) ?? []
         if keyID.count == 1 {
             label = keyID.first ?? ""
         } else if keyID.count > 1 {
@@ -206,7 +218,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
                         self.keychain.removeContent(for: PGPKey.PUBLIC.getKeychainKey())
                         self.keychain.removeContent(for: PGPKey.PRIVATE.getKeychainKey())
                         self.keychain.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
-                        PGPAgent.shared.uninitKeys()
+                        self.environment.pgpAgent.uninitKeys()
                         self.pgpKeyTableViewCell.detailTextLabel?.text = "NotSet".localize()
                         Defaults.pgpKeySource = nil
                     }
@@ -222,7 +234,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
 
     func showPasscodeActionSheet() {
         let optionMenu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        let passcodeRemoveViewController = PasscodeLockViewController()
+        let passcodeRemoveViewController = PasscodeLockViewController(passcodeLock: passcodeLock, passwordStore: environment.passwordStore)
 
         let removePasscodeAction = UIAlertAction(title: "RemovePasscode".localize(), style: .destructive) { [weak self] _ in
             passcodeRemoveViewController.successCallback = {
@@ -297,12 +309,12 @@ extension SettingsTableViewController: PGPKeyImporter {
     static let label = "ITunesFileSharing".localize()
 
     func isReadyToUse() -> Bool {
-        KeyFileManager.PublicPGP.doesKeyFileExist() && KeyFileManager.PrivatePGP.doesKeyFileExist()
+        environment.keyFileManager(for: PGPKey.PUBLIC).doesKeyFileExist() && environment.keyFileManager(for: PGPKey.PRIVATE).doesKeyFileExist()
     }
 
     func importKeys() throws {
-        try KeyFileManager.PublicPGP.importKeyFromFileSharing()
-        try KeyFileManager.PrivatePGP.importKeyFromFileSharing()
+        try environment.keyFileManager(for: PGPKey.PUBLIC).importKeyFromFileSharing()
+        try environment.keyFileManager(for: PGPKey.PRIVATE).importKeyFromFileSharing()
     }
 
     func saveImportedKeys() {

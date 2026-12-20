@@ -10,8 +10,15 @@ import AuthenticationServices
 import passKit
 
 class CredentialProviderViewController: ASCredentialProviderViewController {
+    /// The composition root of the extension: one per process, built only after checking `Globals.startupError`.
+    private static let environment = AppEnvironment.makeLive()
+
+    private var environment: AppEnvironment {
+        Self.environment
+    }
+
     private lazy var passcodelock: PasscodeExtensionDisplay = { [unowned self] in
-        PasscodeExtensionDisplay(extensionContext: extensionContext)
+        PasscodeExtensionDisplay(extensionContext: extensionContext, environment: environment)
     }()
 
     private lazy var passwordsViewController: PasswordsViewController = (children.first as! UINavigationController).viewControllers.first as! PasswordsViewController
@@ -20,12 +27,12 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         CredentialProvider(
             viewController: self,
             extensionContext: extensionContext,
-            decrypt: { decryptPassword(in: $0, with: $1, completion: $2) },
+            decrypt: { [environment] in decryptPassword(in: $0, with: $1, environment: environment, completion: $2) },
             afterDecryption: NotificationCenterDispatcher.showOTPNotification
         )
     }()
 
-    private lazy var passwordsTableEntries = PasswordStore.shared.fetchPasswordEntityCoreData(withDir: false)
+    private lazy var passwordsTableEntries = environment.passwordStore.fetchPasswordEntityCoreData(withDir: false)
         .map(PasswordTableEntry.init)
 
     override func viewDidLoad() {
@@ -63,7 +70,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
             return
         }
         credentialProvider.identifier = credentialIdentity.serviceIdentifier
-        if !PasscodeLock.shared.hasPasscode, Defaults.isRememberPGPPassphraseOn {
+        if !environment.passcodeLock.hasPasscode, environment.settings.isRememberPGPPassphraseOn {
             credentialProvider.credentials(for: credentialIdentity)
         } else {
             extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.userInteractionRequired.rawValue))

@@ -11,25 +11,27 @@ import XCTest
 
 final class MigrationsTest: XCTestCase {
     private var settings: InMemorySettings!
+    private var keychain: DictBasedKeychain!
     private var ran: [Int]!
 
     override func setUp() {
         super.setUp()
         settings = InMemorySettings()
+        keychain = DictBasedKeychain()
         ran = []
     }
 
     func testRunsPendingMigrationsInOrderAndRecordsVersion() {
-        Migrations(settings: settings, migrations: [migration(2), migration(1)]).run()
+        Migrations(settings: settings, keyStore: keychain, migrations: [migration(2), migration(1)]).run()
 
         XCTAssertEqual(ran, [1, 2])
         XCTAssertEqual(settings.migrationVersion, 2)
     }
 
     func testRunsEachMigrationOnlyOnce() {
-        Migrations(settings: settings, migrations: [migration(1)]).run()
-        Migrations(settings: settings, migrations: [migration(1), migration(2)]).run()
-        Migrations(settings: settings, migrations: [migration(1), migration(2)]).run()
+        Migrations(settings: settings, keyStore: keychain, migrations: [migration(1)]).run()
+        Migrations(settings: settings, keyStore: keychain, migrations: [migration(1), migration(2)]).run()
+        Migrations(settings: settings, keyStore: keychain, migrations: [migration(1), migration(2)]).run()
 
         XCTAssertEqual(ran, [1, 2])
         XCTAssertEqual(settings.migrationVersion, 2)
@@ -38,7 +40,7 @@ final class MigrationsTest: XCTestCase {
     func testSkipsMigrationsUpToStoredVersion() {
         settings.migrationVersion = 2
 
-        Migrations(settings: settings, migrations: [migration(1), migration(2), migration(3)]).run()
+        Migrations(settings: settings, keyStore: keychain, migrations: [migration(1), migration(2), migration(3)]).run()
 
         XCTAssertEqual(ran, [3])
         XCTAssertEqual(settings.migrationVersion, 3)
@@ -61,8 +63,6 @@ final class MigrationsTest: XCTestCase {
         settings.pgpPublicKeyArmor = "armor"
         settings.pgpPrivateKeyArmor = "armor"
         settings.gitSSHPrivateKeyArmor = "armor"
-        let keychain = DictBasedKeychain()
-
         Migrations.importLegacyKeyFiles(
             settings: settings,
             keyStore: keychain,
@@ -78,6 +78,32 @@ final class MigrationsTest: XCTestCase {
     }
 
     private func migration(_ version: Int) -> Migration {
-        Migration(version: version) { [unowned self] _ in ran.append(version) }
+        Migration(version: version) { [unowned self] _, _ in ran.append(version) }
+    }
+
+    func testImportLegacyPasscode() {
+        settings.passcodeKey = "1234"
+
+        PasscodeLock.importLegacyPasscode(settings: settings, keyStore: keychain)
+
+        XCTAssertNil(settings.passcodeKey)
+        XCTAssertTrue(PasscodeLock(keyStore: keychain).check(passcode: "1234"))
+    }
+
+    func testImportLegacyPasscodeKeepsKeychainPasscodeWithoutLegacyOne() {
+        PasscodeLock(keyStore: keychain).save(passcode: "5678")
+
+        PasscodeLock.importLegacyPasscode(settings: settings, keyStore: keychain)
+
+        XCTAssertTrue(PasscodeLock(keyStore: keychain).check(passcode: "5678"))
+    }
+
+    func testShippedMigrationsImportLegacyPasscode() {
+        settings.passcodeKey = "1234"
+
+        Migrations(settings: settings, keyStore: keychain).run()
+
+        XCTAssertEqual(settings.migrationVersion, Migrations.all.map(\.version).max())
+        XCTAssertTrue(PasscodeLock(keyStore: keychain).check(passcode: "1234"))
     }
 }

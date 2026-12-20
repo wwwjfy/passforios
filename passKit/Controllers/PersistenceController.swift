@@ -9,7 +9,6 @@
 import CoreData
 
 public class PersistenceController {
-    public static let shared = PersistenceController()
     static let modelName = "pass"
 
     public func viewContext() -> NSManagedObjectContext {

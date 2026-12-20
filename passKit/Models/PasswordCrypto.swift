@@ -12,17 +12,19 @@ import Foundation
 public struct PasswordCrypto {
     public let storeURL: URL
     private let pgpAgent: PGPAgent
+    private let settings: Settings
 
-    public init(storeURL: URL, pgpAgent: PGPAgent = .shared) {
+    public init(storeURL: URL, pgpAgent: PGPAgent, settings: Settings) {
         self.storeURL = storeURL
         self.pgpAgent = pgpAgent
+        self.settings = settings
     }
 
     public func decrypt(name: String, path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
         let url = storeURL.appendingPathComponent(path)
         let encryptedData = try Data(contentsOf: url)
         let data: Data?
-        if Defaults.isEnableGPGIDOn {
+        if settings.isEnableGPGIDOn {
             let keyID = keyID ?? gpgID(for: url)
             data = try await pgpAgent.decrypt(encryptedData: encryptedData, keyID: keyID, passphraseProvider: passphraseProvider)
         } else {
@@ -36,7 +38,7 @@ public struct PasswordCrypto {
     }
 
     public func encrypt(password: Password, keyID: String? = nil) throws -> Data {
-        if Defaults.isEnableGPGIDOn {
+        if settings.isEnableGPGIDOn {
             let keyID = keyID ?? gpgID(for: password.fileURL(in: storeURL))
             return try pgpAgent.encrypt(plainData: password.plainData, keyID: keyID)
         }

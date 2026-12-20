@@ -16,8 +16,14 @@ extension UIStoryboard {
     }
 }
 
-class PasswordNavigationViewController: UIViewController {
+class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
     @IBOutlet var tableView: UITableView!
+
+    var environment: AppEnvironment!
+
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
 
     var dataSource: PasswordNavigationDataSource?
     var parentPasswordEntity: PasswordEntity? {
@@ -34,7 +40,7 @@ class PasswordNavigationViewController: UIViewController {
     var searchText: String?
     var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
-    lazy var passwordManager = PasswordManager(viewController: self)
+    lazy var passwordManager = PasswordManager(viewController: self, environment: environment)
 
     lazy var searchController: UISearchController = {
         let uiSearchController = UISearchController(searchResultsController: nil)
@@ -137,7 +143,7 @@ class PasswordNavigationViewController: UIViewController {
             tableView.layoutIfNeeded()
         }
         tableView.contentInset.top = 8
-        let atribbutedTitle = "LastSynced".localize() + ": \(PasswordStore.shared.lastSyncedTimeString)"
+        let atribbutedTitle = "LastSynced".localize() + ": \(passwordStore.lastSyncedTimeString)"
         refreshControl.attributedTitle = NSAttributedString(string: atribbutedTitle)
         tableView.refreshControl = refreshControl
     }
@@ -145,9 +151,9 @@ class PasswordNavigationViewController: UIViewController {
     private func configureTableViewDataSource(in dir: PasswordEntity?, isShowFolder: Bool) {
         var passwordTableEntries: [PasswordTableEntry]
         if isShowFolder {
-            passwordTableEntries = PasswordStore.shared.fetchPasswordEntityCoreData(parent: dir).compactMap { PasswordTableEntry($0) }
+            passwordTableEntries = passwordStore.fetchPasswordEntityCoreData(parent: dir).compactMap { PasswordTableEntry($0) }
         } else {
-            passwordTableEntries = PasswordStore.shared.fetchPasswordEntityCoreData(withDir: false).compactMap { PasswordTableEntry($0) }
+            passwordTableEntries = passwordStore.fetchPasswordEntityCoreData(withDir: false).compactMap { PasswordTableEntry($0) }
         }
         dataSource = PasswordNavigationDataSource(entries: passwordTableEntries)
         tableView.dataSource = dataSource
@@ -159,7 +165,7 @@ class PasswordNavigationViewController: UIViewController {
         }
         tabBarItem.scrollEdgeAppearance = tabBarItem.standardAppearance
 
-        let numberOfLocalCommits = PasswordStore.shared.numberOfLocalCommits
+        let numberOfLocalCommits = passwordStore.numberOfLocalCommits
         if numberOfLocalCommits != 0 {
             tabBarItem.badgeValue = "\(numberOfLocalCommits)"
         } else {
@@ -189,7 +195,7 @@ class PasswordNavigationViewController: UIViewController {
             return
         }
 
-        guard PasswordStore.shared.numberOfLocalCommits != 0 else {
+        guard passwordStore.numberOfLocalCommits != 0 else {
             return
         }
 
@@ -301,6 +307,7 @@ extension PasswordNavigationViewController: UITableViewDelegate {
 
     func showDir(in entry: PasswordTableEntry) {
         let passwordNavigationViewController = UIStoryboard.passwordNavigationViewController
+        environment.inject(into: passwordNavigationViewController)
         passwordNavigationViewController.parentPasswordEntity = entry.passwordEntity
         navigationController?.pushViewController(passwordNavigationViewController, animated: true)
     }
@@ -332,6 +339,7 @@ extension PasswordNavigationViewController: UITableViewDelegate {
 
 extension PasswordNavigationViewController {
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        environment.inject(into: segue.destination)
         if segue.identifier == "showPasswordDetail" {
             if let viewController = segue.destination as? PasswordDetailTableViewController {
                 viewController.passwordEntity = sender as? PasswordEntity
@@ -347,12 +355,12 @@ extension PasswordNavigationViewController {
 
     override func shouldPerformSegue(withIdentifier identifier: String, sender _: Any?) -> Bool {
         if identifier == "showPasswordDetail" {
-            guard Defaults.isYubiKeyEnabled || PGPAgent.shared.isPrepared else {
+            guard Defaults.isYubiKeyEnabled || environment.pgpAgent.isPrepared else {
                 Utils.alert(title: "CannotShowPassword".localize(), message: "PgpKeyNotSet.".localize(), controller: self)
                 return false
             }
         } else if identifier == "addPasswordSegue" {
-            guard PGPAgent.shared.isPrepared, PasswordStore.shared.gitRepository != nil else {
+            guard environment.pgpAgent.isPrepared, passwordStore.gitRepository != nil else {
                 Utils.alert(title: "CannotAddPassword".localize(), message: "MakeSurePgpAndGitProperlySet.".localize(), controller: self)
                 return false
             }
@@ -391,7 +399,7 @@ extension PasswordNavigationViewController {
         DispatchQueue.main.async {
             if let path = self.parentPath {
                 // reload parent because all PasswordEntities are re-created on PasswordStore update
-                self.parentPasswordEntity = PasswordStore.shared.fetchPasswordEntity(with: path)
+                self.parentPasswordEntity = self.passwordStore.fetchPasswordEntity(with: path)
 
                 // pop to the root controller if the parent does not exist anymore
                 if self.parentPasswordEntity == nil {
@@ -492,7 +500,7 @@ extension PasswordNavigationViewController: UITabBarControllerDelegate {
 
 extension PasswordNavigationViewController {
     private func syncPasswords() {
-        guard PasswordStore.shared.repositoryExists() else {
+        guard passwordStore.repositoryExists() else {
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(800)) {
                 Utils.alert(title: "Error".localize(), message: "NoPasswordStore.".localize(), controller: self, completion: nil)
             }
@@ -500,7 +508,7 @@ extension PasswordNavigationViewController {
         }
         progressPresenter.setAppearance(.light)
         progressPresenter.show(status: "SyncingPasswordStore".localize())
-        let keychain = AppKeychain.shared
+        let keychain = environment.keychain
         var gitCredential: GitCredential {
             GitCredential.from(
                 authenticationMethod: Defaults.gitAuthenticationMethod,
@@ -513,15 +521,15 @@ extension PasswordNavigationViewController {
         Task { [unowned self] in
             do {
                 try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
-                    try PasswordStore.shared.pullRepository(options: options) { progress, _ in
+                    try self.passwordStore.pullRepository(options: options) { progress, _ in
                         DispatchQueue.main.async {
                             progressPresenter.showProgress(progress.receivedFraction, status: "PullingFromRemoteRepository".localize())
                         }
                     }
                 }
-                if PasswordStore.shared.numberOfLocalCommits > 0 {
+                if passwordStore.numberOfLocalCommits > 0 {
                     try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
-                        try PasswordStore.shared.pushRepository(options: options) { progress, _ in
+                        try self.passwordStore.pushRepository(options: options) { progress, _ in
                             DispatchQueue.main.async {
                                 progressPresenter.showProgress(progress.fractionCompleted, status: "PushingToRemoteRepository".localize())
                             }

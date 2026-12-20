@@ -10,13 +10,18 @@ import AuthenticationServices
 import passKit
 import UIKit
 
-class AdvancedSettingsTableViewController: UITableViewController {
+class AdvancedSettingsTableViewController: UITableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     @IBOutlet var encryptInASCIIArmoredTableViewCell: UITableViewCell!
     @IBOutlet var gitSignatureTableViewCell: UITableViewCell!
     @IBOutlet var eraseDataTableViewCell: UITableViewCell!
     @IBOutlet var discardChangesTableViewCell: UITableViewCell!
     @IBOutlet var clearSuggestionsTableViewCell: UITableViewCell!
-    let passwordStore = PasswordStore.shared
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
+
     var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
     private lazy var encryptInASCIIArmoredSwitch: UISwitch = {
@@ -26,6 +31,10 @@ class AdvancedSettingsTableViewController: UITableViewController {
         uiSwitch.addTarget(self, action: #selector(encryptInASCIIArmoredAction), for: UIControl.Event.valueChanged)
         return uiSwitch
     }()
+
+    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
+        environment.inject(into: segue.destination)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()

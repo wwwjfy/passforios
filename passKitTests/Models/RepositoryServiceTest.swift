@@ -13,12 +13,14 @@ final class RepositoryServiceTest: XCTestCase {
     private static let remoteURL = Bundle(for: RepositoryServiceTest.self).resourceURL!.appendingPathComponent("Fixtures/password-store-empty.git")
 
     private var storeURL: URL!
+    private var settings: InMemorySettings!
     private var originalSettings: Settings!
 
     override func setUp() {
         super.setUp()
         originalSettings = Defaults
-        Defaults = InMemorySettings()
+        settings = InMemorySettings()
+        Defaults = settings
         storeURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
@@ -29,7 +31,7 @@ final class RepositoryServiceTest: XCTestCase {
     }
 
     func testWithoutWorkingCopy() {
-        let repository = RepositoryService(storeURL: storeURL)
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
 
         XCTAssertFalse(repository.exists)
         XCTAssertNil(repository.gitRepository)
@@ -40,7 +42,7 @@ final class RepositoryServiceTest: XCTestCase {
     }
 
     func testCloneCommitAndReset() throws {
-        let repository = RepositoryService(storeURL: storeURL)
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
         try repository.clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
         XCTAssertTrue(repository.exists)
         let commitsAfterClone = try XCTUnwrap(repository.numberOfCommits)
@@ -59,17 +61,17 @@ final class RepositoryServiceTest: XCTestCase {
     }
 
     func testOpensExistingWorkingCopy() throws {
-        try RepositoryService(storeURL: storeURL)
+        try RepositoryService(storeURL: storeURL, settings: settings)
             .clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
 
-        let reopened = RepositoryService(storeURL: storeURL)
+        let reopened = RepositoryService(storeURL: storeURL, settings: settings)
 
         XCTAssertNotNil(reopened.gitRepository)
         XCTAssertNotNil(reopened.numberOfCommits)
     }
 
     func testRemoveWorkingCopy() throws {
-        let repository = RepositoryService(storeURL: storeURL)
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
         try repository.clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
 
         repository.removeWorkingCopy()
@@ -79,7 +81,7 @@ final class RepositoryServiceTest: XCTestCase {
     }
 
     func testRemoveEmptyParentDirectoriesStopsAtNonEmptyDirectory() throws {
-        let repository = RepositoryService(storeURL: storeURL)
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
         let fileURL = storeURL.appendingPathComponent("a/b/c/file.gpg")
         try repository.createParentDirectories(of: fileURL)
         try Data().write(to: storeURL.appendingPathComponent("a/keep.gpg"))

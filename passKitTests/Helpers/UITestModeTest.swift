@@ -18,15 +18,36 @@ final class UITestModeTest: XCTestCase {
 
     func testDisabledInNormalRuns() throws {
         XCTAssertFalse(UITestMode.isEnabled)
-        XCTAssertFalse(AppKeychain.shared is InMemoryAppKeychain)
+        XCTAssertFalse(AppEnvironment.liveKeychain() is InMemoryAppKeychain)
         XCTAssertNotEqual(Globals.sharedContainerURL, UITestMode.containerURL)
 
         let marker = UITestMode.containerURL.appendingPathComponent("marker-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: UITestMode.containerURL, withIntermediateDirectories: true)
         try Data().write(to: marker)
         defer { try? FileManager.default.removeItem(at: marker) }
-        try UITestMode.prepare(environment: [UITestMode.EnvironmentKey.passwords: "{}"])
-        XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path), "prepare() must not touch anything outside test mode")
+        let processEnvironment = [
+            UITestMode.EnvironmentKey.pgpPublicKey: "public",
+            UITestMode.EnvironmentKey.pgpPrivateKey: "private",
+            UITestMode.EnvironmentKey.passwords: "{}",
+        ]
+        let settings = InMemorySettings()
+        let keychain = DictBasedKeychain()
+        keychain.add(string: "value", for: "key")
+        let environment = AppEnvironment(
+            settings: settings,
+            keychain: keychain,
+            persistence: .forUnitTests(),
+            pasteboard: ExpiringPasteboard(),
+            repositoryURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        )
+
+        try UITestMode.reset(settings: settings, keychain: keychain, environment: processEnvironment)
+        try UITestMode.seed(environment, from: processEnvironment)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path), "reset() must not touch anything outside test mode")
+        XCTAssertEqual(keychain.get(for: "key"), "value")
+        XCTAssertNil(keychain.get(for: PGPKey.PUBLIC.getKeychainKey()))
+        XCTAssertFalse(settings.isHidePasswordImagesOn)
     }
 
     func testDecodePasswords() throws {

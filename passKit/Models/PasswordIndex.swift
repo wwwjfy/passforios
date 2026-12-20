@@ -16,7 +16,7 @@ public final class PasswordIndex {
     private let persistence: PersistenceController
     let context: NSManagedObjectContext
 
-    public init(persistence: PersistenceController = .shared) {
+    public init(persistence: PersistenceController) {
         self.persistence = persistence
         self.context = persistence.viewContext()
     }

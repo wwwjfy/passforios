@@ -22,7 +22,19 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
 
     var isCancellable = false
 
-    private let passwordStore = PasswordStore.shared
+    private let passcodeLock: PasscodeLock
+    private let passwordStore: PasswordStore
+
+    public init(passcodeLock: PasscodeLock, passwordStore: PasswordStore) {
+        self.passcodeLock = passcodeLock
+        self.passwordStore = passwordStore
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    public required init?(coder _: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override open func loadView() {
         super.loadView()
@@ -217,7 +229,7 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
 
     override public func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         if textField == passcodeTextField {
-            if !PasscodeLock.shared.check(passcode: textField.text ?? "") {
+            if !passcodeLock.check(passcode: textField.text ?? "") {
                 passcodeTextField?.placeholder =
                     "TryAgain".localize()
                 passcodeTextField?.text = ""
@@ -230,7 +242,7 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
 
     @objc
     func passcodeTextFieldDidChange(_ textField: UITextField) {
-        if PasscodeLock.shared.check(passcode: textField.text ?? "") {
+        if passcodeLock.check(passcode: textField.text ?? "") {
             passcodeLockDidSucceed()
         }
     }

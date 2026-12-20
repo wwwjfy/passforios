@@ -8,7 +8,9 @@
 
 import passKit
 
-class SSHKeyURLImportTableViewController: AutoCellHeightUITableViewController {
+class SSHKeyURLImportTableViewController: AutoCellHeightUITableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     @IBOutlet var privateKeyURLTextField: UITextField!
 
     var sshPrivateKeyURL: URL?
@@ -61,6 +63,6 @@ extension SSHKeyURLImportTableViewController: KeyImporter {
 
     func importKeys() throws {
         Defaults.gitSSHPrivateKeyURL = sshPrivateKeyURL
-        try KeyFileManager.PrivateSSH.importKey(from: Defaults.gitSSHPrivateKeyURL!)
+        try environment.keyFileManager(for: SSHKey.PRIVATE).importKey(from: Defaults.gitSSHPrivateKeyURL!)
     }
 }

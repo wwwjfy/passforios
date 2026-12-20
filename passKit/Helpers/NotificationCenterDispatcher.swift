@@ -7,8 +7,6 @@
 //
 
 public class NotificationCenterDispatcher: NSObject, UNUserNotificationCenterDelegate {
-    public static let shared = NotificationCenterDispatcher()
-
     public func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         if response.actionIdentifier == Globals.otpNotificationCopyAction {
             if let otp = response.notification.request.content.userInfo["otp"] as? String {

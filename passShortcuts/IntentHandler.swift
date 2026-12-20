@@ -10,10 +10,13 @@ import Intents
 import passKit
 
 class IntentHandler: INExtension {
+    /// The composition root of the extension: one per process, built only after checking `Globals.startupError`.
+    private static let environment = AppEnvironment.makeLive()
+
     override func handler(for intent: INIntent) -> Any {
         guard intent is SyncRepositoryIntent else {
             fatalError("Unhandled intent type \(intent).")
         }
-        return SyncRepositoryIntentHandler()
+        return SyncRepositoryIntentHandler { Self.environment }
     }
 }

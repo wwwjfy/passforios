@@ -9,9 +9,13 @@
 import passKit
 import UIKit
 
-class CommitLogsTableViewController: UITableViewController {
+class CommitLogsTableViewController: UITableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     var commits: [GitCommit] = []
-    let passwordStore = PasswordStore.shared
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()

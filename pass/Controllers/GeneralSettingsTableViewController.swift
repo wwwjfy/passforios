@@ -9,8 +9,12 @@
 import passKit
 import UIKit
 
-class GeneralSettingsTableViewController: BasicStaticTableViewController {
-    let passwordStore = PasswordStore.shared
+class GeneralSettingsTableViewController: BasicStaticTableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
 
     private lazy var hideUnknownSwitch: UISwitch = {
         let uiSwitch = UISwitch()
@@ -80,6 +84,10 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController {
         uiSwitch.isOn = Defaults.isHidePasswordImagesOn
         return uiSwitch
     }()
+
+    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
+        environment.inject(into: segue.destination)
+    }
 
     override func viewDidLoad() {
         tableData = [
@@ -217,7 +225,7 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController {
     func rememberPGPPassphraseSwitchAction(_: Any?) {
         Defaults.isRememberPGPPassphraseOn = rememberPGPPassphraseSwitch.isOn
         if rememberPGPPassphraseSwitch.isOn == false {
-            AppKeychain.shared.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
+            environment.keychain.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
         }
     }
 

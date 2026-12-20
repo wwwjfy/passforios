@@ -13,7 +13,9 @@ import passKit
 import UIKit
 import YubiKit
 
-class PasswordDetailTableViewController: UITableViewController, UIGestureRecognizerDelegate, AlertPresenting {
+class PasswordDetailTableViewController: UITableViewController, UIGestureRecognizerDelegate, AlertPresenting, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     var passwordEntity: PasswordEntity? {
         didSet {
             passwordPath = passwordEntity?.path
@@ -24,7 +26,10 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     private var passwordImage: UIImage?
     private var oneTimePasswordIndexPath: IndexPath?
     private var shouldPopCurrentView = false
-    private let passwordStore = PasswordStore.shared
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
+
     var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
     // preserve path so it can be reloaded even if the passwordEntity is deleted during the update process
@@ -126,7 +131,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
                 // alert: cancel or try again
                 let alert = UIAlertController(title: "CannotShowPassword".localize(), message: AppError.pgpPrivateKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction.cancelAndPopView(controller: self))
-                let selectKey = UIAlertAction.selectKey(controller: self) { action in
+                let selectKey = UIAlertAction.selectKey(controller: self, pgpAgent: environment.pgpAgent) { action in
                     self.decryptThenShowPasswordLocalKey(keyID: action.title)
                 }
                 alert.addAction(selectKey)
@@ -217,7 +222,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
                 self.progressPresenter.dismiss()
                 let alert = UIAlertController(title: "Cannot Edit Password", message: AppError.pgpPublicKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction.cancelAndPopView(controller: self))
-                let selectKey = UIAlertAction.selectKey(controller: self) { action in
+                let selectKey = UIAlertAction.selectKey(controller: self, pgpAgent: self.environment.pgpAgent) { action in
                     self.saveEditPassword(password: password, keyID: action.title)
                 }
                 alert.addAction(selectKey)
@@ -292,6 +297,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
+        environment.inject(into: segue.destination)
         if segue.identifier == "editPasswordSegue" {
             if let controller = segue.destination as? UINavigationController {
                 if let editController = controller.viewControllers.first as? EditPasswordTableViewController {
@@ -370,7 +376,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
         // copy HOTP to pasteboard (will update counter)
         if let plainPassword = password!.getNextHotp() {
-            SecurePasteboard.shared.copy(textToCopy: plainPassword)
+            environment.pasteboard.copy(textToCopy: plainPassword)
         }
 
         // commit the change of HOTP counter
@@ -391,7 +397,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
             }
             return
         }
-        SecurePasteboard.shared.copy(textToCopy: password?.password)
+        environment.pasteboard.copy(textToCopy: password?.password)
         UIApplication.shared.open(url, options: [:], completionHandler: nil)
     }
 
@@ -443,6 +449,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
             let titleData = tableDataItem.title
             let contentData = tableDataItem.content
             cell.delegatePasswordTableView = self
+            cell.pasteboard = environment.pasteboard
             cell.cellData = LabelTableViewCellData(title: titleData, content: contentData)
             cell.selectionStyle = .none
             return cell
@@ -500,7 +507,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
     override func tableView(_: UITableView, performAction action: Selector, forRowAt indexPath: IndexPath, withSender _: Any?) {
         if action == #selector(copy(_:)) {
-            SecurePasteboard.shared.copy(textToCopy: tableData[indexPath.section].item[indexPath.row].content)
+            environment.pasteboard.copy(textToCopy: tableData[indexPath.section].item[indexPath.row].content)
         }
     }
 
@@ -535,7 +542,7 @@ extension PasswordDetailTableViewController {
         DispatchQueue.main.async {
             if let path = self.passwordPath {
                 // reload PasswordEntity because all PasswordEntities are re-created on PasswordStore update
-                self.passwordEntity = PasswordStore.shared.fetchPasswordEntity(with: path)
+                self.passwordEntity = self.passwordStore.fetchPasswordEntity(with: path)
 
                 // dismiss if the PasswordEntity does not exist anymore
                 if self.passwordEntity == nil {
@@ -579,7 +586,7 @@ extension PasswordDetailTableViewController {
             handleError(error: AppError.other(message: "PasswordDoesNotExist"))
             return
         }
-        let encryptedDataPath = passwordEntity.fileURL(in: PasswordStore.shared.storeURL)
+        let encryptedDataPath = passwordEntity.fileURL(in: passwordStore.storeURL)
 
         guard let encryptedData = try? Data(contentsOf: encryptedDataPath) else {
             handleError(error: AppError.other(message: "PasswordDoesNotExist"))

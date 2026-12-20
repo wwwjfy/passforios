@@ -11,8 +11,8 @@ import passKit
 class PasscodeLockViewControllerForExtension: PasscodeLockViewController {
     var originalExtensionContext: NSExtensionContext!
 
-    convenience init(extensionContext: NSExtensionContext) {
-        self.init()
+    convenience init(extensionContext: NSExtensionContext, passcodeLock: PasscodeLock, passwordStore: PasswordStore) {
+        self.init(passcodeLock: passcodeLock, passwordStore: passwordStore)
         self.originalExtensionContext = extensionContext
     }
 

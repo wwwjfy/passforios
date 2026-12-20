@@ -31,4 +31,8 @@ class DictBasedKeychain: KeyStore {
     func removeAllContent() {
         store.removeAll()
     }
+
+    func removeAllContent(withPrefix prefix: String) {
+        store = store.filter { !$0.key.hasPrefix(prefix) }
+    }
 }

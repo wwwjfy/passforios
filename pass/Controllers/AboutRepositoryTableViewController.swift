@@ -9,13 +9,21 @@
 import passKit
 import UIKit
 
-class AboutRepositoryTableViewController: BasicStaticTableViewController {
+class AboutRepositoryTableViewController: BasicStaticTableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     private static let VALUE_NOT_AVAILABLE = "ValueNotAvailable".localize()
 
     private var needRefresh = false
     private var indicator = UIActivityIndicatorView(style: .medium)
 
-    private let passwordStore = PasswordStore.shared
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
+
+    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
+        environment.inject(into: segue.destination)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()

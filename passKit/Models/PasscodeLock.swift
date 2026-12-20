@@ -7,20 +7,16 @@
 //
 
 public class PasscodeLock {
-    public static let shared = PasscodeLock()
+    static let identifier = Globals.bundleIdentifier + "passcode"
 
-    private let identifier = Globals.bundleIdentifier + "passcode"
+    private let keyStore: KeyStore
 
     private var passcode: String? {
-        AppKeychain.shared.get(for: identifier)
+        keyStore.get(for: Self.identifier)
     }
 
-    /// Constructor used to migrate passcode from SharedDefaults to Keychain
-    private init() {
-        if let passcode = Defaults.passcodeKey {
-            save(passcode: passcode)
-            Defaults.passcodeKey = nil
-        }
+    public init(keyStore: KeyStore) {
+        self.keyStore = keyStore
     }
 
     public var hasPasscode: Bool {
@@ -28,7 +24,7 @@ public class PasscodeLock {
     }
 
     public func save(passcode: String) {
-        AppKeychain.shared.add(string: passcode, for: identifier)
+        keyStore.add(string: passcode, for: Self.identifier)
     }
 
     public func check(passcode: String) -> Bool {
@@ -36,6 +32,15 @@ public class PasscodeLock {
     }
 
     public func delete() {
-        AppKeychain.shared.removeContent(for: identifier)
+        keyStore.removeContent(for: Self.identifier)
+    }
+
+    /// Moves a passcode that early versions kept in the settings into the keychain.
+    static func importLegacyPasscode(settings: Settings, keyStore: KeyStore) {
+        guard let passcode = settings.passcodeKey else {
+            return
+        }
+        keyStore.add(string: passcode, for: identifier)
+        settings.passcodeKey = nil
     }
 }

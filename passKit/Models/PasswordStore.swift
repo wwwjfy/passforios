@@ -10,7 +10,6 @@ import Foundation
 
 /// Facade over the password store services: keeps the working copy, the index and the notifications in step.
 public class PasswordStore {
-    public static let shared = PasswordStore()
     private static let dateFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
         dateFormatter.dateStyle = .short
@@ -23,15 +22,26 @@ public class PasswordStore {
     public let index: PasswordIndex
     public let secrets: SecretsStore
 
+    private let settings: Settings
+    private let pgpAgent: PGPAgent
+    private let passcodeLock: PasscodeLock
     private let notificationCenter = NotificationCenter.default
 
-    init(url: URL = Globals.repositoryURL, index: PasswordIndex = PasswordIndex(), secrets: SecretsStore = SecretsStore()) {
-        self.repository = RepositoryService(storeURL: url)
-        self.crypto = PasswordCrypto(storeURL: url)
+    public init(
+        url: URL,
+        settings: Settings,
+        index: PasswordIndex,
+        secrets: SecretsStore,
+        pgpAgent: PGPAgent,
+        passcodeLock: PasscodeLock
+    ) {
+        self.repository = RepositoryService(storeURL: url, settings: settings)
+        self.crypto = PasswordCrypto(storeURL: url, pgpAgent: pgpAgent, settings: settings)
         self.index = index
         self.secrets = secrets
-
-        Migrations.runIfNeeded()
+        self.settings = settings
+        self.pgpAgent = pgpAgent
+        self.passcodeLock = passcodeLock
     }
 
     // MARK: - Repository
@@ -62,7 +72,7 @@ public class PasswordStore {
     }
 
     public var lastSyncedTime: Date? {
-        Defaults.lastSyncedTime
+        settings.lastSyncedTime
     }
 
     public var lastSyncedTimeString: String {
@@ -111,14 +121,14 @@ public class PasswordStore {
                 checkoutProgressBlock: checkoutProgressBlock
             )
         } catch {
-            Defaults.lastSyncedTime = nil
+            settings.lastSyncedTime = nil
             DispatchQueue.main.async {
                 self.index.deleteAll()
                 self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
             }
             throw error
         }
-        Defaults.lastSyncedTime = Date()
+        settings.lastSyncedTime = Date()
         DispatchQueue.main.async {
             self.index.rebuild(from: self.storeURL)
             self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
@@ -130,7 +140,7 @@ public class PasswordStore {
         progressBlock: @escaping TransferProgressHandler = { _, _ in }
     ) throws {
         try repository.pull(options: options, progressBlock: progressBlock)
-        Defaults.lastSyncedTime = Date()
+        settings.lastSyncedTime = Date()
         index.setAllSynced()
         DispatchQueue.main.async {
             self.index.rebuild(from: self.storeURL)
@@ -274,9 +284,9 @@ public class PasswordStore {
 
     public func removeGitSSHKeys() {
         try? FileManager.default.removeItem(atPath: Globals.gitSSHPrivateKeyPath)
-        Defaults.gitSSHKeySource = nil
-        Defaults.gitSSHPrivateKeyArmor = nil
-        Defaults.gitSSHPrivateKeyURL = nil
+        settings.gitSSHKeySource = nil
+        settings.gitSSHPrivateKeyArmor = nil
+        settings.gitSSHPrivateKeyURL = nil
         secrets.removeGitSSHPrivateKey()
     }
 
@@ -293,9 +303,9 @@ public class PasswordStore {
     public func erase() {
         eraseStoreData()
         secrets.removeAll()
-        Defaults.removeAll()
+        settings.removeAll()
 
-        PasscodeLock.shared.delete()
-        PGPAgent.shared.uninitKeys()
+        passcodeLock.delete()
+        pgpAgent.uninitKeys()
     }
 }

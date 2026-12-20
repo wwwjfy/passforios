@@ -10,15 +10,21 @@ import passKit
 
 class PasscodeExtensionDisplay {
     private let passcodeLockVC: PasscodeLockViewControllerForExtension
+    private let passcodeLock: PasscodeLock
 
-    init(extensionContext: NSExtensionContext) {
-        self.passcodeLockVC = PasscodeLockViewControllerForExtension(extensionContext: extensionContext)
+    init(extensionContext: NSExtensionContext, environment: AppEnvironment) {
+        self.passcodeLock = environment.passcodeLock
+        self.passcodeLockVC = PasscodeLockViewControllerForExtension(
+            extensionContext: extensionContext,
+            passcodeLock: environment.passcodeLock,
+            passwordStore: environment.passwordStore
+        )
         passcodeLockVC.setCancellable(true)
     }
 
     // present the passcode lock view if passcode is set and the view controller is not presented
     func presentPasscodeLockIfNeeded(_ sender: UIViewController, before: (() -> Void)? = nil, after: (() -> Void)? = nil) {
-        if PasscodeLock.shared.hasPasscode {
+        if passcodeLock.hasPasscode {
             before?()
             passcodeLockVC.successCallback = after
             passcodeLockVC.modalPresentationStyle = .fullScreen

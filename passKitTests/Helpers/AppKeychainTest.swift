@@ -11,7 +11,7 @@ import XCTest
 @testable import passKit
 
 final class AppKeychainTest: XCTestCase {
-    private let keychain = AppKeychain.shared
+    private let keychain = AppKeychain()
     private let testPrefix = "test.AppKeychainTest."
 
     override func tearDown() {

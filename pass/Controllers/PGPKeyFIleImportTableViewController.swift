@@ -9,7 +9,9 @@
 import passKit
 import UniformTypeIdentifiers
 
-class PGPKeyFileImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting {
+class PGPKeyFileImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     @IBOutlet var pgpPublicKeyFile: UITableViewCell!
     @IBOutlet var pgpPrivateKeyFile: UITableViewCell!
 
@@ -86,10 +88,10 @@ extension PGPKeyFileImportTableViewController: PGPKeyImporter {
 
     func importKeys() throws {
         if let publicKey {
-            try KeyFileManager.PublicPGP.importKey(from: publicKey)
+            try environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: publicKey)
         }
         if let privateKey {
-            try KeyFileManager.PrivatePGP.importKey(from: privateKey)
+            try environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: privateKey)
         }
     }
 

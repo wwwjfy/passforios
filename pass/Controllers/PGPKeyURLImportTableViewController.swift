@@ -9,7 +9,9 @@
 import passKit
 import UIKit
 
-class PGPKeyURLImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting {
+class PGPKeyURLImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     @IBOutlet var pgpPublicKeyURLTextField: UITextField!
     @IBOutlet var pgpPrivateKeyURLTextField: UITextField!
 
@@ -45,12 +47,12 @@ extension PGPKeyURLImportTableViewController: PGPKeyImporter {
     func importKeys() throws {
         if let pgpPrivateKeyURL {
             Defaults.pgpPrivateKeyURL = pgpPrivateKeyURL
-            try KeyFileManager.PrivatePGP.importKey(from: pgpPrivateKeyURL)
+            try environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: pgpPrivateKeyURL)
         }
 
         if let pgpPublicKeyURL {
             Defaults.pgpPublicKeyURL = pgpPublicKeyURL
-            try KeyFileManager.PublicPGP.importKey(from: pgpPublicKeyURL)
+            try environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: pgpPublicKeyURL)
         }
     }
 

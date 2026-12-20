@@ -9,7 +9,9 @@
 import passKit
 import UIKit
 
-class PGPKeyArmorImportTableViewController: AutoCellHeightUITableViewController, UITextViewDelegate, QRScannerControllerDelegate {
+class PGPKeyArmorImportTableViewController: AutoCellHeightUITableViewController, UITextViewDelegate, QRScannerControllerDelegate, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     @IBOutlet var armorPublicKeyTextView: UITextView!
     @IBOutlet var armorPrivateKeyTextView: UITextView!
     @IBOutlet var scanPublicKeyCell: UITableViewCell!
@@ -42,7 +44,7 @@ class PGPKeyArmorImportTableViewController: AutoCellHeightUITableViewController,
     func textView(_: UITextView, shouldChangeTextIn _: NSRange, replacementText text: String) -> Bool {
         if text == UIPasteboard.general.string {
             // user pastes something, do the copy here again and clear the pasteboard in 45s
-            SecurePasteboard.shared.copy(textToCopy: text)
+            environment.pasteboard.copy(textToCopy: text)
         }
         return true
     }
@@ -109,8 +111,8 @@ extension PGPKeyArmorImportTableViewController: PGPKeyImporter {
     }
 
     func importKeys() throws {
-        try KeyFileManager.PublicPGP.importKey(from: armorPublicKey ?? "")
-        try KeyFileManager.PrivatePGP.importKey(from: armorPrivateKey ?? "")
+        try environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: armorPublicKey ?? "")
+        try environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: armorPrivateKey ?? "")
     }
 
     func saveImportedKeys() {

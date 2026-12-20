@@ -9,7 +9,9 @@
 import passKit
 import UIKit
 
-class GitRepositorySettingsTableViewController: UITableViewController {
+class GitRepositorySettingsTableViewController: UITableViewController, EnvironmentReceiving {
+    var environment: AppEnvironment!
+
     // MARK: - View Outlet
 
     @IBOutlet var gitURLTextField: UITextField!
@@ -22,8 +24,14 @@ class GitRepositorySettingsTableViewController: UITableViewController {
     // MARK: - Properties
 
     private var sshLabel: UILabel?
-    private let passwordStore = PasswordStore.shared
-    private let keychain = AppKeychain.shared
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
+
+    private var keychain: KeyStore {
+        environment.keychain
+    }
+
     var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
     private var gitCredential: GitCredential {
         GitCredential.from(
@@ -57,6 +65,10 @@ class GitRepositorySettingsTableViewController: UITableViewController {
     }
 
     // MARK: - View Controller Lifecycle
+
+    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
+        environment.inject(into: segue.destination)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -361,10 +373,10 @@ extension GitRepositorySettingsTableViewController: KeyImporter {
     static let label = "ITunesFileSharing".localize()
 
     func isReadyToUse() -> Bool {
-        KeyFileManager.PrivateSSH.doesKeyFileExist()
+        environment.keyFileManager(for: SSHKey.PRIVATE).doesKeyFileExist()
     }
 
     func importKeys() throws {
-        try KeyFileManager.PrivateSSH.importKeyFromFileSharing()
+        try environment.keyFileManager(for: SSHKey.PRIVATE).importKeyFromFileSharing()
     }
 }

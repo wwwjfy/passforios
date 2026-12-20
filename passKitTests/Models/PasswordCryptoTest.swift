@@ -17,7 +17,7 @@ final class PasswordCryptoTest: XCTestCase {
         try super.setUpWithError()
         storeURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: storeURL.appendingPathComponent("work/project"), withIntermediateDirectories: true)
-        crypto = PasswordCrypto(storeURL: storeURL)
+        crypto = Self.makeCrypto(storeURL: storeURL)
     }
 
     override func tearDownWithError() throws {
@@ -51,7 +51,7 @@ final class PasswordCryptoTest: XCTestCase {
         try FileManager.default.createDirectory(at: nestedStore, withIntermediateDirectories: true)
         try "PARENTKEY".write(to: parent.appendingPathComponent(".gpg-id"), atomically: true, encoding: .utf8)
 
-        let nestedCrypto = PasswordCrypto(storeURL: nestedStore)
+        let nestedCrypto = Self.makeCrypto(storeURL: nestedStore)
 
         XCTAssertEqual(nestedCrypto.gpgID(for: nestedStore.appendingPathComponent("dir/site.gpg")), "")
     }
@@ -62,7 +62,7 @@ final class PasswordCryptoTest: XCTestCase {
 
     func testStoreURLWithTrailingSlash() throws {
         try writeGPGID("ROOTKEY", in: "")
-        let crypto = PasswordCrypto(storeURL: URL(fileURLWithPath: storeURL.path + "/"))
+        let crypto = Self.makeCrypto(storeURL: URL(fileURLWithPath: storeURL.path + "/"))
 
         XCTAssertEqual(crypto.gpgID(for: storeURL.appendingPathComponent("work/site.gpg")), "ROOTKEY")
     }
@@ -71,5 +71,9 @@ final class PasswordCryptoTest: XCTestCase {
         let directoryURL = storeURL.appendingPathComponent(directory, isDirectory: true)
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         try content.write(to: directoryURL.appendingPathComponent(".gpg-id"), atomically: true, encoding: .utf8)
+    }
+
+    private static func makeCrypto(storeURL: URL) -> PasswordCrypto {
+        PasswordCrypto(storeURL: storeURL, pgpAgent: PGPAgent(keyStore: DictBasedKeychain()), settings: InMemorySettings())
     }
 }

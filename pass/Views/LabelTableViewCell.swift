@@ -26,6 +26,7 @@ class LabelTableViewCell: UITableViewCell {
     private var isReveal = false
 
     weak var delegatePasswordTableView: PasswordDetailTableViewController?
+    var pasteboard: (any Pasteboard)?
 
     private var passwordDisplayButton: UIButton?
     private var buttons: UIView?
@@ -105,7 +106,7 @@ class LabelTableViewCell: UITableViewCell {
     }
 
     override func copy(_: Any?) {
-        SecurePasteboard.shared.copy(textToCopy: cellData?.content)
+        pasteboard?.copy(textToCopy: cellData?.content)
     }
 
     @objc

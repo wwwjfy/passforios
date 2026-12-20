@@ -10,13 +10,27 @@ import Intents
 import passKit
 
 public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling {
-    private let passwordStore = PasswordStore.shared
-    private let keychain = AppKeychain.shared
+    private let makeEnvironment: () -> AppEnvironment
+    private lazy var environment = makeEnvironment()
+
+    /// `makeEnvironment` is called only when there is no startup error.
+    init(environment makeEnvironment: @escaping () -> AppEnvironment) {
+        self.makeEnvironment = makeEnvironment
+        super.init()
+    }
+
+    private var passwordStore: PasswordStore {
+        environment.passwordStore
+    }
+
+    private var keychain: KeyStore {
+        environment.keychain
+    }
 
     private var gitCredential: GitCredential {
         GitCredential.from(
-            authenticationMethod: Defaults.gitAuthenticationMethod,
-            userName: Defaults.gitUsername,
+            authenticationMethod: environment.settings.gitAuthenticationMethod,
+            userName: environment.settings.gitUsername,
             keyStore: keychain
         )
     }
@@ -52,7 +66,7 @@ public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling
     }
 
     private var isPasswordRemembered: Bool {
-        let authenticationMethod = Defaults.gitAuthenticationMethod
+        let authenticationMethod = environment.settings.gitAuthenticationMethod
         return authenticationMethod == .password && keychain.contains(key: Globals.gitPassword)
             || authenticationMethod == .key && keychain.contains(key: Globals.gitSSHPrivateKeyPassphrase)
     }

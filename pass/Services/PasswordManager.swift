@@ -11,22 +11,24 @@ import UIKit
 
 class PasswordManager {
     private let viewController: UIViewController
+    private let environment: AppEnvironment
     var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
-    init(viewController: UIViewController) {
+    init(viewController: UIViewController, environment: AppEnvironment) {
         self.viewController = viewController
+        self.environment = environment
     }
 
     func providePasswordPasteboard(with passwordPath: String) {
-        decryptPassword(in: viewController, with: passwordPath) { [progressPresenter] password in
-            SecurePasteboard.shared.copy(textToCopy: password.password)
+        decryptPassword(in: viewController, with: passwordPath, environment: environment) { [progressPresenter, environment] password in
+            environment.pasteboard.copy(textToCopy: password.password)
             progressPresenter.setAppearance(.dark)
             progressPresenter.flashSuccess("PasswordCopiedToPasteboard.".localize())
         }
     }
 
     func addPassword(with password: Password) {
-        encryptPassword(in: viewController, with: password) { [progressPresenter] in
+        encryptPassword(in: viewController, with: password, environment: environment) { [progressPresenter] in
             progressPresenter.setAppearance(.light)
             progressPresenter.flashSuccess("Done".localize())
         }

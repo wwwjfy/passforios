@@ -9,14 +9,12 @@
 /// Thread-safe: `lock` guards `pgpInterface` and `latestDecryptStatus`. Passphrase requests run outside the lock, since
 /// they wait for the user.
 public class PGPAgent {
-    public static let shared = PGPAgent()
-
     private let keyStore: KeyStore
     private let lock = NSLock()
     private var pgpInterface: PGPInterface?
     private var latestDecryptStatus = true
 
-    public init(keyStore: KeyStore = AppKeychain.shared) {
+    public init(keyStore: KeyStore) {
         self.keyStore = keyStore
     }
 
