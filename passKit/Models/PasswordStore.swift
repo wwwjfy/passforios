@@ -392,8 +392,23 @@ public class PasswordStore {
         return try gitRepository.getLocalCommits()
     }
 
+    /// Safe to call from any thread: entity attributes are read on the context's queue, decryption runs on the caller's thread.
     public func decrypt(passwordEntity: PasswordEntity, keyID: String? = nil, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Password {
-        let url = passwordEntity.fileURL(in: storeURL)
+        let (name, path) = context.performAndWait { (passwordEntity.name, passwordEntity.path) }
+        return try decrypt(name: name, path: path, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+    }
+
+    /// Safe to call from any thread, like `decrypt(passwordEntity:keyID:requestPGPKeyPassphrase:)`.
+    public func decrypt(path: String, keyID: String? = nil, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Password {
+        let name = context.performAndWait { fetchPasswordEntity(with: path)?.name }
+        guard let name else {
+            throw AppError.decryption
+        }
+        return try decrypt(name: name, path: path, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+    }
+
+    private func decrypt(name: String, path: String, keyID: String?, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Password {
+        let url = storeURL.appendingPathComponent(path)
         let encryptedData = try Data(contentsOf: url)
         let data: Data? = try {
             if Defaults.isEnableGPGIDOn {
@@ -406,17 +421,7 @@ public class PasswordStore {
             throw AppError.decryption
         }
         let plainText = String(data: decryptedData, encoding: .utf8) ?? ""
-        return Password(name: passwordEntity.name, path: passwordEntity.path, plainText: plainText)
-    }
-
-    public func decrypt(path: String, keyID: String? = nil, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Password {
-        guard let passwordEntity = fetchPasswordEntity(with: path) else {
-            throw AppError.decryption
-        }
-        if Defaults.isEnableGPGIDOn {
-            return try decrypt(passwordEntity: passwordEntity, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
-        }
-        return try decrypt(passwordEntity: passwordEntity, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+        return Password(name: name, path: path, plainText: plainText)
     }
 
     public func encrypt(password: Password, keyID: String? = nil) throws -> Data {

@@ -158,6 +158,28 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(decryptedPassword.plainText, "foobar")
     }
 
+    func testDecryptFromBackgroundThread() throws {
+        try cloneRepository(.empty)
+        try importSinglePGPKey()
+        let savedEntity = try XCTUnwrap(passwordStore.add(password: Password(name: "test", path: "dir/test.gpg", plainText: "foobar")))
+
+        let decrypted = expectation(description: "decrypted off the main thread")
+        DispatchQueue.global(qos: .userInitiated).async { [passwordStore] in
+            XCTAssertFalse(Thread.isMainThread)
+            do {
+                let byPath = try passwordStore!.decrypt(path: "dir/test.gpg", requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+                let byEntity = try passwordStore!.decrypt(passwordEntity: savedEntity, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+                XCTAssertEqual(byPath.plainText, "foobar")
+                XCTAssertEqual(byPath.name, "test")
+                XCTAssertEqual(byEntity.path, "dir/test.gpg")
+            } catch {
+                XCTFail("decrypt failed: \(error)")
+            }
+            decrypted.fulfill()
+        }
+        wait(for: [decrypted], timeout: 10)
+    }
+
     func testDeletePassword() throws {
         try cloneRepository(.withGPGID)
         let numCommitsBefore = passwordStore.numberOfCommits!
