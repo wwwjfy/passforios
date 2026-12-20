@@ -7,32 +7,28 @@
 //
 
 import passKit
-import SVProgressHUD
 import UIKit
 
 class PasswordManager {
     private let viewController: UIViewController
+    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
     init(viewController: UIViewController) {
         self.viewController = viewController
     }
 
     func providePasswordPasteboard(with passwordPath: String) {
-        decryptPassword(in: viewController, with: passwordPath) { password in
+        decryptPassword(in: viewController, with: passwordPath) { [progressPresenter] password in
             SecurePasteboard.shared.copy(textToCopy: password.password)
-            SVProgressHUD.setDefaultMaskType(.black)
-            SVProgressHUD.setDefaultStyle(.dark)
-            SVProgressHUD.showSuccess(withStatus: "PasswordCopiedToPasteboard.".localize())
-            SVProgressHUD.dismiss(withDelay: 1)
+            progressPresenter.setAppearance(.dark)
+            progressPresenter.flashSuccess("PasswordCopiedToPasteboard.".localize())
         }
     }
 
     func addPassword(with password: Password) {
-        encryptPassword(in: viewController, with: password) {
-            SVProgressHUD.setDefaultMaskType(.black)
-            SVProgressHUD.setDefaultStyle(.light)
-            SVProgressHUD.showSuccess(withStatus: "Done".localize())
-            SVProgressHUD.dismiss(withDelay: 1)
+        encryptPassword(in: viewController, with: password) { [progressPresenter] in
+            progressPresenter.setAppearance(.light)
+            progressPresenter.flashSuccess("Done".localize())
         }
     }
 }

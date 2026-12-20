@@ -7,7 +7,6 @@
 //
 
 import passKit
-import SVProgressHUD
 import UniformTypeIdentifiers
 
 class SSHKeyFileImportTableViewController: AutoCellHeightUITableViewController {

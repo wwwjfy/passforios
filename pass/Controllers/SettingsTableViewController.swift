@@ -8,7 +8,6 @@
 
 import CoreData
 import passKit
-import SVProgressHUD
 import UIKit
 import YubiKit
 
@@ -20,6 +19,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
 
     let keychain = AppKeychain.shared
     var passcodeLock = PasscodeLock.shared
+    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
     func tabBarController(_: UITabBarController, didSelect _: UIViewController) {
         navigationController?.popViewController(animated: true)
@@ -34,9 +34,8 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
     }
 
     private func savePGPKey(using keyImporter: PGPKeyImporter) {
-        SVProgressHUD.setDefaultMaskType(.black)
-        SVProgressHUD.setDefaultStyle(.light)
-        SVProgressHUD.show(withStatus: "FetchingPgpKey".localize())
+        progressPresenter.setAppearance(.light)
+        progressPresenter.show(status: "FetchingPgpKey".localize())
         DispatchQueue.global(qos: .userInitiated).async { [unowned self] in
             Defaults.pgpKeySource = type(of: keyImporter).keySource
             do {
@@ -46,8 +45,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
                 try PGPAgent.shared.initKeys()
                 DispatchQueue.main.async {
                     self.setPGPKeyTableViewCellDetailText()
-                    SVProgressHUD.showSuccess(withStatus: "Success".localize())
-                    SVProgressHUD.dismiss(withDelay: 1)
+                    self.progressPresenter.flashSuccess("Success".localize())
                     keyImporter.doAfterImport()
                 }
             } catch {

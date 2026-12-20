@@ -7,7 +7,6 @@
 //
 
 import passKit
-import SVProgressHUD
 import UIKit
 
 class GitRepositorySettingsTableViewController: UITableViewController, PasswordAlertPresenter {
@@ -25,6 +24,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, PasswordA
     private var sshLabel: UILabel?
     private let passwordStore = PasswordStore.shared
     private let keychain = AppKeychain.shared
+    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
     private var gitCredential: GitCredential {
         GitCredential.from(
             authenticationMethod: Defaults.gitAuthenticationMethod,
@@ -176,11 +176,11 @@ class GitRepositorySettingsTableViewController: UITableViewController, PasswordA
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let transferProgressBlock: TransferProgressHandler = { progress, _ in
-                    SVProgressHUD.showProgress(progress.receivedFraction, status: "Cloning Remote Repository")
+                    self.progressPresenter.showProgress(progress.receivedFraction, status: "Cloning Remote Repository")
                 }
 
                 let checkoutProgressBlock: CheckoutProgressHandler = { progress in
-                    SVProgressHUD.showProgress(progress.fractionCompleted, status: "CheckingOutBranch".localize(self.gitBranchName))
+                    self.progressPresenter.showProgress(progress.fractionCompleted, status: "CheckingOutBranch".localize(self.gitBranchName))
                 }
 
                 let options = self.gitCredential.getCredentialOptions(passwordProvider: self.present)
@@ -196,7 +196,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, PasswordA
                 let gpgIDFile = self.passwordStore.storeURL.appendingPathComponent(".gpg-id").path
                 guard FileManager.default.fileExists(atPath: gpgIDFile) else {
                     self.passwordStore.eraseStoreData()
-                    SVProgressHUD.dismiss {
+                    self.progressPresenter.dismiss {
                         DispatchQueue.main.async {
                             Utils.alert(title: "Error".localize(), message: "NoProperPassRepo.".localize(), controller: self)
                         }
@@ -204,11 +204,11 @@ class GitRepositorySettingsTableViewController: UITableViewController, PasswordA
                     return
                 }
 
-                SVProgressHUD.dismiss {
+                self.progressPresenter.dismiss {
                     self.savePassphraseAndSegue()
                 }
             } catch {
-                SVProgressHUD.dismiss {
+                self.progressPresenter.dismiss {
                     self.passwordStore.eraseStoreData()
                     let error = error as NSError
                     var message = error.localizedDescription
@@ -261,8 +261,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, PasswordA
             do {
                 try keyImporter.importKeys()
                 DispatchQueue.main.async {
-                    SVProgressHUD.showSuccess(withStatus: "Imported".localize())
-                    SVProgressHUD.dismiss(withDelay: 1)
+                    self.progressPresenter.flashSuccess("Imported".localize())
                     Defaults.gitSSHKeySource = type(of: keyImporter).keySource
                     self.gitAuthenticationMethod = .key
                     self.sshLabel?.isEnabled = true

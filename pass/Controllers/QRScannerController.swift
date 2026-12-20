@@ -9,7 +9,6 @@
 import AVFoundation
 import OneTimePassword
 import passKit
-import SVProgressHUD
 import UIKit
 
 protocol QRScannerControllerDelegate: AnyObject {
@@ -27,6 +26,7 @@ class QRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDeleg
     let supportedCodeTypes = [AVMetadataObject.ObjectType.qr]
 
     weak var delegate: QRScannerControllerDelegate?
+    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -122,8 +122,7 @@ class QRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDeleg
         captureSession?.stopRunning()
         delegate?.handleScannedOutput(line: scanned)
         DispatchQueue.main.async {
-            SVProgressHUD.showSuccess(withStatus: "Done".localize())
-            SVProgressHUD.dismiss(withDelay: 1)
+            self.progressPresenter.flashSuccess("Done".localize())
             self.navigationController?.popViewController(animated: true)
         }
     }

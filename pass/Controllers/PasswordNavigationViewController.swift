@@ -7,7 +7,6 @@
 //
 
 import passKit
-import SVProgressHUD
 import UIKit
 import UserNotifications
 
@@ -33,6 +32,7 @@ class PasswordNavigationViewController: UIViewController {
     var viewingUnsyncedPasswords = false
     var tapTabBarTime: TimeInterval = 0
     var searchText: String?
+    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
 
     lazy var passwordManager = PasswordManager(viewController: self)
 
@@ -498,9 +498,8 @@ extension PasswordNavigationViewController: PasswordAlertPresenter {
             }
             return
         }
-        SVProgressHUD.setDefaultMaskType(.black)
-        SVProgressHUD.setDefaultStyle(.light)
-        SVProgressHUD.show(withStatus: "SyncingPasswordStore".localize())
+        progressPresenter.setAppearance(.light)
+        progressPresenter.show(status: "SyncingPasswordStore".localize())
         let keychain = AppKeychain.shared
         var gitCredential: GitCredential {
             GitCredential.from(
@@ -514,26 +513,25 @@ extension PasswordNavigationViewController: PasswordAlertPresenter {
                 let pullOptions = gitCredential.getCredentialOptions(passwordProvider: present)
                 try PasswordStore.shared.pullRepository(options: pullOptions) { progress, _ in
                     DispatchQueue.main.async {
-                        SVProgressHUD.showProgress(progress.receivedFraction, status: "PullingFromRemoteRepository".localize())
+                        self.progressPresenter.showProgress(progress.receivedFraction, status: "PullingFromRemoteRepository".localize())
                     }
                 }
                 if PasswordStore.shared.numberOfLocalCommits > 0 {
                     let pushOptions = gitCredential.getCredentialOptions(passwordProvider: present)
                     try PasswordStore.shared.pushRepository(options: pushOptions) { progress, _ in
                         DispatchQueue.main.async {
-                            SVProgressHUD.showProgress(progress.fractionCompleted, status: "PushingToRemoteRepository".localize())
+                            self.progressPresenter.showProgress(progress.fractionCompleted, status: "PushingToRemoteRepository".localize())
                         }
                     }
                 }
                 DispatchQueue.main.async {
                     NotificationCenter.default.post(name: .passwordStoreSyncSucceeded, object: nil)
-                    SVProgressHUD.showSuccess(withStatus: "Done".localize())
-                    SVProgressHUD.dismiss(withDelay: 1)
+                    self.progressPresenter.flashSuccess("Done".localize())
                 }
             } catch let error as NSError {
                 gitCredential.delete()
                 DispatchQueue.main.async {
-                    SVProgressHUD.dismiss()
+                    self.progressPresenter.dismiss()
                     var message = error.localizedDescription
                     if let underlyingError = error.userInfo[NSUnderlyingErrorKey] as? NSError {
                         message = message | "UnderlyingError".localize(underlyingError.localizedDescription)

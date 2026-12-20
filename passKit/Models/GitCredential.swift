@@ -7,7 +7,6 @@
 //
 
 import Foundation
-import SVProgressHUD
 
 /// What to authenticate with, described independently of the git backend.
 public enum GitCredentialSpec: Equatable {

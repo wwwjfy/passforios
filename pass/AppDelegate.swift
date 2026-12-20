@@ -7,7 +7,6 @@
 //
 
 import passKit
-import SVProgressHUD
 import UIKit
 
 @main
@@ -18,7 +17,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } catch {
             fatalError("UI test mode setup failed: \(error)")
         }
-        SVProgressHUD.setMinimumSize(CGSize(width: 150, height: 100))
+        SVProgressHUDPresenter.configureDefaults()
         UNUserNotificationCenter.current().delegate = NotificationCenterDispatcher.shared
         return true
     }

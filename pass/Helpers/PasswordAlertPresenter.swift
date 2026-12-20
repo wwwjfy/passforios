@@ -6,9 +6,11 @@
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
-import SVProgressHUD
+import UIKit
 
 protocol PasswordAlertPresenter {
+    var progressPresenter: ProgressPresenting { get }
+
     func present(message: String, lastPassword: String?) -> String?
 }
 
@@ -18,7 +20,7 @@ extension PasswordAlertPresenter where Self: UIViewController {
         var password: String?
 
         DispatchQueue.main.async {
-            SVProgressHUD.dismiss()
+            self.progressPresenter.dismiss()
             let alert = UIAlertController(title: "Password".localize(), message: message, preferredStyle: .alert)
             alert.addTextField {
                 $0.text = lastPassword ?? ""
