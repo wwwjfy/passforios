@@ -117,36 +117,31 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
             })
             return
         }
-        DispatchQueue.global(qos: .userInitiated).async {
-            // decrypt password
+        Task {
             do {
-                let requestPGPKeyPassphrase = Utils.createRequestPGPKeyPassphraseHandler(controller: self)
-                self.password = try self.passwordStore.decrypt(passwordEntity: passwordEntity, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+                let passphraseProvider = AlertPassphraseProvider(controller: self)
+                self.password = try await self.passwordStore.decrypt(passwordEntity: passwordEntity, passphraseProvider: passphraseProvider, keyID: keyID)
                 self.showPassword()
             } catch let AppError.pgpPrivateKeyNotFound(keyID: key) {
-                DispatchQueue.main.async {
-                    // alert: cancel or try again
-                    let alert = UIAlertController(title: "CannotShowPassword".localize(), message: AppError.pgpPrivateKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
-                    alert.addAction(UIAlertAction.cancelAndPopView(controller: self))
-                    let selectKey = UIAlertAction.selectKey(controller: self) { action in
-                        self.decryptThenShowPasswordLocalKey(keyID: action.title)
-                    }
-                    alert.addAction(selectKey)
+                // alert: cancel or try again
+                let alert = UIAlertController(title: "CannotShowPassword".localize(), message: AppError.pgpPrivateKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction.cancelAndPopView(controller: self))
+                let selectKey = UIAlertAction.selectKey(controller: self) { action in
+                    self.decryptThenShowPasswordLocalKey(keyID: action.title)
+                }
+                alert.addAction(selectKey)
 
-                    self.present(alert, animated: true, completion: nil)
-                }
+                self.present(alert, animated: true, completion: nil)
             } catch {
-                DispatchQueue.main.async {
-                    // alert: cancel or try again
-                    let alert = UIAlertController(title: "CannotShowPassword".localize(), message: error.localizedDescription, preferredStyle: .alert)
-                    alert.addAction(UIAlertAction.cancelAndPopView(controller: self))
-                    alert.addAction(
-                        UIAlertAction(title: "TryAgain".localize(), style: .default) { _ in
-                            self.decryptThenShowPasswordLocalKey()
-                        }
-                    )
-                    self.present(alert, animated: true, completion: nil)
-                }
+                // alert: cancel or try again
+                let alert = UIAlertController(title: "CannotShowPassword".localize(), message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction.cancelAndPopView(controller: self))
+                alert.addAction(
+                    UIAlertAction(title: "TryAgain".localize(), style: .default) { _ in
+                        self.decryptThenShowPasswordLocalKey()
+                    }
+                )
+                self.present(alert, animated: true, completion: nil)
             }
         }
     }

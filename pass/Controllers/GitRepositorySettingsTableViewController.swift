@@ -9,7 +9,7 @@
 import passKit
 import UIKit
 
-class GitRepositorySettingsTableViewController: UITableViewController, PasswordAlertPresenter {
+class GitRepositorySettingsTableViewController: UITableViewController {
     // MARK: - View Outlet
 
     @IBOutlet var gitURLTextField: UITextField!
@@ -172,26 +172,29 @@ class GitRepositorySettingsTableViewController: UITableViewController, PasswordA
 
         // Remember git credential password/passphrase temporarily, ask whether users want this after a successful clone.
         Defaults.isRememberGitCredentialPassphraseOn = true
+        let progressPresenter = progressPresenter
+        let passphraseProvider = AlertPassphraseProvider(controller: self) { progressPresenter.dismiss() }
         // swiftlint:disable:next closure_body_length
-        DispatchQueue.global(qos: .userInitiated).async {
+        Task {
             do {
                 let transferProgressBlock: TransferProgressHandler = { progress, _ in
-                    self.progressPresenter.showProgress(progress.receivedFraction, status: "Cloning Remote Repository")
+                    progressPresenter.showProgress(progress.receivedFraction, status: "Cloning Remote Repository")
                 }
 
                 let checkoutProgressBlock: CheckoutProgressHandler = { progress in
-                    self.progressPresenter.showProgress(progress.fractionCompleted, status: "CheckingOutBranch".localize(self.gitBranchName))
+                    progressPresenter.showProgress(progress.fractionCompleted, status: "CheckingOutBranch".localize(branch))
                 }
 
-                let options = self.gitCredential.getCredentialOptions(passwordProvider: self.present)
-
-                try self.passwordStore.cloneRepository(
-                    remoteRepoURL: self.gitURL,
-                    branchName: self.gitBranchName,
-                    options: options,
-                    transferProgressBlock: transferProgressBlock,
-                    checkoutProgressBlock: checkoutProgressBlock
-                )
+                let passwordStore = self.passwordStore
+                try await self.gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
+                    try passwordStore.cloneRepository(
+                        remoteRepoURL: url,
+                        branchName: branch,
+                        options: options,
+                        transferProgressBlock: transferProgressBlock,
+                        checkoutProgressBlock: checkoutProgressBlock
+                    )
+                }
 
                 let gpgIDFile = self.passwordStore.storeURL.appendingPathComponent(".gpg-id").path
                 guard FileManager.default.fileExists(atPath: gpgIDFile) else {

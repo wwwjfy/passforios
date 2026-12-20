@@ -50,54 +50,156 @@ final class GitCredentialTest: XCTestCase {
     }
 
     func testPasswordCredentialProvider() {
-        let password = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore)
-        let expectation = expectation(description: "Password is requested.")
-        expectation.assertForOverFulfill = true
-        expectation.expectedFulfillmentCount = 3
-        let options = password.getCredentialOptions { _, _ in
-            expectation.fulfill()
-            return "otherPassword"
-        }
-        let credentialProvider = options.credentialProvider!
+        let session = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore).makeSession()
+        let credentialProvider = session.options.credentialProvider!
 
         XCTAssertEqual(credentialProvider.nextCredential(), .userPassPlaintext(userName: "user", password: "password"))
+        XCTAssertNil(session.takePasswordRequest())
         (2 ..< 5).forEach { _ in
+            XCTAssertNil(credentialProvider.nextCredential())
+            XCTAssertEqual(session.takePasswordRequest(), GitCredentialSession.PasswordRequest(message: "FillInGitAccountPassword.".localize(), lastPassword: "password"))
+            session.use(enteredPassword: "otherPassword")
             XCTAssertEqual(credentialProvider.nextCredential(), .userPassPlaintext(userName: "user", password: "otherPassword"))
         }
         XCTAssertNil(credentialProvider.nextCredential())
-        wait(for: [expectation], timeout: 0)
+        XCTAssertNil(session.takePasswordRequest())
     }
 
     func testSSHKeyCredentialProvider() {
         keyStore.add(string: "privateKey", for: SSHKey.PRIVATE.getKeychainKey())
-        let credentialProvider = getCredentialProvider(authenticationMethod: .key)
+        let session = GitCredential.from(authenticationMethod: .key, userName: "user", keyStore: keyStore).makeSession()
+        let credentialProvider = session.options.credentialProvider!
 
         XCTAssertEqual(
             credentialProvider.nextCredential(),
             .sshKeyMemory(userName: "user", publicKey: nil, privateKey: "privateKey", passphrase: "passphrase")
         )
         XCTAssertNil(credentialProvider.nextCredential())
+        XCTAssertNil(session.takePasswordRequest())
     }
 
-    func testCannotGetPassword() {
-        let credentialProvider = getCredentialProvider(authenticationMethod: .password)
+    func testRequestsPasswordWhenNoneIsStored() {
+        keyStore.removeAllContent()
+        let session = GitCredential.from(authenticationMethod: .key, userName: "user", keyStore: keyStore).makeSession()
+        let credentialProvider = session.options.credentialProvider!
 
-        XCTAssertNotNil(credentialProvider.nextCredential())
         XCTAssertNil(credentialProvider.nextCredential())
+        XCTAssertEqual(session.takePasswordRequest(), GitCredentialSession.PasswordRequest(message: "FillInSshKeyPassphrase.".localize(), lastPassword: nil))
+        XCTAssertNil(session.takePasswordRequest())
     }
 
     func testSaveToKeyStore() {
-        let credentialProvider = getCredentialProvider(authenticationMethod: .key, password: "otherPassword")
-
         passKit.Defaults.isRememberGitCredentialPassphraseOn = true
         keyStore.removeAllContent()
-        _ = credentialProvider.nextCredential()
+        let session = GitCredential.from(authenticationMethod: .key, userName: "user", keyStore: keyStore).makeSession()
+
+        _ = session.options.credentialProvider!.nextCredential()
+        session.use(enteredPassword: "otherPassword")
+        _ = session.options.credentialProvider!.nextCredential()
 
         XCTAssertEqual(keyStore.get(for: Globals.gitSSHPrivateKeyPassphrase), "otherPassword")
     }
 
-    private func getCredentialProvider(authenticationMethod: GitAuthenticationMethod, password: String? = nil) -> GitCredentialProvider {
-        let credential = GitCredential.from(authenticationMethod: authenticationMethod, userName: "user", keyStore: keyStore)
-        return credential.getCredentialOptions { _, _ in password }.credentialProvider!
+    func testDoNotSaveToKeyStoreWhenDisabled() {
+        keyStore.removeAllContent()
+        let session = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore).makeSession()
+
+        _ = session.options.credentialProvider!.nextCredential()
+        session.use(enteredPassword: "otherPassword")
+        XCTAssertEqual(session.options.credentialProvider!.nextCredential(), .userPassPlaintext(userName: "user", password: "otherPassword"))
+
+        XCTAssertNil(keyStore.get(for: Globals.gitPassword))
+    }
+
+    func testOperationRunsOffTheMainThreadWithStoredPassword() async throws {
+        let credential = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore)
+        let remote = FakeRemote(acceptedPassword: "password")
+        let provider = TestPassphraseProvider { _ in nil }
+
+        let result = try await credential.withCredentialOptions(passphraseProvider: provider, operation: remote.run)
+
+        XCTAssertEqual(result, "authenticated")
+        XCTAssertEqual(remote.runs, 1)
+        XCTAssertFalse(remote.ranOnMainThread)
+        XCTAssertEqual(provider.requests, [])
+    }
+
+    func testRejectedPasswordIsRequestedAndOperationRunsAgain() async throws {
+        let credential = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore)
+        let remote = FakeRemote(acceptedPassword: "otherPassword")
+        let provider = TestPassphraseProvider { _ in "otherPassword" }
+
+        let result = try await credential.withCredentialOptions(passphraseProvider: provider, operation: remote.run)
+
+        XCTAssertEqual(result, "authenticated")
+        XCTAssertEqual(remote.runs, 2)
+        XCTAssertEqual(remote.triedPasswords, ["password", "otherPassword"])
+        XCTAssertEqual(provider.requests, [TestPassphraseProvider.Request(request: .git(message: "FillInGitAccountPassword.".localize()), prefill: "password")])
+    }
+
+    func testCancelledRequestThrowsTheOperationError() async {
+        let credential = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore)
+        let remote = FakeRemote(acceptedPassword: "otherPassword")
+        let provider = TestPassphraseProvider { _ in nil }
+
+        do {
+            _ = try await credential.withCredentialOptions(passphraseProvider: provider, operation: remote.run)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? FakeRemote.AuthenticationError, FakeRemote.AuthenticationError())
+        }
+        XCTAssertEqual(remote.runs, 1)
+        XCTAssertEqual(provider.requests.count, 1)
+    }
+
+    func testGivesUpAfterAllowedAttempts() async {
+        let credential = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore)
+        let remote = FakeRemote(acceptedPassword: "never entered")
+        let provider = TestPassphraseProvider { _ in "otherPassword" }
+
+        do {
+            _ = try await credential.withCredentialOptions(passphraseProvider: provider, operation: remote.run)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? FakeRemote.AuthenticationError, FakeRemote.AuthenticationError())
+        }
+        XCTAssertEqual(remote.triedPasswords, ["password", "otherPassword", "otherPassword", "otherPassword"])
+        XCTAssertEqual(provider.requests.count, 3)
+    }
+}
+
+/// Behaves like the git backend: asks for credentials until one is accepted and fails when it gets `nil`.
+private final class FakeRemote {
+    struct AuthenticationError: Error, Equatable {}
+
+    private let acceptedPassword: String
+    private let lock = NSLock()
+    private var recordedRuns = 0
+    private var recordedPasswords: [String] = []
+    private var recordedMainThread = true
+
+    init(acceptedPassword: String) {
+        self.acceptedPassword = acceptedPassword
+    }
+
+    var runs: Int { lock.withLock { recordedRuns } }
+    var triedPasswords: [String] { lock.withLock { recordedPasswords } }
+    var ranOnMainThread: Bool { lock.withLock { recordedMainThread } }
+
+    func run(options: GitCredentialOptions) throws -> String {
+        lock.withLock {
+            recordedRuns += 1
+            recordedMainThread = Thread.isMainThread
+        }
+        while let credential = options.credentialProvider?.nextCredential() {
+            guard case let .userPassPlaintext(_, password) = credential else {
+                continue
+            }
+            lock.withLock { recordedPasswords.append(password) }
+            if password == acceptedPassword {
+                return "authenticated"
+            }
+        }
+        throw AuthenticationError()
     }
 }

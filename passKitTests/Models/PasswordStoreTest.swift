@@ -156,7 +156,7 @@ final class PasswordStoreTest: XCTestCase {
         let password = Password(name: "test", path: "test.gpg", plainText: "foobar")
         let savedEntity = try passwordStore.add(password: password)
 
-        let decryptedPassword = try passwordStore.decrypt(passwordEntity: savedEntity!, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+        let decryptedPassword = try decrypt(path: savedEntity!.path)
         XCTAssertEqual(decryptedPassword.plainText, "foobar")
     }
 
@@ -165,21 +165,33 @@ final class PasswordStoreTest: XCTestCase {
         try importSinglePGPKey()
         let savedEntity = try XCTUnwrap(passwordStore.add(password: Password(name: "test", path: "dir/test.gpg", plainText: "foobar")))
 
-        let decrypted = expectation(description: "decrypted off the main thread")
-        DispatchQueue.global(qos: .userInitiated).async { [passwordStore] in
-            XCTAssertFalse(Thread.isMainThread)
-            do {
-                let byPath = try passwordStore!.decrypt(path: "dir/test.gpg", requestPGPKeyPassphrase: requestPGPKeyPassphrase)
-                let byEntity = try passwordStore!.decrypt(passwordEntity: savedEntity, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
-                XCTAssertEqual(byPath.plainText, "foobar")
-                XCTAssertEqual(byPath.name, "test")
-                XCTAssertEqual(byEntity.path, "dir/test.gpg")
-            } catch {
-                XCTFail("decrypt failed: \(error)")
-            }
-            decrypted.fulfill()
+        let (byPath, byEntity) = try awaitResult { [passwordStore] in
+            let provider = TestPassphraseProvider.testKeys
+            let byPath = try await passwordStore!.decrypt(path: "dir/test.gpg", passphraseProvider: provider)
+            let byEntity = try await passwordStore!.decrypt(passwordEntity: savedEntity, passphraseProvider: provider)
+            return (byPath, byEntity)
         }
-        wait(for: [decrypted], timeout: 10)
+        XCTAssertEqual(byPath.plainText, "foobar")
+        XCTAssertEqual(byPath.name, "test")
+        XCTAssertEqual(byEntity.path, "dir/test.gpg")
+    }
+
+    func testDecryptAsksForPassphraseAndRemembersIt() throws {
+        try cloneRepository(.empty)
+        try importSinglePGPKey()
+        _ = try passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "foobar"))
+        Defaults.isRememberPGPPassphraseOn = true
+        let passphraseKey = AppKeychain.getPGPKeyPassphraseKey(keyID: "")
+        AppKeychain.shared.removeContent(for: passphraseKey)
+
+        let provider = TestPassphraseProvider.testKeys
+        let decrypted = try awaitResult { [passwordStore] in
+            try await passwordStore!.decrypt(path: "test.gpg", passphraseProvider: provider)
+        }
+
+        XCTAssertEqual(decrypted.plainText, "foobar")
+        XCTAssertEqual(provider.requests, [TestPassphraseProvider.Request(request: .pgpKey(keyID: ""), prefill: nil)])
+        XCTAssertEqual(AppKeychain.shared.get(for: passphraseKey), requestPGPKeyPassphrase(keyID: ""))
     }
 
     func testDeletePassword() throws {
@@ -358,7 +370,7 @@ final class PasswordStoreTest: XCTestCase {
 
         let testPassword = Password(name: "test", path: "test.gpg", plainText: "testpassword")
         let testPasswordEntity = try passwordStore.add(password: testPassword)!
-        let testPasswordPlain = try passwordStore.decrypt(passwordEntity: testPasswordEntity, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+        let testPasswordPlain = try decrypt(path: testPasswordEntity.path)
         XCTAssertEqual(testPasswordPlain.plainText, "testpassword")
     }
 
@@ -417,6 +429,8 @@ final class PasswordStoreTest: XCTestCase {
 
     private func decrypt(path: String, keyID: String? = nil) throws -> Password {
         let entity = passwordStore.fetchPasswordEntity(with: path)!
-        return try passwordStore.decrypt(passwordEntity: entity, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+        return try awaitResult { [passwordStore] in
+            try await passwordStore!.decrypt(passwordEntity: entity, passphraseProvider: TestPassphraseProvider.testKeys, keyID: keyID)
+        }
     }
 }

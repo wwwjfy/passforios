@@ -393,31 +393,34 @@ public class PasswordStore {
         return try gitRepository.getLocalCommits()
     }
 
-    /// Safe to call from any thread: entity attributes are read on the context's queue, decryption runs on the caller's thread.
-    public func decrypt(passwordEntity: PasswordEntity, keyID: String? = nil, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Password {
-        let (name, path) = context.performAndWait { (passwordEntity.name, passwordEntity.path) }
-        return try decrypt(name: name, path: path, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+    /// Safe to call from any context: entity attributes are read on the context's queue.
+    public func decrypt(passwordEntity: PasswordEntity, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
+        let context = context
+        nonisolated(unsafe) let passwordEntity = passwordEntity
+        let (name, path) = await context.perform { (passwordEntity.name, passwordEntity.path) }
+        return try await decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
     }
 
-    /// Safe to call from any thread, like `decrypt(passwordEntity:keyID:requestPGPKeyPassphrase:)`.
-    public func decrypt(path: String, keyID: String? = nil, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Password {
-        let name = context.performAndWait { fetchPasswordEntity(with: path)?.name }
+    /// Safe to call from any context, like `decrypt(passwordEntity:passphraseProvider:keyID:)`.
+    public func decrypt(path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
+        let context = context
+        let name = await context.perform { PasswordEntity.fetch(by: path, in: context)?.name }
         guard let name else {
             throw AppError.decryption
         }
-        return try decrypt(name: name, path: path, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+        return try await decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
     }
 
-    private func decrypt(name: String, path: String, keyID: String?, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Password {
+    private func decrypt(name: String, path: String, keyID: String?, passphraseProvider: PassphraseProvider) async throws -> Password {
         let url = storeURL.appendingPathComponent(path)
         let encryptedData = try Data(contentsOf: url)
-        let data: Data? = try {
-            if Defaults.isEnableGPGIDOn {
-                let keyID = keyID ?? findGPGID(from: url)
-                return try PGPAgent.shared.decrypt(encryptedData: encryptedData, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
-            }
-            return try PGPAgent.shared.decrypt(encryptedData: encryptedData, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
-        }()
+        let data: Data?
+        if Defaults.isEnableGPGIDOn {
+            let keyID = keyID ?? findGPGID(from: url)
+            data = try await PGPAgent.shared.decrypt(encryptedData: encryptedData, keyID: keyID, passphraseProvider: passphraseProvider)
+        } else {
+            data = try await PGPAgent.shared.decrypt(encryptedData: encryptedData, passphraseProvider: passphraseProvider)
+        }
         guard let decryptedData = data else {
             throw AppError.decryption
         }

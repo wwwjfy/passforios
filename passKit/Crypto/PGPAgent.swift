@@ -7,7 +7,7 @@
 //
 
 /// Thread-safe: `lock` guards `pgpInterface` and `latestDecryptStatus`. Passphrase requests run outside the lock, since
-/// they may wait for the main thread.
+/// they wait for the user.
 public class PGPAgent {
     public static let shared = PGPAgent()
 
@@ -50,7 +50,7 @@ public class PGPAgent {
         }
     }
 
-    public func decrypt(encryptedData: Data, keyID: String, requestPGPKeyPassphrase: @escaping (String) -> String) throws -> Data? {
+    public func decrypt(encryptedData: Data, keyID: String, passphraseProvider: PassphraseProvider) async throws -> Data? {
         let (pgpInterface, keyID, previousDecryptStatus) = try lock.withLock {
             let pgpInterface = try checkAndInitLocked(orThrow: .decryption)
             var keyID = keyID
@@ -63,7 +63,7 @@ public class PGPAgent {
             }
             return (pgpInterface, keyID, beginDecryptLocked())
         }
-        let passphrase = passphrase(for: keyID, previousDecryptStatus: previousDecryptStatus, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+        let passphrase = await passphrase(for: keyID, previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
         return try decrypt(encryptedData: encryptedData, using: pgpInterface, keyID: keyID, passphrase: passphrase)
     }
 
@@ -82,12 +82,12 @@ public class PGPAgent {
         }
     }
 
-    public func decrypt(encryptedData: Data, requestPGPKeyPassphrase: (String) -> String) throws -> Data? {
+    public func decrypt(encryptedData: Data, passphraseProvider: PassphraseProvider) async throws -> Data? {
         let (pgpInterface, previousDecryptStatus) = try lock.withLock {
             let previousDecryptStatus = beginDecryptLocked()
             return (try checkAndInitLocked(orThrow: .decryption), previousDecryptStatus)
         }
-        let passphrase = passphrase(for: "", previousDecryptStatus: previousDecryptStatus, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
+        let passphrase = await passphrase(for: "", previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
         return try decrypt(encryptedData: encryptedData, using: pgpInterface, keyID: nil, passphrase: passphrase)
     }
 
@@ -102,11 +102,18 @@ public class PGPAgent {
             && keyStore.contains(key: PGPKey.PRIVATE.getKeychainKey())
     }
 
-    private func passphrase(for keyID: String, previousDecryptStatus: Bool, requestPGPKeyPassphrase: (String) -> String) -> String {
-        if previousDecryptStatus {
-            return keyStore.get(for: AppKeychain.getPGPKeyPassphraseKey(keyID: keyID)) ?? requestPGPKeyPassphrase(keyID)
+    /// Uses the stored passphrase unless the previous decryption failed; otherwise asks the user, prefilling the stored one.
+    private func passphrase(for keyID: String, previousDecryptStatus: Bool, passphraseProvider: PassphraseProvider) async -> String {
+        let keychainKey = AppKeychain.getPGPKeyPassphraseKey(keyID: keyID)
+        let storedPassphrase = keyStore.get(for: keychainKey)
+        if previousDecryptStatus, let storedPassphrase {
+            return storedPassphrase
         }
-        return requestPGPKeyPassphrase(keyID)
+        let passphrase = await passphraseProvider.passphrase(for: .pgpKey(keyID: keyID), prefill: storedPassphrase) ?? ""
+        if Defaults.isRememberPGPPassphraseOn {
+            keyStore.add(string: passphrase, for: keychainKey)
+        }
+        return passphrase
     }
 
     private func decrypt(encryptedData: Data, using pgpInterface: PGPInterface, keyID: String?, passphrase: String) throws -> Data? {

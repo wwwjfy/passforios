@@ -27,29 +27,22 @@ func decryptPassword(
         }
         return
     }
-    DispatchQueue.global(qos: .userInteractive).async {
+    Task { @MainActor in
         do {
-            let requestPGPKeyPassphrase = Utils.createRequestPGPKeyPassphraseHandler(controller: controller)
-            let decryptedPassword = try PasswordStore.shared.decrypt(path: passwordPath, keyID: keyID, requestPGPKeyPassphrase: requestPGPKeyPassphrase)
-
-            DispatchQueue.main.async {
-                completion(decryptedPassword)
-            }
+            let passphraseProvider = AlertPassphraseProvider(controller: controller)
+            let decryptedPassword = try await PasswordStore.shared.decrypt(path: passwordPath, passphraseProvider: passphraseProvider, keyID: keyID)
+            completion(decryptedPassword)
         } catch let AppError.pgpPrivateKeyNotFound(keyID: key) {
-            DispatchQueue.main.async {
-                let alert = UIAlertController(title: "CannotShowPassword".localize(), message: AppError.pgpPrivateKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction.cancelAndPopView(controller: controller))
-                let selectKey = UIAlertAction.selectKey(controller: controller) { action in
-                    decryptPassword(in: controller, with: passwordPath, using: action.title, completion: completion)
-                }
-                alert.addAction(selectKey)
+            let alert = UIAlertController(title: "CannotShowPassword".localize(), message: AppError.pgpPrivateKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction.cancelAndPopView(controller: controller))
+            let selectKey = UIAlertAction.selectKey(controller: controller) { action in
+                decryptPassword(in: controller, with: passwordPath, using: action.title, completion: completion)
+            }
+            alert.addAction(selectKey)
 
-                controller.present(alert, animated: true)
-            }
+            controller.present(alert, animated: true)
         } catch {
-            DispatchQueue.main.async {
-                Utils.alert(title: "CannotCopyPassword".localize(), message: error.localizedDescription, controller: controller)
-            }
+            Utils.alert(title: "CannotCopyPassword".localize(), message: error.localizedDescription, controller: controller)
         }
     }
 }

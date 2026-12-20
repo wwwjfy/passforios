@@ -490,7 +490,7 @@ extension PasswordNavigationViewController: UITabBarControllerDelegate {
     }
 }
 
-extension PasswordNavigationViewController: PasswordAlertPresenter {
+extension PasswordNavigationViewController {
     private func syncPasswords() {
         guard PasswordStore.shared.repositoryExists() else {
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(800)) {
@@ -508,27 +508,30 @@ extension PasswordNavigationViewController: PasswordAlertPresenter {
                 keyStore: keychain
             )
         }
-        DispatchQueue.global(qos: .userInitiated).async { [unowned self] in
+        let progressPresenter = progressPresenter
+        let passphraseProvider = AlertPassphraseProvider(controller: self) { progressPresenter.dismiss() }
+        Task { [unowned self] in
             do {
-                let pullOptions = gitCredential.getCredentialOptions(passwordProvider: present)
-                try PasswordStore.shared.pullRepository(options: pullOptions) { progress, _ in
-                    DispatchQueue.main.async {
-                        self.progressPresenter.showProgress(progress.receivedFraction, status: "PullingFromRemoteRepository".localize())
-                    }
-                }
-                if PasswordStore.shared.numberOfLocalCommits > 0 {
-                    let pushOptions = gitCredential.getCredentialOptions(passwordProvider: present)
-                    try PasswordStore.shared.pushRepository(options: pushOptions) { progress, _ in
+                try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
+                    try PasswordStore.shared.pullRepository(options: options) { progress, _ in
                         DispatchQueue.main.async {
-                            self.progressPresenter.showProgress(progress.fractionCompleted, status: "PushingToRemoteRepository".localize())
+                            progressPresenter.showProgress(progress.receivedFraction, status: "PullingFromRemoteRepository".localize())
                         }
                     }
                 }
-                DispatchQueue.main.async {
-                    NotificationCenter.default.post(name: .passwordStoreSyncSucceeded, object: nil)
-                    self.progressPresenter.flashSuccess("Done".localize())
+                if PasswordStore.shared.numberOfLocalCommits > 0 {
+                    try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
+                        try PasswordStore.shared.pushRepository(options: options) { progress, _ in
+                            DispatchQueue.main.async {
+                                progressPresenter.showProgress(progress.fractionCompleted, status: "PushingToRemoteRepository".localize())
+                            }
+                        }
+                    }
                 }
-            } catch let error as NSError {
+                NotificationCenter.default.post(name: .passwordStoreSyncSucceeded, object: nil)
+                self.progressPresenter.flashSuccess("Done".localize())
+            } catch {
+                let error = error as NSError
                 gitCredential.delete()
                 DispatchQueue.main.async {
                     self.progressPresenter.dismiss()
