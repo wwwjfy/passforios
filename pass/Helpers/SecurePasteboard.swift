@@ -23,21 +23,28 @@ final class SecurePasteboard: Pasteboard {
         }
 
         // exit the existing background task, if any
-        if backgroundTaskID != UIBackgroundTaskIdentifier.invalid {
-            UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier.invalid)
-            backgroundTaskID = UIBackgroundTaskIdentifier.invalid
-        }
+        endBackgroundTask()
 
         backgroundTaskID = UIApplication.shared.beginBackgroundTask { [weak self] in
             UIPasteboard.general.string = ""
-            UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier.invalid)
-            self?.backgroundTaskID = UIBackgroundTaskIdentifier.invalid
+            self?.endBackgroundTask()
         }
 
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + expirationTime) { [weak self] in
+        let taskID = backgroundTaskID
+        DispatchQueue.main.asyncAfter(deadline: .now() + expirationTime) { [weak self] in
             UIPasteboard.general.string = ""
-            UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier.invalid)
-            self?.backgroundTaskID = UIBackgroundTaskIdentifier.invalid
+            guard let self, backgroundTaskID == taskID else {
+                return
+            }
+            endBackgroundTask()
         }
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTaskID != .invalid else {
+            return
+        }
+        UIApplication.shared.endBackgroundTask(backgroundTaskID)
+        backgroundTaskID = .invalid
     }
 }
