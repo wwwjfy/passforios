@@ -1,0 +1,124 @@
+//
+//  CredentialProviderTest.swift
+//  passAutoFillExtensionTests
+//
+
+import AuthenticationServices
+import passKit
+import UIKit
+import XCTest
+
+final class CredentialProviderTest: XCTestCase {
+    private final class RequestSpy: CredentialRequestCompleting {
+        var credentials: [ASPasswordCredential] = []
+
+        func completeRequest(withSelectedCredential credential: ASPasswordCredential, completionHandler _: ((Bool) -> Void)?) {
+            credentials.append(credential)
+        }
+    }
+
+    private final class IdentityStoreSpy: CredentialIdentityStoring {
+        var saved: [[ASPasswordCredentialIdentity]] = []
+
+        func saveIfEnabled(_ identities: [ASPasswordCredentialIdentity]) {
+            saved.append(identities)
+        }
+    }
+
+    private let viewController = UIViewController()
+    private let request = RequestSpy()
+    private let identityStore = IdentityStoreSpy()
+    private let service = ASCredentialServiceIdentifier(identifier: "https://github.com/login", type: .URL)
+    private var decryptedPaths: [String] = []
+    private var decryptControllers: [UIViewController] = []
+    private var afterDecryption: [Password] = []
+
+    private func makeProvider(plainText: String = "secret\nusername: alice") -> CredentialProvider {
+        CredentialProvider(
+            viewController: viewController,
+            extensionContext: request,
+            identityStore: identityStore,
+            decrypt: { controller, path, completion in
+                self.decryptControllers.append(controller)
+                self.decryptedPaths.append(path)
+                completion(Password(name: "login", path: path, plainText: plainText))
+            },
+            afterDecryption: { self.afterDecryption.append($0) }
+        )
+    }
+
+    func testCredentialsForIdentityDecryptsRecordAndCompletesRequest() throws {
+        let provider = makeProvider()
+        let identity = ASPasswordCredentialIdentity(serviceIdentifier: service, user: "alice", recordIdentifier: "web/github.gpg")
+
+        provider.credentials(for: identity)
+
+        XCTAssertEqual(decryptedPaths, ["web/github.gpg"])
+        XCTAssertTrue(decryptControllers.first === viewController)
+        let credential = try XCTUnwrap(request.credentials.first)
+        XCTAssertEqual(request.credentials.count, 1)
+        XCTAssertEqual(credential.user, "alice")
+        XCTAssertEqual(credential.password, "secret")
+        XCTAssertEqual(afterDecryption.map(\.path), ["web/github.gpg"])
+        XCTAssertTrue(identityStore.saved.isEmpty)
+    }
+
+    func testCredentialsForIdentityWithoutRecordDoesNothing() {
+        let provider = makeProvider()
+        let identity = ASPasswordCredentialIdentity(serviceIdentifier: service, user: "alice", recordIdentifier: nil)
+
+        provider.credentials(for: identity)
+
+        XCTAssertTrue(decryptedPaths.isEmpty)
+        XCTAssertTrue(request.credentials.isEmpty)
+        XCTAssertTrue(afterDecryption.isEmpty)
+    }
+
+    func testPersistAndProvideSavesIdentityForServiceAndCompletesRequest() throws {
+        let provider = makeProvider()
+        provider.identifier = service
+
+        provider.persistAndProvideCredentials(with: "web/github.gpg")
+
+        XCTAssertEqual(decryptedPaths, ["web/github.gpg"])
+        let saved = try XCTUnwrap(identityStore.saved.first)
+        XCTAssertEqual(identityStore.saved.count, 1)
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.serviceIdentifier.identifier, "https://github.com/login")
+        XCTAssertEqual(saved.first?.serviceIdentifier.type, .URL)
+        XCTAssertEqual(saved.first?.user, "alice")
+        XCTAssertEqual(saved.first?.recordIdentifier, "web/github.gpg")
+        XCTAssertEqual(request.credentials.map(\.user), ["alice"])
+        XCTAssertEqual(request.credentials.map(\.password), ["secret"])
+        XCTAssertEqual(afterDecryption.count, 1)
+    }
+
+    func testPersistAndProvideWithoutServiceOnlyCompletesRequest() {
+        let provider = makeProvider()
+
+        provider.persistAndProvideCredentials(with: "web/github.gpg")
+
+        XCTAssertTrue(identityStore.saved.isEmpty)
+        XCTAssertEqual(request.credentials.map(\.password), ["secret"])
+        XCTAssertEqual(afterDecryption.count, 1)
+    }
+
+    func testUsernameFallsBackToPasswordName() {
+        let provider = makeProvider(plainText: "secret")
+        provider.identifier = service
+
+        provider.persistAndProvideCredentials(with: "web/github.gpg")
+
+        XCTAssertEqual(request.credentials.map(\.user), ["github"])
+        XCTAssertEqual(identityStore.saved.first?.first?.user, "github")
+    }
+
+    func testCredentialFromPasswordUsesLoginField() {
+        let password = Password(name: "site", path: "site.gpg", plainText: "pw\nlogin: bob")
+
+        let credential = ASPasswordCredential.from(password)
+
+        XCTAssertEqual(credential.user, "bob")
+        XCTAssertEqual(credential.password, "pw")
+    }
+}
