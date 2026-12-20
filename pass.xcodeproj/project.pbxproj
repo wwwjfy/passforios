@@ -128,6 +128,7 @@
 		630319ECAE6A00A857280832 /* PassphraseProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACA47231BDF8C9F9DC592FCC /* PassphraseProvider.swift */; };
 		6FDE8E9D9AC61E7D82A6D0D5 /* CredentialProviderTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5356807AA39F8A70E1E05EBB /* CredentialProviderTest.swift */; };
 		721780E78E5F2FCDAB2CEE91 /* UITestMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D4DB5C9797F21C2A2002BB /* UITestMode.swift */; };
+		79D1FA1C653955A98AA4B9A6 /* PasswordCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F4B1217A4E1AA5BD2500486 /* PasswordCrypto.swift */; };
 		7A8BF25968177DDE29F25A27 /* SVProgressHUDPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8BC34D7009A04D3529F104 /* SVProgressHUDPresenter.swift */; };
 		7AAA830F5E6A294261100ECC /* PasswordEntryFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 191C1BF53C88198568C3A5F7 /* PasswordEntryFactory.swift */; };
 		86100BD4A42EB982ADF28256 /* AlertPassphraseProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0850E83DD477D2F07E418B58 /* AlertPassphraseProvider.swift */; };
@@ -137,6 +138,7 @@
 		8A7150122F60000100C7A64D /* ObjectiveCExceptionCatcher.h in Headers */ = {isa = PBXBuildFile; fileRef = 8A7150102F60000100C7A64D /* ObjectiveCExceptionCatcher.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		8A7150132F60000100C7A64D /* ObjectiveCExceptionCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = 8A7150112F60000100C7A64D /* ObjectiveCExceptionCatcher.m */; };
 		8AD8EBF32F5E2723007475AB /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = 8AD8EBF22F5E268D007475AB /* Fixtures */; };
+		8E3C173064B420FE5C3EA7C5 /* PasswordCryptoTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6D3C6A16D62D02E2B24FC3 /* PasswordCryptoTest.swift */; };
 		939C930EB386B8F89AFFC0E9 /* TestPGPKeysRSA2048.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */; };
 		9572FDD3B5EBA6FEFA10E382 /* TestPGPKeysRSA2048.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */; };
 		97847D85AF53E6C276FA74A7 /* ProgressPresenting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */; };
@@ -484,6 +486,7 @@
 		30F6C1B327664C7200BE5AB2 /* SVProgressHUD.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SVProgressHUD.xcframework; path = Carthage/Build/SVProgressHUD.xcframework; sourceTree = "<group>"; };
 		30FD2F77214D9E0E005E0A92 /* ParserTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParserTest.swift; sourceTree = "<group>"; };
 		396A4416E44B7AAAC2BD9F15 /* ProgressPresentingTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressPresentingTest.swift; sourceTree = "<group>"; };
+		3F4B1217A4E1AA5BD2500486 /* PasswordCrypto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordCrypto.swift; sourceTree = "<group>"; };
 		42D4DB5C9797F21C2A2002BB /* UITestMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
 		4D0F4D60E6C07B4410754C93 /* SecretsStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SecretsStore.swift; sourceTree = "<group>"; };
 		5356807AA39F8A70E1E05EBB /* CredentialProviderTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CredentialProviderTest.swift; sourceTree = "<group>"; };
@@ -616,6 +619,7 @@
 		DCFB77A61E502DF9008DE471 /* EditPasswordTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EditPasswordTableViewController.swift; sourceTree = "<group>"; };
 		DCFB77A81E502FF6008DE471 /* PasswordEditorTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasswordEditorTableViewController.swift; sourceTree = "<group>"; };
 		DEB646D54964141456B58909 /* GlobalsTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlobalsTest.swift; sourceTree = "<group>"; };
+		DF6D3C6A16D62D02E2B24FC3 /* PasswordCryptoTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordCryptoTest.swift; sourceTree = "<group>"; };
 		E77CCC157953D7D25045A4E3 /* passUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = passUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB8BC34D7009A04D3529F104 /* SVProgressHUDPresenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SVProgressHUDPresenter.swift; sourceTree = "<group>"; };
 		EE80103411CA0B93BC1EB768 /* PasswordsTableDataSourceTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsTableDataSourceTest.swift; sourceTree = "<group>"; };
@@ -864,6 +868,7 @@
 				30B0485F209A5141001013CA /* PasswordTest.swift */,
 				D98625A6D7EE3C21E1DAE46B /* GitTypesTest.swift */,
 				0B41824DA7E5386C3ACABC93 /* SecretsStoreTest.swift */,
+				DF6D3C6A16D62D02E2B24FC3 /* PasswordCryptoTest.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -1070,6 +1075,7 @@
 				5943C13652A104319F2372AA /* GitTypes.swift */,
 				89F7EF7DFA2BE12FDF42FEB9 /* ObjectiveGitRepository.swift */,
 				4D0F4D60E6C07B4410754C93 /* SecretsStore.swift */,
+				3F4B1217A4E1AA5BD2500486 /* PasswordCrypto.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -1900,6 +1906,7 @@
 				412CB7E351F40CD3C04495B9 /* ObjectiveGitRepository.swift in Sources */,
 				630319ECAE6A00A857280832 /* PassphraseProvider.swift in Sources */,
 				A7F2F05DD306A46D572746B3 /* SecretsStore.swift in Sources */,
+				79D1FA1C653955A98AA4B9A6 /* PasswordCrypto.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1940,6 +1947,7 @@
 				9E8ADAD91814A149AAC89134 /* GitTypesTest.swift in Sources */,
 				EC2E416908E5079138DE2862 /* TestPassphraseProvider.swift in Sources */,
 				1BEFB5FF939C68A40DBDF936 /* SecretsStoreTest.swift in Sources */,
+				8E3C173064B420FE5C3EA7C5 /* PasswordCryptoTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

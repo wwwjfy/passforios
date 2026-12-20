@@ -34,6 +34,7 @@ public class PasswordStore {
     }
 
     public let secrets: SecretsStore
+    public let crypto: PasswordCrypto
 
     public var gitPassword: String? {
         get { secrets.gitPassword }
@@ -82,6 +83,7 @@ public class PasswordStore {
     init(url: URL = Globals.repositoryURL, secrets: SecretsStore = SecretsStore()) {
         self.storeURL = url
         self.secrets = secrets
+        self.crypto = PasswordCrypto(storeURL: url)
 
         // Migration
         importExistingKeysIntoKeychain()
@@ -393,7 +395,7 @@ public class PasswordStore {
         let context = context
         nonisolated(unsafe) let passwordEntity = passwordEntity
         let (name, path) = await context.perform { (passwordEntity.name, passwordEntity.path) }
-        return try await decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
+        return try await crypto.decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
     }
 
     /// Safe to call from any context, like `decrypt(passwordEntity:passphraseProvider:keyID:)`.
@@ -403,33 +405,11 @@ public class PasswordStore {
         guard let name else {
             throw AppError.decryption
         }
-        return try await decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
-    }
-
-    private func decrypt(name: String, path: String, keyID: String?, passphraseProvider: PassphraseProvider) async throws -> Password {
-        let url = storeURL.appendingPathComponent(path)
-        let encryptedData = try Data(contentsOf: url)
-        let data: Data?
-        if Defaults.isEnableGPGIDOn {
-            let keyID = keyID ?? findGPGID(from: url)
-            data = try await PGPAgent.shared.decrypt(encryptedData: encryptedData, keyID: keyID, passphraseProvider: passphraseProvider)
-        } else {
-            data = try await PGPAgent.shared.decrypt(encryptedData: encryptedData, passphraseProvider: passphraseProvider)
-        }
-        guard let decryptedData = data else {
-            throw AppError.decryption
-        }
-        let plainText = String(data: decryptedData, encoding: .utf8) ?? ""
-        return Password(name: name, path: path, plainText: plainText)
+        return try await crypto.decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
     }
 
     public func encrypt(password: Password, keyID: String? = nil) throws -> Data {
-        let encryptedDataPath = password.fileURL(in: storeURL)
-        let keyID = keyID ?? findGPGID(from: encryptedDataPath)
-        if Defaults.isEnableGPGIDOn {
-            return try PGPAgent.shared.encrypt(plainData: password.plainData, keyID: keyID)
-        }
-        return try PGPAgent.shared.encrypt(plainData: password.plainData)
+        try crypto.encrypt(password: password, keyID: keyID)
     }
 
     public func removeGitSSHKeys() {
@@ -470,15 +450,4 @@ extension PasswordStore {
         }
         return try gitRepository.commit(signature: gitSignatureForNow, message: message)
     }
-}
-
-func findGPGID(from url: URL) -> String {
-    var path = url
-    while !FileManager.default.fileExists(atPath: path.appendingPathComponent(".gpg-id").path),
-          path.path != "file:///" {
-        path = path.deletingLastPathComponent()
-    }
-    path = path.appendingPathComponent(".gpg-id")
-
-    return (try? String(contentsOf: path))?.trimmed ?? ""
 }

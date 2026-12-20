@@ -358,7 +358,7 @@ final class PasswordStoreTest: XCTestCase {
             ("work/github.com", "4712286271220DB299883EA7062E678DA1024DAE"),
             ("personal/github.com", "787EAE1A5FA3E749AA34CC6AA0645EBED862027E"),
         ].forEach { path, id in
-            let keyID = findGPGID(from: localRepoURL.appendingPathComponent(path))
+            let keyID = passwordStore.crypto.gpgID(for: localRepoURL.appendingPathComponent(path))
             XCTAssertEqual(keyID, id)
         }
 
@@ -372,6 +372,20 @@ final class PasswordStoreTest: XCTestCase {
         let testPasswordEntity = try passwordStore.add(password: testPassword)!
         let testPasswordPlain = try decrypt(path: testPasswordEntity.path)
         XCTAssertEqual(testPasswordPlain.plainText, "testpassword")
+    }
+
+    func testAddPasswordWithoutGPGIDFile() throws {
+        try cloneRepository(.empty)
+        try importSinglePGPKey()
+        try FileManager.default.removeItem(at: localRepoURL.appendingPathComponent(".gpg-id"))
+
+        for isEnableGPGIDOn in [false, true] {
+            Defaults.isEnableGPGIDOn = isEnableGPGIDOn
+            let path = "dir/test-\(isEnableGPGIDOn).gpg"
+            _ = try passwordStore.add(password: Password(name: "test", path: path, plainText: "foobar"))
+
+            XCTAssertEqual(try decrypt(path: path).plainText, "foobar")
+        }
     }
 
     // MARK: - Helpers
