@@ -80,6 +80,8 @@
 "WrongPasswordFilenameError."           = "Cannot write to the password file.";
 "DecryptionError."                      = "Cannot decrypt password.";
 "EncodingError."                        = "Key is not ASCII encoded.";
+"SharedContainerUnavailableError."      = "Cannot access the app group storage. Please reinstall the app.";
+"DataModelUnavailableError."            = "Cannot load the password index data model. Please reinstall the app.";
 "UnknownError."                         = "Unknown error.";
 "PrepareRepository"                     = "Prepare Repository";
 "CheckingOutBranch"                     = "Checking out branch '%@'";

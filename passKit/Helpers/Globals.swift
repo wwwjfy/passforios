@@ -6,6 +6,7 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
+import CoreData
 import Foundation
 import UIKit
 
@@ -15,7 +16,10 @@ public final class Globals {
     public static let groupIdentifier = "group." + bundleIdentifier
     public static let passKitBundleIdentifier = bundleIdentifier + ".passKit"
 
-    public static let sharedContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupIdentifier)!
+    private static let appGroupContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupIdentifier)
+    public static let isSharedContainerAvailable = appGroupContainerURL != nil
+    /// Falls back to a temporary directory when the app group is unavailable; check `startupError` before using it.
+    public static let sharedContainerURL = resolveSharedContainerURL(appGroupContainerURL)
     public static let documentPath = sharedContainerURL.appendingPathComponent("Documents").path
     public static let libraryPath = sharedContainerURL.appendingPathComponent("Library").path
     public static let pgpPublicKeyPath = documentPath + "/gpg_key.pub"
@@ -49,6 +53,25 @@ public final class Globals {
     // UI related
     public static let tableCellButtonSize = CGFloat(20.0)
     public static let passwordGeneratorLeftLayoutMargin = CGFloat(32)
+
+    /// Non-nil when the app or extension cannot work: show it instead of the password UI and do not touch the store.
+    public static var startupError: AppError? {
+        startupError(isSharedContainerAvailable: isSharedContainerAvailable, model: NSManagedObjectModel.sharedModel)
+    }
+
+    static func resolveSharedContainerURL(_ appGroupContainerURL: URL?) -> URL {
+        appGroupContainerURL ?? FileManager.default.temporaryDirectory.appendingPathComponent(groupIdentifier, isDirectory: true)
+    }
+
+    static func startupError(isSharedContainerAvailable: Bool, model: NSManagedObjectModel?) -> AppError? {
+        if !isSharedContainerAvailable {
+            return .sharedContainerUnavailable
+        }
+        if model == nil {
+            return .dataModelUnavailable
+        }
+        return nil
+    }
 
     private init() {}
 }

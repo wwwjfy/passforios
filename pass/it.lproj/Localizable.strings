@@ -78,6 +78,8 @@
 "WrongPasswordFilenameError."           = "Impossibile scrivere il file della password.";
 "DecryptionError."                      = "Impossibile decriptare la password.";
 "EncodingError."                        = "La chiave non ha una codifica ASCII.";
+"SharedContainerUnavailableError."      = "Impossibile accedere allo spazio di archiviazione del gruppo di app. Reinstalla l'app.";
+"DataModelUnavailableError."            = "Impossibile caricare il modello dati dell'indice delle password. Reinstalla l'app.";
 "UnknownError."                         = "Errore sconosciuto.";
 "PrepareRepository"                     = "Preparazione del repository";
 "CheckingOutBranch"                     = "Controllo del branch '%@'";

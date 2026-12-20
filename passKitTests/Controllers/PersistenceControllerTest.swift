@@ -64,6 +64,33 @@ final class PersistenceControllerTest: XCTestCase {
         XCTAssertEqual(PasswordEntity.fetchAll(in: context2).count, 0)
     }
 
+    func testSharedModelLoadsFromPassKitBundle() {
+        XCTAssertNotNil(NSManagedObjectModel.sharedModel)
+        XCTAssertNotNil(NSManagedObjectModel.passModel(in: Bundle(for: PersistenceController.self)))
+    }
+
+    func testModelMissingFromBundle() {
+        XCTAssertNil(NSManagedObjectModel.passModel(in: nil))
+        XCTAssertNil(NSManagedObjectModel.passModel(in: Bundle(for: Self.self)))
+    }
+
+    func testControllerWithoutModelLeavesExistingStoreUntouched() throws {
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let storeURL = tempDir.appendingPathComponent("test.sqlite")
+        let writer = PersistenceController(storeURL: storeURL)
+        PasswordEntity.insert(name: "kept", path: "kept.gpg", isDir: false, into: writer.viewContext())
+        writer.save()
+
+        let controller = PersistenceController(storeURL: storeURL, model: nil)
+        controller.save()
+
+        XCTAssertTrue(controller.container.persistentStoreCoordinator.persistentStores.isEmpty)
+        let reader = PersistenceController(storeURL: storeURL)
+        XCTAssertEqual(PasswordEntity.fetchAll(in: reader.viewContext()).map(\.name), ["kept"])
+    }
+
     func testSaveAndLoadFromFile() throws {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)

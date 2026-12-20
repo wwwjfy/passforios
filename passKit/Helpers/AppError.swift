@@ -30,6 +30,8 @@ public enum AppError: Error, Equatable {
     case decryption
     case encryption
     case encoding
+    case sharedContainerUnavailable
+    case dataModelUnavailable
     case other(message: String)
 }
 

@@ -79,6 +79,8 @@
 "WrongPasswordFilenameError."           = "Schreiben der Passwort-Datei nicht möglich .";
 "DecryptionError."                      = "Passwort kann nicht entschlüsselt werden.";
 "EncodingError."                        = "Schlüssel ist nicht in ASCII kodiert.";
+"SharedContainerUnavailableError."      = "Auf den Speicher der App-Gruppe kann nicht zugegriffen werden. Bitte installiere die App neu.";
+"DataModelUnavailableError."            = "Das Datenmodell des Passwort-Index kann nicht geladen werden. Bitte installiere die App neu.";
 "UnknownError."                         = "Ein unbekannter Fehler ist aufgetreten.";
 "PrepareRepository"                     = "Repository vorbereiten";
 "CheckingOutBranch"                     = "Branch '%@' wird ausgecheckt";

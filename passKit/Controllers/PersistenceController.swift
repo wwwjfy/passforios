@@ -19,14 +19,17 @@ public class PersistenceController {
     let container: NSPersistentContainer
     let repositoryURL: URL
 
-    init(storeURL: URL = Globals.dbURL, repositoryURL: URL = Globals.repositoryURL) {
-        self.container = NSPersistentContainer(name: Self.modelName, managedObjectModel: .sharedModel)
+    /// Without a model no store is loaded (an existing store file is left untouched); callers check `Globals.startupError`.
+    init(storeURL: URL = Globals.dbURL, repositoryURL: URL = Globals.repositoryURL, model: NSManagedObjectModel? = .sharedModel) {
+        self.container = NSPersistentContainer(name: Self.modelName, managedObjectModel: model ?? NSManagedObjectModel())
         self.repositoryURL = repositoryURL
         let description = container.persistentStoreDescriptions.first
         description?.shouldMigrateStoreAutomatically = false
         description?.shouldInferMappingModelAutomatically = false
         description?.url = storeURL
-        setup()
+        if model != nil {
+            setup()
+        }
     }
 
     func setup() {
@@ -81,11 +84,12 @@ public class PersistenceController {
 }
 
 extension NSManagedObjectModel {
-    static let sharedModel: NSManagedObjectModel = {
-        let url = Bundle(identifier: Globals.passKitBundleIdentifier)!.url(forResource: "pass", withExtension: "momd")!
-        guard let managedObjectModel = NSManagedObjectModel(contentsOf: url) else {
-            fatalError("Failed to create managed object model: \(url)")
+    static let sharedModel = passModel(in: Bundle(identifier: Globals.passKitBundleIdentifier))
+
+    static func passModel(in bundle: Bundle?) -> NSManagedObjectModel? {
+        guard let url = bundle?.url(forResource: PersistenceController.modelName, withExtension: "momd") else {
+            return nil
         }
-        return managedObjectModel
-    }()
+        return NSManagedObjectModel(contentsOf: url)
+    }
 }
