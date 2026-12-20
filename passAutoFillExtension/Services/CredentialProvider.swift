@@ -13,6 +13,7 @@ typealias PasswordDecrypting = (_ controller: UIViewController, _ passwordPath: 
 
 protocol CredentialRequestCompleting: AnyObject {
     func completeRequest(withSelectedCredential credential: ASPasswordCredential, completionHandler: ((Bool) -> Void)?)
+    func cancelRequest(withError error: Error)
 }
 
 extension ASCredentialProviderExtensionContext: CredentialRequestCompleting {}
@@ -57,6 +58,7 @@ class CredentialProvider {
 
     func credentials(for identity: ASPasswordCredentialIdentity) {
         guard let recordIdentifier = identity.recordIdentifier else {
+            extensionContext.cancelRequest(withError: ASExtensionError(.credentialIdentityNotFound))
             return
         }
 

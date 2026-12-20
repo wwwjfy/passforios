@@ -11,9 +11,14 @@ import XCTest
 final class CredentialProviderTest: XCTestCase {
     private final class RequestSpy: CredentialRequestCompleting {
         var credentials: [ASPasswordCredential] = []
+        var cancelErrors: [Error] = []
 
         func completeRequest(withSelectedCredential credential: ASPasswordCredential, completionHandler _: ((Bool) -> Void)?) {
             credentials.append(credential)
+        }
+
+        func cancelRequest(withError error: Error) {
+            cancelErrors.append(error)
         }
     }
 
@@ -63,7 +68,7 @@ final class CredentialProviderTest: XCTestCase {
         XCTAssertTrue(identityStore.saved.isEmpty)
     }
 
-    func testCredentialsForIdentityWithoutRecordDoesNothing() {
+    func testCredentialsForIdentityWithoutRecordCancelsRequest() throws {
         let provider = makeProvider()
         let identity = ASPasswordCredentialIdentity(serviceIdentifier: service, user: "alice", recordIdentifier: nil)
 
@@ -72,6 +77,9 @@ final class CredentialProviderTest: XCTestCase {
         XCTAssertTrue(decryptedPaths.isEmpty)
         XCTAssertTrue(request.credentials.isEmpty)
         XCTAssertTrue(afterDecryption.isEmpty)
+        let error = try XCTUnwrap(request.cancelErrors.first as? ASExtensionError)
+        XCTAssertEqual(request.cancelErrors.count, 1)
+        XCTAssertEqual(error.code, .credentialIdentityNotFound)
     }
 
     func testPersistAndProvideSavesIdentityForServiceAndCompletesRequest() throws {
