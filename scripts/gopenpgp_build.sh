@@ -3,6 +3,8 @@
 set -euox pipefail
 
 GOPENPGP_VERSION="v2.10.0-passforios"
+GOMOBILE_VERSION="v0.0.0-20261210021432-8278c22f72ca"
+IOS_DEPLOYMENT_TARGET="27.0"
 
 export GOPATH="$(pwd)/go"
 export PATH="$PATH:$GOPATH/bin"
@@ -18,13 +20,13 @@ git clone --depth 1 --branch "$GOPENPGP_VERSION" https://github.com/mssun/gopenp
 
 pushd "$GOPENPGP_PATH"
 mkdir -p dist
-go get golang.org/x/mobile/cmd/gomobile@latest
-go get golang.org/x/mobile/cmd/gobind@latest
+go get golang.org/x/mobile/cmd/gomobile@"$GOMOBILE_VERSION"
+go get golang.org/x/mobile/cmd/gobind@"$GOMOBILE_VERSION"
 go build golang.org/x/mobile/cmd/gomobile
 go build golang.org/x/mobile/cmd/gobind
 go mod download github.com/ProtonMail/go-crypto
 ./gomobile init
-./gomobile bind -tags mobile -target ios -iosversion 13.0 -v -x -ldflags="-s -w" -o dist/Gopenpgp.xcframework \
+./gomobile bind -tags mobile -target ios -iosversion "$IOS_DEPLOYMENT_TARGET" -v -x -ldflags="-s -w" -o dist/Gopenpgp.xcframework \
   github.com/ProtonMail/gopenpgp/v2/crypto \
   github.com/ProtonMail/gopenpgp/v2/armor \
   github.com/ProtonMail/gopenpgp/v2/constants \
