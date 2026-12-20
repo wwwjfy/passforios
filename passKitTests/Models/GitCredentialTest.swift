@@ -9,13 +9,11 @@
 import XCTest
 
 import ObjectiveGit
-import SwiftyUserDefaults
 @testable import passKit
 
 final class GitCredentialTest: XCTestCase {
-    private static let defaultsID = "SharedDefaultsForGitCredentialTest"
-
     private let keyStore = DictBasedKeychain()
+    private var originalSettings: Settings!
 
     override func setUp() {
         super.setUp()
@@ -23,12 +21,12 @@ final class GitCredentialTest: XCTestCase {
         keyStore.add(string: "password", for: Globals.gitPassword)
         keyStore.add(string: "passphrase", for: Globals.gitSSHPrivateKeyPassphrase)
 
-        UserDefaults().removePersistentDomain(forName: Self.defaultsID)
-        passKit.Defaults = DefaultsAdapter(defaults: UserDefaults(suiteName: Self.defaultsID)!, keyStore: DefaultsKeys())
+        originalSettings = passKit.Defaults
+        passKit.Defaults = InMemorySettings()
     }
 
     override func tearDown() {
-        UserDefaults().removePersistentDomain(forName: Self.defaultsID)
+        passKit.Defaults = originalSettings
 
         super.tearDown()
     }

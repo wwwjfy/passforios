@@ -6,7 +6,6 @@
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
-import SwiftyUserDefaults
 import XCTest
 
 @testable import passKit
@@ -14,6 +13,7 @@ import XCTest
 final class PGPAgentTest: XCTestCase {
     private var keychain: KeyStore!
     private var pgpAgent: PGPAgent!
+    private var originalSettings: Settings!
 
     private let testData = Data("Hello World!".utf8)
 
@@ -21,13 +21,13 @@ final class PGPAgentTest: XCTestCase {
         super.setUp()
         keychain = DictBasedKeychain()
         pgpAgent = PGPAgent(keyStore: keychain)
-        UserDefaults().removePersistentDomain(forName: "SharedDefaultsForPGPAgentTest")
-        passKit.Defaults = DefaultsAdapter(defaults: UserDefaults(suiteName: "SharedDefaultsForPGPAgentTest")!, keyStore: DefaultsKeys())
+        originalSettings = passKit.Defaults
+        passKit.Defaults = InMemorySettings()
     }
 
     override func tearDown() {
         keychain.removeAllContent()
-        UserDefaults().removePersistentDomain(forName: "SharedDefaultsForPGPAgentTest")
+        passKit.Defaults = originalSettings
         super.tearDown()
     }
 

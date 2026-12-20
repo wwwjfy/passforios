@@ -10,7 +10,6 @@ import CoreData
 import Foundation
 import KeychainAccess
 import ObjectiveGit
-import SwiftyUserDefaults
 import UIKit
 
 public class PasswordStore {
@@ -104,9 +103,9 @@ public class PasswordStore {
         try? KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: Globals.pgpPublicKeyPath).importKeyFromFileSharing()
         try? KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Globals.pgpPrivateKeyPath).importKeyFromFileSharing()
         try? KeyFileManager(keyType: SSHKey.PRIVATE, keyPath: Globals.gitSSHPrivateKeyPath).importKeyFromFileSharing()
-        Defaults.remove(\.pgpPublicKeyArmor)
-        Defaults.remove(\.pgpPrivateKeyArmor)
-        Defaults.remove(\.gitSSHPrivateKeyArmor)
+        Defaults.pgpPublicKeyArmor = nil
+        Defaults.pgpPrivateKeyArmor = nil
+        Defaults.gitSSHPrivateKeyArmor = nil
     }
 
     public func repositoryExists() -> Bool {
@@ -435,9 +434,9 @@ public class PasswordStore {
 
     public func removeGitSSHKeys() {
         try? fileManager.removeItem(atPath: Globals.gitSSHPrivateKeyPath)
-        Defaults.remove(\.gitSSHKeySource)
-        Defaults.remove(\.gitSSHPrivateKeyArmor)
-        Defaults.remove(\.gitSSHPrivateKeyURL)
+        Defaults.gitSSHKeySource = nil
+        Defaults.gitSSHPrivateKeyArmor = nil
+        Defaults.gitSSHPrivateKeyURL = nil
         AppKeychain.shared.removeContent(for: SSHKey.PRIVATE.getKeychainKey())
         gitSSHPrivateKeyPassphrase = nil
     }

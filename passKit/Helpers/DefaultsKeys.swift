@@ -21,23 +21,16 @@ public extension DefaultsSerializable where Self: RawRepresentable {
     typealias ArrayBridge = DefaultsRawRepresentableArrayBridge<[Self]>
 }
 
-public var Defaults = DefaultsAdapter(
-    defaults: UserDefaults(suiteName: UITestMode.isEnabled ? UITestMode.defaultsSuiteName : Globals.groupIdentifier)!,
-    keyStore: DefaultsKeys()
+public var Defaults: Settings = UserDefaultsSettings(
+    defaults: UserDefaults(suiteName: UITestMode.isEnabled ? UITestMode.defaultsSuiteName : Globals.groupIdentifier)!
 )
 
-public enum KeySource: String, DefaultsSerializable {
-    case url, armor, file, itunes
-}
-
-public enum GitAuthenticationMethod: String, DefaultsSerializable {
-    case password, key
-}
-
+extension KeySource: DefaultsSerializable {}
+extension GitAuthenticationMethod: DefaultsSerializable {}
 extension SearchBarScope: DefaultsSerializable {}
 extension PasswordGenerator: DefaultsSerializable {}
 
-public extension DefaultsKeys {
+extension DefaultsKeys {
     var pgpKeySource: DefaultsKey<KeySource?> { DefaultsKey("pgpKeySource") }
     var pgpPublicKeyURL: DefaultsKey<URL?> { DefaultsKey("pgpPublicKeyURL") }
     var pgpPrivateKeyURL: DefaultsKey<URL?> { DefaultsKey("pgpPrivateKeyURL") }
@@ -73,4 +66,157 @@ public extension DefaultsKeys {
     var encryptInArmored: DefaultsKey<Bool> { DefaultsKey("encryptInArmored", defaultValue: false) }
 
     var autoCopyOTP: DefaultsKey<Bool> { DefaultsKey("autoCopyOTP", defaultValue: false) }
+}
+
+/// `Settings` stored in a `UserDefaults` suite through SwiftyUserDefaults.
+public final class UserDefaultsSettings: Settings {
+    private let adapter: DefaultsAdapter<DefaultsKeys>
+
+    public init(defaults: UserDefaults) {
+        self.adapter = DefaultsAdapter(defaults: defaults, keyStore: DefaultsKeys())
+    }
+
+    public var pgpKeySource: KeySource? {
+        get { adapter.pgpKeySource }
+        set { adapter.pgpKeySource = newValue }
+    }
+
+    public var pgpPublicKeyURL: URL? {
+        get { adapter.pgpPublicKeyURL }
+        set { adapter.pgpPublicKeyURL = newValue }
+    }
+
+    public var pgpPrivateKeyURL: URL? {
+        get { adapter.pgpPrivateKeyURL }
+        set { adapter.pgpPrivateKeyURL = newValue }
+    }
+
+    public var isYubiKeyEnabled: Bool {
+        get { adapter.isYubiKeyEnabled }
+        set { adapter.isYubiKeyEnabled = newValue }
+    }
+
+    public var pgpPublicKeyArmor: String? {
+        get { adapter.pgpPublicKeyArmor }
+        set { adapter.pgpPublicKeyArmor = newValue }
+    }
+
+    public var pgpPrivateKeyArmor: String? {
+        get { adapter.pgpPrivateKeyArmor }
+        set { adapter.pgpPrivateKeyArmor = newValue }
+    }
+
+    public var gitSSHPrivateKeyArmor: String? {
+        get { adapter.gitSSHPrivateKeyArmor }
+        set { adapter.gitSSHPrivateKeyArmor = newValue }
+    }
+
+    public var passcodeKey: String? {
+        get { adapter.passcodeKey }
+        set { adapter.passcodeKey = newValue }
+    }
+
+    public var gitURL: URL {
+        get { adapter.gitURL }
+        set { adapter.gitURL = newValue }
+    }
+
+    public var gitAuthenticationMethod: GitAuthenticationMethod {
+        get { adapter.gitAuthenticationMethod }
+        set { adapter.gitAuthenticationMethod = newValue }
+    }
+
+    public var gitUsername: String {
+        get { adapter.gitUsername }
+        set { adapter.gitUsername = newValue }
+    }
+
+    public var gitBranchName: String {
+        get { adapter.gitBranchName }
+        set { adapter.gitBranchName = newValue }
+    }
+
+    public var gitSSHPrivateKeyURL: URL? {
+        get { adapter.gitSSHPrivateKeyURL }
+        set { adapter.gitSSHPrivateKeyURL = newValue }
+    }
+
+    public var gitSSHKeySource: KeySource? {
+        get { adapter.gitSSHKeySource }
+        set { adapter.gitSSHKeySource = newValue }
+    }
+
+    public var gitSignatureName: String? {
+        get { adapter.gitSignatureName }
+        set { adapter.gitSignatureName = newValue }
+    }
+
+    public var gitSignatureEmail: String? {
+        get { adapter.gitSignatureEmail }
+        set { adapter.gitSignatureEmail = newValue }
+    }
+
+    public var lastSyncedTime: Date? {
+        get { adapter.lastSyncedTime }
+        set { adapter.lastSyncedTime = newValue }
+    }
+
+    public var isHideUnknownOn: Bool {
+        get { adapter.isHideUnknownOn }
+        set { adapter.isHideUnknownOn = newValue }
+    }
+
+    public var isHideOTPOn: Bool {
+        get { adapter.isHideOTPOn }
+        set { adapter.isHideOTPOn = newValue }
+    }
+
+    public var isRememberPGPPassphraseOn: Bool {
+        get { adapter.isRememberPGPPassphraseOn }
+        set { adapter.isRememberPGPPassphraseOn = newValue }
+    }
+
+    public var isRememberGitCredentialPassphraseOn: Bool {
+        get { adapter.isRememberGitCredentialPassphraseOn }
+        set { adapter.isRememberGitCredentialPassphraseOn = newValue }
+    }
+
+    public var isEnableGPGIDOn: Bool {
+        get { adapter.isEnableGPGIDOn }
+        set { adapter.isEnableGPGIDOn = newValue }
+    }
+
+    public var isShowFolderOn: Bool {
+        get { adapter.isShowFolderOn }
+        set { adapter.isShowFolderOn = newValue }
+    }
+
+    public var isHidePasswordImagesOn: Bool {
+        get { adapter.isHidePasswordImagesOn }
+        set { adapter.isHidePasswordImagesOn = newValue }
+    }
+
+    public var searchDefault: SearchBarScope? {
+        get { adapter.searchDefault }
+        set { adapter.searchDefault = newValue }
+    }
+
+    public var passwordGenerator: PasswordGenerator {
+        get { adapter.passwordGenerator }
+        set { adapter.passwordGenerator = newValue }
+    }
+
+    public var encryptInArmored: Bool {
+        get { adapter.encryptInArmored }
+        set { adapter.encryptInArmored = newValue }
+    }
+
+    public var autoCopyOTP: Bool {
+        get { adapter.autoCopyOTP }
+        set { adapter.autoCopyOTP = newValue }
+    }
+
+    public func removeAll() {
+        adapter.removeAll()
+    }
 }

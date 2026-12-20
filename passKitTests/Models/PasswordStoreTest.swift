@@ -16,8 +16,11 @@ final class PasswordStoreTest: XCTestCase {
     private let localRepoURL: URL = Globals.sharedContainerURL.appendingPathComponent("Library/password-store-test/")
 
     private var passwordStore: PasswordStore! = nil
+    private var originalSettings: Settings!
 
     override func setUp() {
+        originalSettings = Defaults
+        Defaults = InMemorySettings()
         passwordStore = PasswordStore(url: localRepoURL)
     }
 
@@ -25,7 +28,7 @@ final class PasswordStoreTest: XCTestCase {
         passwordStore.erase()
         passwordStore = nil
 
-        Defaults.removeAll()
+        Defaults = originalSettings
     }
 
     func testInitPasswordEntityCoreData() throws {
@@ -86,7 +89,7 @@ final class PasswordStoreTest: XCTestCase {
 
         XCTAssertEqual(passwordStore.numberOfPasswords, 0)
         XCTAssertFalse(AppKeychain.shared.contains(key: PGPKey.PUBLIC.getKeychainKey()))
-        XCTAssertFalse(Defaults.hasKey(\.gitSignatureName))
+        XCTAssertNil(Defaults.gitSignatureName)
         XCTAssertFalse(PasscodeLock.shared.hasPasscode)
         XCTAssertFalse(PGPAgent.shared.isInitialized)
         waitForExpectations(timeout: 1, handler: nil)
