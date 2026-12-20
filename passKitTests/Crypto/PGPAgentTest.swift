@@ -192,6 +192,31 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(passphraseRequestCalledCount, 3)
     }
 
+    func testConcurrentAccess() throws {
+        try importKeys(ED25519.publicKey, ED25519.privateKey)
+        let encryptedData = try pgpAgent.encrypt(plainData: testData, keyID: ED25519.fingerprint)
+        let pgpAgent = pgpAgent!
+        let testData = testData
+
+        DispatchQueue.concurrentPerform(iterations: 400) { iteration in
+            switch iteration % 8 {
+            case 0:
+                XCTAssertEqual(try? pgpAgent.decrypt(encryptedData: encryptedData, keyID: ED25519.fingerprint, requestPGPKeyPassphrase: requestPGPKeyPassphrase), testData)
+            case 1:
+                XCTAssertEqual(try? pgpAgent.decrypt(encryptedData: encryptedData, requestPGPKeyPassphrase: requestPGPKeyPassphrase), testData)
+            case 2:
+                XCTAssertNotNil(try? pgpAgent.encrypt(plainData: testData, keyID: ED25519.fingerprint))
+            case 3, 4, 5:
+                XCTAssertFalse((try? pgpAgent.getShortKeyID())?.isEmpty ?? true)
+            default:
+                pgpAgent.uninitKeys()
+                _ = pgpAgent.isInitialized
+            }
+        }
+
+        XCTAssertEqual(try basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint), testData)
+    }
+
     private func importKeys(_ publicKey: String, _ privateKey: String) throws {
         try KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: "", keyHandler: keychain.add).importKey(from: publicKey)
         try KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: "", keyHandler: keychain.add).importKey(from: privateKey)
