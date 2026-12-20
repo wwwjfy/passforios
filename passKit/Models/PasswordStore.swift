@@ -31,18 +31,7 @@ public class PasswordStore {
         self.index = index
         self.secrets = secrets
 
-        // Migration
-        importExistingKeysIntoKeychain()
-    }
-
-    private func importExistingKeysIntoKeychain() {
-        // App Store update: v0.5.1 -> v0.6.0
-        try? KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: Globals.pgpPublicKeyPath).importKeyFromFileSharing()
-        try? KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Globals.pgpPrivateKeyPath).importKeyFromFileSharing()
-        try? KeyFileManager(keyType: SSHKey.PRIVATE, keyPath: Globals.gitSSHPrivateKeyPath).importKeyFromFileSharing()
-        Defaults.pgpPublicKeyArmor = nil
-        Defaults.pgpPrivateKeyArmor = nil
-        Defaults.gitSSHPrivateKeyArmor = nil
+        Migrations.runIfNeeded()
     }
 
     // MARK: - Repository

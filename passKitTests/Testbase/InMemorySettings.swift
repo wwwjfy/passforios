@@ -28,6 +28,7 @@ final class InMemorySettings: Settings {
     var gitSignatureEmail: String?
 
     var lastSyncedTime: Date?
+    var migrationVersion = 0
 
     var isHideUnknownOn = false
     var isHideOTPOn = false
@@ -62,6 +63,7 @@ final class InMemorySettings: Settings {
         gitSignatureName = empty.gitSignatureName
         gitSignatureEmail = empty.gitSignatureEmail
         lastSyncedTime = empty.lastSyncedTime
+        migrationVersion = empty.migrationVersion
         isHideUnknownOn = empty.isHideUnknownOn
         isHideOTPOn = empty.isHideOTPOn
         isRememberPGPPassphraseOn = empty.isRememberPGPPassphraseOn

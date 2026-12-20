@@ -52,6 +52,7 @@ extension DefaultsKeys {
     var gitSignatureEmail: DefaultsKey<String?> { DefaultsKey("gitSignatureEmail") }
 
     var lastSyncedTime: DefaultsKey<Date?> { DefaultsKey("lastSyncedTime") }
+    var migrationVersion: DefaultsKey<Int> { DefaultsKey("migrationVersion", defaultValue: 0) }
 
     var isHideUnknownOn: DefaultsKey<Bool> { DefaultsKey("isHideUnknownOn", defaultValue: false) }
     var isHideOTPOn: DefaultsKey<Bool> { DefaultsKey("isHideOTPOn", defaultValue: false) }
@@ -159,6 +160,11 @@ public final class UserDefaultsSettings: Settings {
     public var lastSyncedTime: Date? {
         get { adapter.lastSyncedTime }
         set { adapter.lastSyncedTime = newValue }
+    }
+
+    public var migrationVersion: Int {
+        get { adapter.migrationVersion }
+        set { adapter.migrationVersion = newValue }
     }
 
     public var isHideUnknownOn: Bool {

@@ -45,6 +45,7 @@ final class SettingsTest: XCTestCase {
         settings.gitSignatureName = "Name"
         settings.gitSignatureEmail = "name@example.com"
         settings.lastSyncedTime = date
+        settings.migrationVersion = 3
         settings.isHideUnknownOn = true
         settings.isHideOTPOn = true
         settings.isRememberPGPPassphraseOn = true
@@ -73,6 +74,7 @@ final class SettingsTest: XCTestCase {
         XCTAssertEqual(userDefaults.string(forKey: "gitSignatureName"), "Name")
         XCTAssertEqual(userDefaults.string(forKey: "gitSignatureEmail"), "name@example.com")
         XCTAssertEqual(userDefaults.object(forKey: "lastSyncedTime") as? Date, date)
+        XCTAssertEqual(userDefaults.integer(forKey: "migrationVersion"), 3)
         let enabledKeys = [
             "isHideUnknownOn", "isHideOTPOn", "isRememberPGPPassphraseOn", "isRememberGitCredentialPassphraseOn",
             "isEnableGPGIDOn", "isHidePasswordImagesOn", "encryptInArmored", "autoCopyOTP",
@@ -167,6 +169,7 @@ final class SettingsTest: XCTestCase {
         XCTAssertEqual(actual.gitSignatureName, expected.gitSignatureName, file: file, line: line)
         XCTAssertEqual(actual.gitSignatureEmail, expected.gitSignatureEmail, file: file, line: line)
         XCTAssertEqual(actual.lastSyncedTime, expected.lastSyncedTime, file: file, line: line)
+        XCTAssertEqual(actual.migrationVersion, expected.migrationVersion, file: file, line: line)
         XCTAssertEqual(actual.isHideUnknownOn, expected.isHideUnknownOn, file: file, line: line)
         XCTAssertEqual(actual.isHideOTPOn, expected.isHideOTPOn, file: file, line: line)
         XCTAssertEqual(actual.isRememberPGPPassphraseOn, expected.isRememberPGPPassphraseOn, file: file, line: line)

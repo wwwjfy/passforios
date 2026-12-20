@@ -37,6 +37,8 @@ public protocol Settings: AnyObject {
     var gitSignatureEmail: String? { get set }
 
     var lastSyncedTime: Date? { get set }
+    /// The last data migration applied, see `Migrations`.
+    var migrationVersion: Int { get set }
 
     var isHideUnknownOn: Bool { get set }
     var isHideOTPOn: Bool { get set }
