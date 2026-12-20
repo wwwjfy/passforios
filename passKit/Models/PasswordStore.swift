@@ -6,7 +6,6 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import CoreData
 import Foundation
 import KeychainAccess
 import UIKit
@@ -35,6 +34,7 @@ public class PasswordStore {
 
     public let secrets: SecretsStore
     public let crypto: PasswordCrypto
+    public let index: PasswordIndex
 
     public var gitPassword: String? {
         get { secrets.gitPassword }
@@ -48,10 +48,9 @@ public class PasswordStore {
 
     private let fileManager = FileManager.default
     private let notificationCenter = NotificationCenter.default
-    private lazy var context: NSManagedObjectContext = PersistenceController.shared.viewContext()
 
     public var numberOfPasswords: Int {
-        PasswordEntity.totalNumber(in: context)
+        index.numberOfPasswords
     }
 
     public var sizeOfRepositoryByteCount: UInt64 {
@@ -80,10 +79,11 @@ public class PasswordStore {
         gitRepository?.numberOfCommits()
     }
 
-    init(url: URL = Globals.repositoryURL, secrets: SecretsStore = SecretsStore()) {
+    init(url: URL = Globals.repositoryURL, index: PasswordIndex = PasswordIndex(), secrets: SecretsStore = SecretsStore()) {
         self.storeURL = url
         self.secrets = secrets
         self.crypto = PasswordCrypto(storeURL: url)
+        self.index = index
 
         // Migration
         importExistingKeysIntoKeychain()
@@ -126,15 +126,14 @@ public class PasswordStore {
         } catch {
             Defaults.lastSyncedTime = nil
             DispatchQueue.main.async {
-                self.deleteCoreData()
+                self.index.deleteAll()
                 self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
             }
             throw (error)
         }
         Defaults.lastSyncedTime = Date()
         DispatchQueue.main.async {
-            self.deleteCoreData()
-            self.initPasswordEntityCoreData()
+            self.index.rebuild(from: self.storeURL)
             self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         }
     }
@@ -148,17 +147,11 @@ public class PasswordStore {
         }
         try gitRepository.pull(options: options, transferProgressBlock: progressBlock)
         Defaults.lastSyncedTime = Date()
-        setAllSynced()
+        index.setAllSynced()
         DispatchQueue.main.async {
-            self.deleteCoreData()
-            self.initPasswordEntityCoreData()
+            self.index.rebuild(from: self.storeURL)
             self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         }
-    }
-
-    private func initPasswordEntityCoreData() {
-        PasswordEntity.initPasswordEntityCoreData(url: storeURL, in: context)
-        saveUpdatedContext()
     }
 
     public func getRecentCommits(count: Int) throws -> [GitCommit] {
@@ -169,24 +162,23 @@ public class PasswordStore {
     }
 
     public func fetchPasswordEntityCoreData(parent: PasswordEntity?) -> [PasswordEntity] {
-        PasswordEntity.fetch(by: parent, in: context)
+        index.children(of: parent)
     }
 
     public func fetchPasswordEntityCoreData(withDir _: Bool) -> [PasswordEntity] {
-        PasswordEntity.fetchAllPassword(in: context)
+        index.allPasswords()
     }
 
     public func fetchUnsyncedPasswords() -> [PasswordEntity] {
-        PasswordEntity.fetchUnsynced(in: context)
+        index.unsyncedEntities()
     }
 
     public func fetchPasswordEntity(with path: String) -> PasswordEntity? {
-        PasswordEntity.fetch(by: path, in: context)
+        index.entity(path: path)
     }
 
     public func setAllSynced() {
-        _ = PasswordEntity.updateAllToSynced(in: context)
-        saveUpdatedContext()
+        index.setAllSynced()
     }
 
     public func getLatestUpdateInfo(path: String) -> String {
@@ -225,47 +217,13 @@ public class PasswordStore {
         try gitRepository.push(options: options, transferProgressBlock: transferProgressBlock)
     }
 
-    private func addPasswordEntities(password: Password) throws -> PasswordEntity? {
-        guard !PasswordEntity.exists(password: password, in: context) else {
-            throw AppError.passwordDuplicated
-        }
-
-        var paths: [String] = []
-        var path = password.path
-        while !path.isEmpty {
-            paths.append(path)
-            path = (path as NSString).deletingLastPathComponent
-        }
-
-        var parentPasswordEntity: PasswordEntity?
-        for (index, path) in paths.reversed().enumerated() {
-            if index == paths.count - 1 {
-                let passwordEntity = PasswordEntity.insert(name: password.name, path: path, isDir: false, into: context)
-                passwordEntity.parent = parentPasswordEntity
-                parentPasswordEntity = passwordEntity
-            } else {
-                if let passwordEntity = PasswordEntity.fetch(by: path, isDir: true, in: context) {
-                    passwordEntity.isSynced = false
-                    parentPasswordEntity = passwordEntity
-                } else {
-                    let name = (path as NSString).lastPathComponent
-                    let passwordEntity = PasswordEntity.insert(name: name, path: path, isDir: true, into: context)
-                    passwordEntity.parent = parentPasswordEntity
-                    parentPasswordEntity = passwordEntity
-                }
-            }
-        }
-        saveUpdatedContext()
-        return parentPasswordEntity
-    }
-
     public func add(password: Password, keyID: String? = nil) throws -> PasswordEntity? {
         let saveURL = password.fileURL(in: storeURL)
         try createDirectoryTree(at: saveURL)
         try encrypt(password: password, keyID: keyID).write(to: saveURL)
         try gitAdd(path: password.path)
         try gitCommit(message: "AddPassword.".localize(password.path))
-        let newPasswordEntity = try addPasswordEntities(password: password)
+        let newPasswordEntity = try index.insert(password)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
     }
@@ -280,7 +238,7 @@ public class PasswordStore {
         if !passwordEntity.isDir {
             try gitRm(path: passwordEntity.path)
         }
-        try deletePasswordEntities(passwordEntity: passwordEntity)
+        index.delete(passwordEntity)
         try deleteDirectoryTree(at: deletedFileURL)
         try gitCommit(message: "RemovePassword.".localize(deletedFilePath))
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
@@ -299,8 +257,8 @@ public class PasswordStore {
             try encrypt(password: password, keyID: keyID).write(to: url)
             try gitAdd(path: password.path)
             try gitCommit(message: "EditPassword.".localize(passwordEntity.path))
+            index.markUnsynced(passwordEntity)
             newPasswordEntity = passwordEntity
-            newPasswordEntity?.isSynced = false
         }
 
         if password.changed & PasswordChange.path.rawValue != 0 {
@@ -308,7 +266,7 @@ public class PasswordStore {
             // add
             let newFileURL = password.fileURL(in: storeURL)
             try createDirectoryTree(at: newFileURL)
-            newPasswordEntity = try addPasswordEntities(password: password)
+            newPasswordEntity = try index.insert(password)
 
             // mv
             try gitMv(from: passwordEntity.path, to: password.path)
@@ -316,26 +274,11 @@ public class PasswordStore {
             // delete
             try deleteDirectoryTree(at: deletedFileURL)
             let deletedFilePath = passwordEntity.path
-            try deletePasswordEntities(passwordEntity: passwordEntity)
+            index.delete(passwordEntity)
             try gitCommit(message: "RenamePassword.".localize(deletedFilePath, password.path))
         }
-        saveUpdatedContext()
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
-    }
-
-    private func deletePasswordEntities(passwordEntity: PasswordEntity) throws {
-        PasswordEntity.deleteRecursively(entity: passwordEntity, in: context)
-        saveUpdatedContext()
-    }
-
-    private func saveUpdatedContext() {
-        PersistenceController.shared.save()
-    }
-
-    private func deleteCoreData() {
-        PasswordEntity.deleteAll(in: context)
-        PersistenceController.shared.save()
     }
 
     public func eraseStoreData() {
@@ -343,7 +286,7 @@ public class PasswordStore {
         try? fileManager.removeItem(at: storeURL)
 
         // Delete core data.
-        deleteCoreData()
+        index.deleteAll()
 
         // Clean up variables inside PasswordStore.
         gitRepository = nil
@@ -374,9 +317,8 @@ public class PasswordStore {
         }
         let localCommitsCount = try getLocalCommits().count
         try gitRepository.reset()
-        setAllSynced()
-        deleteCoreData()
-        initPasswordEntityCoreData()
+        index.setAllSynced()
+        index.rebuild(from: storeURL)
 
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         notificationCenter.post(name: .passwordStoreChangeDiscarded, object: nil)
@@ -392,16 +334,13 @@ public class PasswordStore {
 
     /// Safe to call from any context: entity attributes are read on the context's queue.
     public func decrypt(passwordEntity: PasswordEntity, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
-        let context = context
-        nonisolated(unsafe) let passwordEntity = passwordEntity
-        let (name, path) = await context.perform { (passwordEntity.name, passwordEntity.path) }
+        let (name, path) = await index.nameAndPath(of: passwordEntity)
         return try await crypto.decrypt(name: name, path: path, passphraseProvider: passphraseProvider, keyID: keyID)
     }
 
     /// Safe to call from any context, like `decrypt(passwordEntity:passphraseProvider:keyID:)`.
     public func decrypt(path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
-        let context = context
-        let name = await context.perform { PasswordEntity.fetch(by: path, in: context)?.name }
+        let name = await index.name(path: path)
         guard let name else {
             throw AppError.decryption
         }
