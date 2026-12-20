@@ -9,7 +9,6 @@
 import CoreData
 import Foundation
 import KeychainAccess
-import ObjectiveGit
 import UIKit
 
 public class PasswordStore {
@@ -23,12 +22,15 @@ public class PasswordStore {
 
     public var storeURL: URL
 
-    public var gitRepository: GitRepository?
+    public var gitRepository: (any GitRepository)?
 
-    public var gitSignatureForNow: GTSignature? {
-        let gitSignatureName = Defaults.gitSignatureName ?? Globals.gitSignatureDefaultName
-        let gitSignatureEmail = Defaults.gitSignatureEmail ?? Globals.gitSignatureDefaultEmail
-        return GTSignature(name: gitSignatureName, email: gitSignatureEmail, time: Date())
+    /// `nil` when the configured name or email is not a valid git signature.
+    public var gitSignatureForNow: GitSignature? {
+        let signature = GitSignature(
+            name: Defaults.gitSignatureName ?? Globals.gitSignatureDefaultName,
+            email: Defaults.gitSignatureEmail ?? Globals.gitSignatureDefaultEmail
+        )
+        return signature.isValid ? signature : nil
     }
 
     public var gitPassword: String? {
@@ -91,7 +93,7 @@ public class PasswordStore {
 
         do {
             if fileManager.fileExists(atPath: storeURL.path) {
-                try self.gitRepository = GitRepository(with: storeURL)
+                try self.gitRepository = ObjectiveGitRepository(with: storeURL)
             }
         } catch {
             print(error)
@@ -115,15 +117,15 @@ public class PasswordStore {
     public func cloneRepository(
         remoteRepoURL: URL,
         branchName: String,
-        options: CloneOptions = [:],
+        options: GitCredentialOptions = GitCredentialOptions(),
         transferProgressBlock: @escaping TransferProgressHandler = { _, _ in },
-        checkoutProgressBlock: @escaping CheckoutProgressHandler = { _, _, _ in }
+        checkoutProgressBlock: @escaping CheckoutProgressHandler = { _ in }
     ) throws {
         try? fileManager.removeItem(at: storeURL)
         gitPassword = nil
         gitSSHPrivateKeyPassphrase = nil
         do {
-            gitRepository = try GitRepository(from: remoteRepoURL, to: storeURL, branchName: branchName, options: options, transferProgressBlock: transferProgressBlock, checkoutProgressBlock: checkoutProgressBlock)
+            gitRepository = try ObjectiveGitRepository(from: remoteRepoURL, to: storeURL, branchName: branchName, options: options, transferProgressBlock: transferProgressBlock, checkoutProgressBlock: checkoutProgressBlock)
         } catch {
             Defaults.lastSyncedTime = nil
             DispatchQueue.main.async {
@@ -141,7 +143,7 @@ public class PasswordStore {
     }
 
     public func pullRepository(
-        options: PullOptions,
+        options: GitCredentialOptions,
         progressBlock: @escaping TransferProgressHandler = { _, _ in }
     ) throws {
         guard let gitRepository else {
@@ -162,7 +164,7 @@ public class PasswordStore {
         saveUpdatedContext()
     }
 
-    public func getRecentCommits(count: Int) throws -> [GTCommit] {
+    public func getRecentCommits(count: Int) throws -> [GitCommit] {
         guard let gitRepository else {
             throw AppError.repositoryNotSet
         }
@@ -217,8 +219,8 @@ public class PasswordStore {
     }
 
     public func pushRepository(
-        options: PushOptions,
-        transferProgressBlock: @escaping PushProgressHandler = { _, _, _, _ in }
+        options: GitCredentialOptions,
+        transferProgressBlock: @escaping PushProgressHandler = { _, _ in }
     ) throws {
         guard let gitRepository else {
             throw AppError.repositoryNotSet
@@ -384,7 +386,7 @@ public class PasswordStore {
         return localCommitsCount
     }
 
-    private func getLocalCommits() throws -> [GTCommit] {
+    private func getLocalCommits() throws -> [GitCommit] {
         guard let gitRepository else {
             throw AppError.repositoryNotSet
         }
@@ -465,7 +467,7 @@ extension PasswordStore {
     }
 
     @discardableResult
-    private func gitCommit(message: String) throws -> GTCommit {
+    private func gitCommit(message: String) throws -> GitCommit {
         guard let gitRepository, let gitSignatureForNow else {
             throw AppError.repositoryNotSet
         }

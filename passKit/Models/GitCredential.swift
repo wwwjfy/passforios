@@ -6,8 +6,42 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import ObjectiveGit
+import Foundation
 import SVProgressHUD
+
+/// What to authenticate with, described independently of the git backend.
+public enum GitCredentialSpec: Equatable {
+    case userPassPlaintext(userName: String, password: String)
+    case sshKeyMemory(userName: String, publicKey: String?, privateKey: String, passphrase: String)
+}
+
+/// Answers the credential requests of one remote operation. The backend asks repeatedly until it is authenticated or
+/// the provider returns `nil`, which is what makes retrying with a re-entered password possible.
+public final class GitCredentialProvider {
+    private let provideCredential: () -> GitCredentialSpec?
+
+    init(provideCredential: @escaping () -> GitCredentialSpec?) {
+        self.provideCredential = provideCredential
+    }
+
+    public func nextCredential() -> GitCredentialSpec? {
+        provideCredential()
+    }
+}
+
+/// Credentials handed to a remote operation.
+public struct GitCredentialOptions {
+    let credentialProvider: GitCredentialProvider?
+
+    /// Options without credentials, for remotes that do not require authentication.
+    public init() {
+        self.credentialProvider = nil
+    }
+
+    init(credentialProvider: GitCredentialProvider) {
+        self.credentialProvider = credentialProvider
+    }
+}
 
 public struct GitCredential {
     public typealias PasswordProvider = (String, String?) -> String?
@@ -46,12 +80,12 @@ public struct GitCredential {
             }
         }
 
-        func createGTCredential(password: String) throws -> GTCredential {
+        func createCredential(password: String) -> GitCredentialSpec {
             switch self {
             case let .http(userName):
-                return try GTCredential(userName: userName, password: password)
+                return .userPassPlaintext(userName: userName, password: password)
             case let .ssh(userName, privateKey):
-                return try GTCredential(userName: userName, publicKeyString: nil, privateKeyString: privateKey, passphrase: password)
+                return .sshKeyMemory(userName: userName, publicKey: nil, privateKey: privateKey, passphrase: password)
             }
         }
     }
@@ -66,17 +100,13 @@ public struct GitCredential {
         }
     }
 
-    public func getCredentialOptions(passwordProvider: @escaping PasswordProvider = { _, _ in nil }) -> [String: Any] {
-        let credentialProvider = createCredentialProvider(passwordProvider)
-        return [
-            GTRepositoryCloneOptionsCredentialProvider: credentialProvider,
-            GTRepositoryRemoteOptionsCredentialProvider: credentialProvider,
-        ]
+    public func getCredentialOptions(passwordProvider: @escaping PasswordProvider = { _, _ in nil }) -> GitCredentialOptions {
+        GitCredentialOptions(credentialProvider: createCredentialProvider(passwordProvider))
     }
 
-    private func createCredentialProvider(_ passwordProvider: @escaping PasswordProvider) -> GTCredentialProvider {
+    private func createCredentialProvider(_ passwordProvider: @escaping PasswordProvider) -> GitCredentialProvider {
         var attempts = 1
-        return GTCredentialProvider { _, _, _ -> GTCredential? in
+        return GitCredentialProvider {
             if attempts > credentialType.allowedAttempts {
                 return nil
             }
@@ -84,7 +114,7 @@ public struct GitCredential {
                 return nil
             }
             attempts += 1
-            return try? credentialType.createGTCredential(password: password)
+            return credentialType.createCredential(password: password)
         }
     }
 

@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import ObjectiveGit
 
 /// UI test mode, compiled into Debug builds only and enabled by a launch argument.
 ///
@@ -83,7 +82,7 @@ public enum UITestMode {
         }
 
         private static func seedRepository(passwords: [String: String]) throws {
-            _ = try GTRepository.initializeEmpty(atFileURL: Globals.repositoryURL, options: nil)
+            try ObjectiveGitRepository.initializeEmpty(at: Globals.repositoryURL)
             let keyIDs = try PGPAgent.shared.getKeyID().joined(separator: "\n")
             try keyIDs.write(to: Globals.repositoryURL.appendingPathComponent(".gpg-id"), atomically: true, encoding: .utf8)
             let store = PasswordStore.shared

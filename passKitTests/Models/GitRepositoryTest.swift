@@ -13,15 +13,15 @@ import XCTest
 final class GitRepositoryTest: XCTestCase {
     private var bareRepositoryURL: URL!
     private var workingRepositoryURL: URL!
-    private var repository: GitRepository!
+    private var repository: ObjectiveGitRepository!
     private let fileManager = FileManager.default
-    private let checkoutProgressBlock: CheckoutProgressHandler = { _, _, _ in
+    private let checkoutProgressBlock: CheckoutProgressHandler = { _ in
     }
 
     private let transferProgressBlock: TransferProgressHandler = { _, _ in
     }
 
-    private let pushProgressBlock: PushProgressHandler = { _, _, _, _ in
+    private let pushProgressBlock: PushProgressHandler = { _, _ in
     }
 
     override func setUpWithError() throws {
@@ -40,7 +40,7 @@ final class GitRepositoryTest: XCTestCase {
         ]
         try GTRepository.initializeEmpty(atFileURL: bareRepositoryURL, options: options)
 
-        repository = try GitRepository(from: bareRepositoryURL, to: workingRepositoryURL, branchName: "master", options: options, transferProgressBlock: transferProgressBlock, checkoutProgressBlock: checkoutProgressBlock)
+        repository = try ObjectiveGitRepository(from: bareRepositoryURL, to: workingRepositoryURL, branchName: "master", options: GitCredentialOptions(), transferProgressBlock: transferProgressBlock, checkoutProgressBlock: checkoutProgressBlock)
     }
 
     func testSetup() {
@@ -63,8 +63,7 @@ final class GitRepositoryTest: XCTestCase {
 
     func testPush() throws {
         try testCommit()
-        let options: [String: Any] = [:]
-        try repository.push(options: options, transferProgressBlock: pushProgressBlock)
+        try repository.push(options: GitCredentialOptions(), transferProgressBlock: pushProgressBlock)
     }
 
     func testGetRecentCommits() throws {
@@ -80,8 +79,7 @@ final class GitRepositoryTest: XCTestCase {
             try repository.add(path: filename)
             _ = try repository.commit(name: "name", email: "email@email.com", message: "message: \(filename)")
         }
-        let options: [String: Any] = [:]
-        try repository.push(options: options, transferProgressBlock: pushProgressBlock)
+        try repository.push(options: GitCredentialOptions(), transferProgressBlock: pushProgressBlock)
         try ["file3", "file4"].forEach { filename in
             let fileURL = workingRepositoryURL.appendingPathComponent(filename)
             try "change".write(toFile: fileURL.path, atomically: true, encoding: .utf8)
@@ -131,6 +129,69 @@ final class GitRepositoryTest: XCTestCase {
         XCTAssertEqual(commit.message, "message: remove file1")
         XCTAssertFalse(fileManager.fileExists(atPath: workingRepositoryURL.appendingPathComponent("file1").path))
         XCTAssertTrue(fileManager.fileExists(atPath: workingRepositoryURL.appendingPathComponent("file3").path))
+    }
+
+    func testCommitsAreMappedToSwiftValues() throws {
+        let before = Date(timeIntervalSinceNow: -2)
+        let created = try repository.commit(name: "name", email: "email@email.com", message: "message1")
+        let commit = try XCTUnwrap(repository.getRecentCommits(count: 1).first)
+
+        XCTAssertEqual(commit, created)
+        XCTAssertEqual(commit.sha.count, 40)
+        XCTAssertEqual(commit.message, "message1")
+        XCTAssertEqual(commit.author?.name, "name")
+        XCTAssertEqual(commit.author?.email, "email@email.com")
+        XCTAssertGreaterThanOrEqual(commit.date, before)
+        XCTAssertLessThanOrEqual(commit.date, Date(timeIntervalSinceNow: 2))
+    }
+
+    func testCommitWithInvalidSignatureThrows() {
+        XCTAssertThrowsError(try repository.commit(name: "<name>", email: "email@email.com", message: "message")) {
+            XCTAssertEqual($0 as? AppError, .gitCreateSignature)
+        }
+    }
+
+    func testSignatureValidity() {
+        XCTAssertTrue(GitSignature(name: "name", email: "email@email.com").isValid)
+        XCTAssertFalse(GitSignature(name: "na<me", email: "email@email.com").isValid)
+        XCTAssertFalse(GitSignature(name: "name", email: "email>").isValid)
+        XCTAssertFalse(GitSignature(name: " ", email: "email@email.com").isValid)
+    }
+
+    func testTransferProgressIsMapped() {
+        var progress = git_transfer_progress()
+        progress.total_objects = 10
+        progress.indexed_objects = 3
+        progress.received_objects = 5
+        progress.received_bytes = 1234
+
+        XCTAssertEqual(
+            GitTransferProgress(progress),
+            GitTransferProgress(receivedObjects: 5, indexedObjects: 3, totalObjects: 10, receivedBytes: 1234)
+        )
+    }
+
+    func testCredentialOptionsWithoutProviderAreEmpty() {
+        XCTAssertTrue(GitCredentialOptions().objectiveGitOptions.isEmpty)
+    }
+
+    func testCredentialOptionsShareOneProvider() throws {
+        var specs: [GitCredentialSpec?] = [.userPassPlaintext(userName: "user", password: "password"), nil]
+        let options = GitCredentialOptions(credentialProvider: GitCredentialProvider { specs.removeFirst() }).objectiveGitOptions
+
+        XCTAssertEqual(options.count, 2)
+        let cloneProvider = try XCTUnwrap(options[GTRepositoryCloneOptionsCredentialProvider] as? GTCredentialProvider)
+        let remoteProvider = try XCTUnwrap(options[GTRepositoryRemoteOptionsCredentialProvider] as? GTCredentialProvider)
+        XCTAssertEqual(cloneProvider, remoteProvider)
+        XCTAssertNotNil(cloneProvider.credential(for: .userPassPlaintext, url: nil, userName: nil))
+        XCTAssertNil(cloneProvider.credential(for: .userPassPlaintext, url: nil, userName: nil))
+    }
+
+    func testMergeConflictedFiles() {
+        let conflict = NSError(domain: GTGitErrorDomain, code: -1, userInfo: [GTPullMergeConflictedFiles: ["a.gpg", "b.gpg"]])
+        XCTAssertEqual(conflict.gitMergeConflictedFiles, ["a.gpg", "b.gpg"])
+        XCTAssertNil(NSError(domain: GTGitErrorDomain, code: -1).gitMergeConflictedFiles)
+        XCTAssertNil(AppError.gitCommit.gitMergeConflictedFiles)
     }
 
     override func tearDownWithError() throws {
