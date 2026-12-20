@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1C11A9FB881B467F522FAF46 /* UITestModeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B83B91BCFFFACEBB011A4148 /* UITestModeTest.swift */; };
+		21901B863247E5040426138D /* TestModeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0587C24F0712AFC283C5DF /* TestModeApp.swift */; };
+		26D02A889A80D440BC12AEA6 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */; };
 		300713C52219D54100F553AC /* AutoCellHeightUITableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300713C42219D54100F553AC /* AutoCellHeightUITableViewController.swift */; };
 		3010CB6026DA4F87008964D2 /* SwiftyUserDefaults in Frameworks */ = {isa = PBXBuildFile; productRef = 3010CB5F26DA4F87008964D2 /* SwiftyUserDefaults */; };
 		3010CB6326DA4FE9008964D2 /* FavIcon in Frameworks */ = {isa = PBXBuildFile; productRef = 3010CB6226DA4FE9008964D2 /* FavIcon */; };
@@ -115,12 +118,15 @@
 		5F9D7B0D27AF6F7500A8AB22 /* CryptoTokenKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		5F9D7B0E27AF6FCA00A8AB22 /* CryptoTokenKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		5F9D7B0F27AF6FD200A8AB22 /* CryptoTokenKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		721780E78E5F2FCDAB2CEE91 /* UITestMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D4DB5C9797F21C2A2002BB /* UITestMode.swift */; };
 		8A4716692F5EF56900C7A64D /* AppKeychainTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4716682F5EF56900C7A64D /* AppKeychainTest.swift */; };
 		8A4716712F5EF7A900C7A64D /* PersistenceControllerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A47166F2F5EF7A900C7A64D /* PersistenceControllerTest.swift */; };
 		8A4756A32F6374CC00131B6D /* PersistenceController+UnitTestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4756A22F6374B700131B6D /* PersistenceController+UnitTestHelpers.swift */; };
 		8A7150122F60000100C7A64D /* ObjectiveCExceptionCatcher.h in Headers */ = {isa = PBXBuildFile; fileRef = 8A7150102F60000100C7A64D /* ObjectiveCExceptionCatcher.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		8A7150132F60000100C7A64D /* ObjectiveCExceptionCatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = 8A7150112F60000100C7A64D /* ObjectiveCExceptionCatcher.m */; };
 		8AD8EBF32F5E2723007475AB /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = 8AD8EBF22F5E268D007475AB /* Fixtures */; };
+		939C930EB386B8F89AFFC0E9 /* TestPGPKeysRSA2048.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */; };
+		9572FDD3B5EBA6FEFA10E382 /* TestPGPKeysRSA2048.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */; };
 		9A1D1CE526E5D1CE0052028E /* OneTimePassword in Frameworks */ = {isa = PBXBuildFile; productRef = 9A1D1CE426E5D1CE0052028E /* OneTimePassword */; };
 		9A1D1CE726E5D2230052028E /* OneTimePassword in Frameworks */ = {isa = PBXBuildFile; productRef = 9A1D1CE626E5D2230052028E /* OneTimePassword */; };
 		9A1F47FA26E5CF4B000C0E01 /* OneTimePassword in Frameworks */ = {isa = PBXBuildFile; productRef = 9A1F47F926E5CF4B000C0E01 /* OneTimePassword */; };
@@ -237,6 +243,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		18CF65ED41FD75CD0C372691 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC917BCB1E2E8231000FDF54 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC917BD21E2E8231000FDF54;
+			remoteInfo = pass;
+		};
 		304E2127241550260047FB51 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DC917BCB1E2E8231000FDF54 /* Project object */;
@@ -433,6 +446,8 @@
 		30EE3A1B241E98C6009FBB61 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Intents.strings; sourceTree = "<group>"; };
 		30F6C1B327664C7200BE5AB2 /* SVProgressHUD.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SVProgressHUD.xcframework; path = Carthage/Build/SVProgressHUD.xcframework; sourceTree = "<group>"; };
 		30FD2F77214D9E0E005E0A92 /* ParserTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParserTest.swift; sourceTree = "<group>"; };
+		42D4DB5C9797F21C2A2002BB /* UITestMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
+		574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmokeTests.swift; sourceTree = "<group>"; };
 		5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CryptoTokenKit.framework; path = System/Library/Frameworks/CryptoTokenKit.framework; sourceTree = SDKROOT; };
 		6D6ADEC70A3E329F739EA246 /* LabelTableViewCellTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LabelTableViewCellTest.swift; sourceTree = "<group>"; };
 		8A4716682F5EF56900C7A64D /* AppKeychainTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppKeychainTest.swift; sourceTree = "<group>"; };
@@ -493,9 +508,12 @@
 		A2AA934322DE30DD00D79A00 /* PGPAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGPAgent.swift; sourceTree = "<group>"; };
 		A2AA934522DE3A8000D79A00 /* PGPAgentTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGPAgentTest.swift; sourceTree = "<group>"; };
 		A2BC54C71EEE5669001FAFBD /* Objective-CBridgingHeader.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Objective-CBridgingHeader.h"; sourceTree = "<group>"; };
+		AB0587C24F0712AFC283C5DF /* TestModeApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TestModeApp.swift; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA02 /* UIWindow+PrivacyCover.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIWindow+PrivacyCover.swift"; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA04 /* SearchShortcut.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchShortcut.swift; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA06 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		B83B91BCFFFACEBB011A4148 /* UITestModeTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestModeTest.swift; sourceTree = "<group>"; };
+		D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TestPGPKeysRSA2048.swift; sourceTree = "<group>"; };
 		DC037CA51E4B883900609409 /* OpenSourceComponentsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceComponentsTableViewController.swift; sourceTree = "<group>"; };
 		DC037CA71E4B898100609409 /* BasicStaticTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BasicStaticTableViewController.swift; sourceTree = "<group>"; };
 		DC037CA91E4B8EAE00609409 /* SpecialThanksTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpecialThanksTableViewController.swift; sourceTree = "<group>"; };
@@ -548,6 +566,7 @@
 		DCFB77A61E502DF9008DE471 /* EditPasswordTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EditPasswordTableViewController.swift; sourceTree = "<group>"; };
 		DCFB77A81E502FF6008DE471 /* PasswordEditorTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasswordEditorTableViewController.swift; sourceTree = "<group>"; };
 		DEB646D54964141456B58909 /* GlobalsTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlobalsTest.swift; sourceTree = "<group>"; };
+		E77CCC157953D7D25045A4E3 /* passUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = passUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -609,6 +628,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B2A0430BD12BD0210B8F1980 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DC13B14B1E8640810097803F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -651,6 +677,7 @@
 				8A4716682F5EF56900C7A64D /* AppKeychainTest.swift */,
 				3032328922C9FBA2009EBD9C /* KeyFileManagerTest.swift */,
 				DEB646D54964141456B58909 /* GlobalsTest.swift */,
+				B83B91BCFFFACEBB011A4148 /* UITestModeTest.swift */,
 			);
 			path = Helpers;
 			sourceTree = "<group>";
@@ -735,6 +762,7 @@
 				30BAC8CA22E3BB6C00438475 /* DictBasedKeychain.swift */,
 				30BAC8C422E3BAAF00438475 /* TestBase.swift */,
 				30BAC8C522E3BAAF00438475 /* TestPGPKeys.swift */,
+				D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */,
 			);
 			path = Testbase;
 			sourceTree = "<group>";
@@ -997,6 +1025,7 @@
 				8A7150112F60000100C7A64D /* ObjectiveCExceptionCatcher.m */,
 				302202EE222F14E400555236 /* SearchBarScope.swift */,
 				30697C2721F63C590064FCAC /* Utils.swift */,
+				42D4DB5C9797F21C2A2002BB /* UITestMode.swift */,
 			);
 			path = Helpers;
 			sourceTree = "<group>";
@@ -1115,6 +1144,7 @@
 				DC13B14F1E8640810097803F /* passTests */,
 				DC917BD41E2E8231000FDF54 /* Products */,
 				9ADAB21926DDA4F600900F10 /* Frameworks */,
+				F9454F03558B3862471AC418 /* passUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -1128,6 +1158,7 @@
 				A26075801EEC6F34005DB03E /* passKitTests.xctest */,
 				A239F5952158C08B00576CBF /* passAutoFillExtension.appex */,
 				30A69945240EED5E00B7D967 /* passShortcuts.appex */,
+				E77CCC157953D7D25045A4E3 /* passUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -1156,6 +1187,16 @@
 			path = pass;
 			sourceTree = "<group>";
 		};
+		F9454F03558B3862471AC418 /* passUITests */ = {
+			isa = PBXGroup;
+			children = (
+				AB0587C24F0712AFC283C5DF /* TestModeApp.swift */,
+				574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */,
+			);
+			name = passUITests;
+			path = passUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -1172,6 +1213,24 @@
 /* End PBXHeadersBuildPhase section */
 
 /* Begin PBXNativeTarget section */
+		0D9CCA53C17685F22834933F /* passUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6E39100646FFD09027C5B756 /* Build configuration list for PBXNativeTarget "passUITests" */;
+			buildPhases = (
+				DB4723823EB6CEB47620ED17 /* Sources */,
+				B2A0430BD12BD0210B8F1980 /* Frameworks */,
+				4DA3C37D7AF675AB38650CBA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9D82F771A55BB7CCD50017CD /* PBXTargetDependency */,
+			);
+			name = passUITests;
+			productName = passUITests;
+			productReference = E77CCC157953D7D25045A4E3 /* passUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		30A69944240EED5E00B7D967 /* passShortcuts */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 30A69963240EED5F00B7D967 /* Build configuration list for PBXNativeTarget "passShortcuts" */;
@@ -1353,6 +1412,10 @@
 				LastUpgradeCheck = 2730;
 				ORGANIZATIONNAME = "Bob Sun";
 				TargetAttributes = {
+					0D9CCA53C17685F22834933F = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = DC917BD21E2E8231000FDF54;
+					};
 					30A69944240EED5E00B7D967 = {
 						CreatedOnToolsVersion = 11.3;
 					};
@@ -1451,6 +1514,7 @@
 				A26700231EEC466A00176B8A /* passExtension */,
 				A239F5942158C08B00576CBF /* passAutoFillExtension */,
 				30A69944240EED5E00B7D967 /* passShortcuts */,
+				0D9CCA53C17685F22834933F /* passUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -1461,6 +1525,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				9A55C15F259E785700FA8FD9 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4DA3C37D7AF675AB38650CBA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1680,6 +1751,7 @@
 				30697C4521F63CAB0064FCAC /* Password.swift in Sources */,
 				30697C4421F63CAB0064FCAC /* PasswordEntity.swift in Sources */,
 				30BAC8CD22E3BB9700438475 /* KeyStore.swift in Sources */,
+				721780E78E5F2FCDAB2CEE91 /* UITestMode.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1713,6 +1785,8 @@
 				DC64745D2D29BEA9004B4BBC /* CoreDataTestCase.swift in Sources */,
 				30A1D29C21AF451E00E2D1F7 /* PasswordGeneratorFlavorTest.swift in Sources */,
 				32EC4B95752AD20D2D77BB39 /* GlobalsTest.swift in Sources */,
+				1C11A9FB881B467F522FAF46 /* UITestModeTest.swift in Sources */,
+				9572FDD3B5EBA6FEFA10E382 /* TestPGPKeysRSA2048.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1730,6 +1804,16 @@
 				30697C4B21F63D460064FCAC /* ExtensionViewController.swift in Sources */,
 				9A58661B25AAA946006719C2 /* PasswordsTableDataSource.swift in Sources */,
 				30B00F5626D597A8004DAC61 /* PasscodeLockViewControllerForExtension.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB4723823EB6CEB47620ED17 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				21901B863247E5040426138D /* TestModeApp.swift in Sources */,
+				26D02A889A80D440BC12AEA6 /* SmokeTests.swift in Sources */,
+				939C930EB386B8F89AFFC0E9 /* TestPGPKeysRSA2048.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1831,6 +1915,12 @@
 			isa = PBXTargetDependency;
 			target = A26700231EEC466A00176B8A /* passExtension */;
 			targetProxy = 9A996C6C26DEB97600A4485D /* PBXContainerItemProxy */;
+		};
+		9D82F771A55BB7CCD50017CD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = pass;
+			target = DC917BD21E2E8231000FDF54 /* pass */;
+			targetProxy = 18CF65ED41FD75CD0C372691 /* PBXContainerItemProxy */;
 		};
 		A239F5A02158C08C00576CBF /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -2599,6 +2689,45 @@
 			};
 			name = Release;
 		};
+		B04408BCF5E3B40D9FD42C9A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(CURRENT_PROJECT_VERSION)";
+				DEVELOPMENT_TEAM = 93RF9AKSH8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = "$(MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER).passUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = pass;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D9A5D10603587337947618C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(CURRENT_PROJECT_VERSION)";
+				DEVELOPMENT_TEAM = 93RF9AKSH8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = "$(MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER).passUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = pass;
+			};
+			name = Debug;
+		};
 		DC13B1551E8640810097803F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2864,6 +2993,26 @@
 			};
 			name = Release;
 		};
+		E6018BB64922B1BDF4B8B3E5 /* Beta */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(CURRENT_PROJECT_VERSION)";
+				DEVELOPMENT_TEAM = 93RF9AKSH8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = "$(MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER).passUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = pass;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Beta;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -2873,6 +3022,16 @@
 				30A6995E240EED5F00B7D967 /* Debug */,
 				30A6995F240EED5F00B7D967 /* Release */,
 				9A1EF0B224C4EB280074FEAC /* Beta */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6E39100646FFD09027C5B756 /* Build configuration list for PBXNativeTarget "passUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B04408BCF5E3B40D9FD42C9A /* Release */,
+				D9A5D10603587337947618C7 /* Debug */,
+				E6018BB64922B1BDF4B8B3E5 /* Beta */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

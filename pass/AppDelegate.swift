@@ -13,7 +13,11 @@ import UIKit
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        do {
+            try UITestMode.prepare()
+        } catch {
+            fatalError("UI test mode setup failed: \(error)")
+        }
         SVProgressHUD.setMinimumSize(CGSize(width: 150, height: 100))
         UNUserNotificationCenter.current().delegate = NotificationCenterDispatcher.shared
         return true

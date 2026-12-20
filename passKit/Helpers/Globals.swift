@@ -16,7 +16,9 @@ public final class Globals {
     public static let groupIdentifier = "group." + bundleIdentifier
     public static let passKitBundleIdentifier = bundleIdentifier + ".passKit"
 
-    private static let appGroupContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupIdentifier)
+    private static let appGroupContainerURL = UITestMode.isEnabled
+        ? UITestMode.containerURL
+        : FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupIdentifier)
     public static let isSharedContainerAvailable = appGroupContainerURL != nil
     /// Falls back to a temporary directory when the app group is unavailable; check `startupError` before using it.
     public static let sharedContainerURL = resolveSharedContainerURL(appGroupContainerURL)
@@ -30,7 +32,9 @@ public final class Globals {
     public static let dbPath = documentPath + "/pass.sqlite"
     public static let dbURL = URL(fileURLWithPath: dbPath)
 
-    public static let iTunesFileSharingPath = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
+    public static let iTunesFileSharingPath = UITestMode.isEnabled
+        ? UITestMode.containerURL.appendingPathComponent("FileSharing").path
+        : NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
     public static let iTunesFileSharingPGPPublic = iTunesFileSharingPath + "/gpg_key.pub"
     public static let iTunesFileSharingPGPPrivate = iTunesFileSharingPath + "/gpg_key"
     public static let iTunesFileSharingSSHPrivate = iTunesFileSharingPath + "/ssh_key"

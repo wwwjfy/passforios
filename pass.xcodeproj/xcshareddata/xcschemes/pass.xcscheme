@@ -63,6 +63,16 @@
                ReferencedContainer = "container:pass.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "0D9CCA53C17685F22834933F"
+               BuildableName = "passUITests.xctest"
+               BlueprintName = "passUITests"
+               ReferencedContainer = "container:pass.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

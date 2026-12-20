@@ -1,0 +1,122 @@
+//
+//  SmokeTests.swift
+//  passUITests
+//
+//  Copyright © 2026 Bob Sun. All rights reserved.
+//
+
+import XCTest
+
+final class SmokeTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        continueAfterFailure = false
+        app = try TestModeApp.launch()
+        app.navigationBars["Password Store"].waitToExist()
+    }
+
+    override func tearDown() {
+        app.terminate()
+        app = nil
+        super.tearDown()
+    }
+
+    func testLaunchShowsPasswordListWithoutPasscodeLock() {
+        entry("github").waitToExist()
+        XCTAssertTrue(entry("email").exists)
+        XCTAssertFalse(app.secureTextFields.firstMatch.exists)
+
+        app.tabBars.buttons["Settings"].tap()
+        let passcodeCell = app.cells.containing(.staticText, identifier: "Passcode Lock").firstMatch
+        passcodeCell.waitToExist()
+        XCTAssertTrue(passcodeCell.staticTexts["Off"].exists)
+    }
+
+    func testOpenPasswordShowsFields() {
+        entry("github").tap()
+        app.staticTexts["octocat"].waitToExist()
+        XCTAssertTrue(app.staticTexts["https://github.com"].exists)
+        XCTAssertTrue(app.staticTexts["username"].exists)
+        XCTAssertFalse(app.staticTexts["github-secret"].exists)
+
+        app.staticTexts["••••••••••••"].tap()
+        app.menuItems["Copy"].waitToExist()
+        app.menuItems["Reveal"].tap()
+        app.staticTexts["github-secret"].waitToExist()
+    }
+
+    func testOpenPasswordInFolder() {
+        entry("email").tap()
+        entry("work").tap()
+        app.staticTexts["alice@example.com"].waitToExist()
+    }
+
+    func testAddPasswordCancel() {
+        app.navigationBars["Password Store"].buttons["add"].tap()
+        let cancel = app.navigationBars.buttons["Cancel"]
+        cancel.waitToExist()
+        XCTAssertTrue(app.textFields.firstMatch.exists)
+        cancel.tap()
+        entry("github").waitToExist()
+        XCTAssertEqual(app.tables.firstMatch.cells.count, 2)
+    }
+
+    func testEditPasswordCancel() {
+        entry("github").tap()
+        app.navigationBars.buttons["Edit"].tap()
+        let editor = app.navigationBars["Edit Password"]
+        editor.waitToExist()
+        XCTAssertEqual(app.textFields.firstMatch.value as? String, "github")
+        editor.buttons["Cancel"].tap()
+        app.staticTexts["octocat"].waitToExist()
+        XCTAssertFalse(editor.exists)
+    }
+
+    func testSettingsScreensOpen() {
+        app.tabBars.buttons["Settings"].tap()
+        app.navigationBars["Settings"].waitToExist()
+
+        for (row, screenElement) in [
+            ("General", app.switches.firstMatch),
+            ("Password Repository", app.textFields.firstMatch),
+            ("Advanced", app.cells.firstMatch),
+            ("About", app.cells.firstMatch),
+        ] {
+            app.cells.staticTexts[row].tap()
+            let back = app.navigationBars.buttons["BackButton"]
+            back.waitToExist()
+            screenElement.waitToExist()
+            back.tap()
+            app.navigationBars["Settings"].waitToExist()
+        }
+
+        app.cells.staticTexts["PGP Key"].tap()
+        dismissActionSheet()
+
+        app.cells.staticTexts["Passcode Lock"].tap()
+        dismissAlert()
+        XCTAssertTrue(app.cells.containing(.staticText, identifier: "Passcode Lock").staticTexts["Off"].exists)
+    }
+
+    /// List entries carry a sync marker ("↻ github"), so match on the end of the label.
+    private func entry(_ name: String) -> XCUIElement {
+        app.tables.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " " + name)).firstMatch
+    }
+
+    private func dismissAlert() {
+        let alert = app.alerts.firstMatch
+        alert.waitToExist()
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+    }
+
+    /// Action sheets show as popovers without a Cancel button, so tap outside.
+    private func dismissActionSheet() {
+        let sheet = app.sheets.firstMatch
+        sheet.waitToExist()
+        app.otherElements["PopoverDismissRegion"].firstMatch.tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+}

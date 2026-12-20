@@ -21,7 +21,10 @@ public extension DefaultsSerializable where Self: RawRepresentable {
     typealias ArrayBridge = DefaultsRawRepresentableArrayBridge<[Self]>
 }
 
-public var Defaults = DefaultsAdapter(defaults: UserDefaults(suiteName: Globals.groupIdentifier)!, keyStore: DefaultsKeys())
+public var Defaults = DefaultsAdapter(
+    defaults: UserDefaults(suiteName: UITestMode.isEnabled ? UITestMode.defaultsSuiteName : Globals.groupIdentifier)!,
+    keyStore: DefaultsKeys()
+)
 
 public enum KeySource: String, DefaultsSerializable {
     case url, armor, file, itunes
