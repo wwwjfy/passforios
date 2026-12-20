@@ -30,6 +30,11 @@ class LabelTableViewCell: UITableViewCell {
 
     private var passwordDisplayButton: UIButton?
     private var buttons: UIView?
+    private lazy var editMenuInteraction: UIEditMenuInteraction = {
+        let interaction = UIEditMenuInteraction(delegate: self)
+        contentView.addInteraction(interaction)
+        return interaction
+    }()
 
     var cellData: LabelTableViewCellData? {
         didSet {
@@ -93,6 +98,11 @@ class LabelTableViewCell: UITableViewCell {
         default:
             return action == #selector(copy(_:))
         }
+    }
+
+    func presentEditMenu() {
+        let sourcePoint = CGPoint(x: contentLabel.frame.midX, y: contentLabel.frame.minY)
+        editMenuInteraction.presentEditMenu(with: UIEditMenuConfiguration(identifier: nil, sourcePoint: sourcePoint))
     }
 
     override func copy(_: Any?) {
@@ -198,5 +208,21 @@ class LabelTableViewCell: UITableViewCell {
             buttons = nil
         }
         accessoryView = buttons
+    }
+}
+
+extension LabelTableViewCell: UIEditMenuInteractionDelegate {
+    func editMenuInteraction(_: UIEditMenuInteraction, menuFor _: UIEditMenuConfiguration, suggestedActions: [UIMenuElement]) -> UIMenu? {
+        let commands = [
+            UICommand(title: "Reveal".localize(), action: #selector(revealPassword)),
+            UICommand(title: "Conceal".localize(), action: #selector(concealPassword)),
+            UICommand(title: "NextPassword".localize(), action: #selector(getNextHOTP)),
+            UICommand(title: "CopyAndOpen".localize(), action: #selector(openLink)),
+        ]
+        return UIMenu(children: suggestedActions + commands)
+    }
+
+    func editMenuInteraction(_: UIEditMenuInteraction, targetRectFor _: UIEditMenuConfiguration) -> CGRect {
+        contentLabel.frame
     }
 }
