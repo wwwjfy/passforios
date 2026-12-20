@@ -75,7 +75,7 @@ public final class RepositoryService {
         transferProgressBlock: @escaping TransferProgressHandler,
         checkoutProgressBlock: @escaping CheckoutProgressHandler
     ) throws {
-        try? fileManager.removeItem(at: storeURL)
+        removeWorkingCopy()
         let cloned = try ObjectiveGitRepository(
             from: remoteURL,
             to: storeURL,

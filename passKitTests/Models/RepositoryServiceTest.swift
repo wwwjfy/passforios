@@ -70,6 +70,20 @@ final class RepositoryServiceTest: XCTestCase {
         XCTAssertNotNil(reopened.numberOfCommits)
     }
 
+    func testFailedCloneClosesPreviousRepository() throws {
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
+        try repository.clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
+        let missingRemoteURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+
+        XCTAssertThrowsError(
+            try repository.clone(from: missingRemoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
+        )
+
+        XCTAssertFalse(repository.exists)
+        XCTAssertNil(repository.gitRepository)
+        XCTAssertNil(repository.numberOfCommits)
+    }
+
     func testRemoveWorkingCopy() throws {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
         try repository.clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
