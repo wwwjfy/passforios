@@ -16,6 +16,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_: UIScene, willConnectTo _: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         // window is created from the scene's storyboard before this is called
+        if let error = Globals.startupError {
+            window?.rootViewController = StartupErrorViewController(error: error)
+            return
+        }
         presentPasscodeLock()
         if let shortcutItem = connectionOptions.shortcutItem, SearchShortcut.matches(shortcutItem) {
             SearchShortcut.postSearchNotification()
@@ -23,7 +27,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func windowScene(_: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
-        guard SearchShortcut.matches(shortcutItem) else {
+        guard Globals.startupError == nil, SearchShortcut.matches(shortcutItem) else {
             completionHandler(false)
             return
         }
@@ -37,6 +41,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillEnterForeground(_: UIScene) {
+        guard Globals.startupError == nil else {
+            return
+        }
         presentPasscodeLock()
     }
 
@@ -46,5 +53,47 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     private func presentPasscodeLock() {
         passcodeLockPresenter.present(windowLevel: window?.windowScene?.windows.last?.windowLevel.rawValue)
+    }
+}
+
+private final class StartupErrorViewController: UIViewController {
+    private let error: AppError
+
+    init(error: AppError) {
+        self.error = error
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+
+        let title = UILabel()
+        title.text = "Error".localize()
+        title.font = .preferredFont(forTextStyle: .title2)
+        let message = UILabel()
+        message.text = error.localizedDescription
+        message.font = .preferredFont(forTextStyle: .body)
+        message.numberOfLines = 0
+        let stack = UIStackView(arrangedSubviews: [title, message])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 8
+        for label in [title, message] {
+            label.textAlignment = .center
+            label.adjustsFontForContentSizeCategory = true
+        }
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+        ])
     }
 }

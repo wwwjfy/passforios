@@ -25,7 +25,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        passwordsViewController.dataSource = PasswordsTableDataSource(entries: passwordsTableEntries)
+        passwordsViewController.dataSource = PasswordsTableDataSource(entries: Globals.startupError == nil ? passwordsTableEntries : [])
         passwordsViewController.selectionDelegate = self
         passwordsViewController.navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel,
@@ -35,6 +35,10 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
     }
 
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
+        if let error = Globals.startupError {
+            showStartupError(error)
+            return
+        }
         passcodelock.presentPasscodeLockIfNeeded(self) {
             self.view.isHidden = true
         } after: { [unowned self] in
@@ -49,6 +53,10 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
     }
 
     override func provideCredentialWithoutUserInteraction(for credentialIdentity: ASPasswordCredentialIdentity) {
+        if Globals.startupError != nil {
+            extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.failed.rawValue))
+            return
+        }
         credentialProvider.identifier = credentialIdentity.serviceIdentifier
         if !PasscodeLock.shared.hasPasscode, Defaults.isRememberPGPPassphraseOn {
             credentialProvider.credentials(for: credentialIdentity)
@@ -58,11 +66,22 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
     }
 
     override func prepareInterfaceToProvideCredential(for credentialIdentity: ASPasswordCredentialIdentity) {
+        if let error = Globals.startupError {
+            showStartupError(error)
+            return
+        }
         passcodelock.presentPasscodeLockIfNeeded(self) {
             self.view.isHidden = true
         } after: { [unowned self] in
             credentialProvider.credentials(for: credentialIdentity)
         }
+    }
+
+    private func showStartupError(_ error: AppError) {
+        let alert = UIAlertController.showErrorAlert(title: "Error".localize(), message: error.localizedDescription) { [unowned self] _ in
+            extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.failed.rawValue))
+        }
+        present(alert, animated: true)
     }
 
     @objc

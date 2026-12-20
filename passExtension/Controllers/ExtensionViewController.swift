@@ -33,7 +33,7 @@ class ExtensionViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.isHidden = true
-        passwordsViewController.dataSource = PasswordsTableDataSource(entries: passwordsTableEntries)
+        passwordsViewController.dataSource = PasswordsTableDataSource(entries: Globals.startupError == nil ? passwordsTableEntries : [])
         passwordsViewController.selectionDelegate = self
         passwordsViewController.navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel,
@@ -44,6 +44,10 @@ class ExtensionViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        if let error = Globals.startupError {
+            showStartupError(error)
+            return
+        }
         prepareCredentialList()
         passcodelock.presentPasscodeLockIfNeeded(self, after: { [unowned self] in
             view.isHidden = false
@@ -53,6 +57,13 @@ class ExtensionViewController: UIViewController {
     @objc
     private func cancel(_: AnyObject?) {
         extensionContext?.completeRequest(returningItems: nil)
+    }
+
+    private func showStartupError(_ error: AppError) {
+        let alert = UIAlertController.showErrorAlert(title: "Error".localize(), message: error.localizedDescription) { [unowned self] _ in
+            extensionContext?.cancelRequest(withError: error)
+        }
+        parent?.present(alert, animated: false)
     }
 
     private func prepareCredentialList() {

@@ -22,6 +22,10 @@ public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling
     }
 
     public func handle(intent _: SyncRepositoryIntent, completion: @escaping (SyncRepositoryIntentResponse) -> Void) {
+        guard Globals.startupError == nil else {
+            completion(SyncRepositoryIntentResponse(code: .failure, userActivity: nil))
+            return
+        }
         guard passwordStore.repositoryExists() else {
             completion(SyncRepositoryIntentResponse(code: .noRepository, userActivity: nil))
             return
