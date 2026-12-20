@@ -395,7 +395,7 @@ public class PasswordStore {
         let context = context
         nonisolated(unsafe) let passwordEntity = passwordEntity
         let (name, path) = await context.perform { (passwordEntity.name, passwordEntity.path) }
-        return try await crypto.decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
+        return try await crypto.decrypt(name: name, path: path, passphraseProvider: passphraseProvider, keyID: keyID)
     }
 
     /// Safe to call from any context, like `decrypt(passwordEntity:passphraseProvider:keyID:)`.
@@ -405,7 +405,7 @@ public class PasswordStore {
         guard let name else {
             throw AppError.decryption
         }
-        return try await crypto.decrypt(name: name, path: path, keyID: keyID, passphraseProvider: passphraseProvider)
+        return try await crypto.decrypt(name: name, path: path, passphraseProvider: passphraseProvider, keyID: keyID)
     }
 
     public func encrypt(password: Password, keyID: String? = nil) throws -> Data {

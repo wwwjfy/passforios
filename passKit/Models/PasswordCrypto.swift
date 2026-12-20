@@ -18,7 +18,7 @@ public struct PasswordCrypto {
         self.pgpAgent = pgpAgent
     }
 
-    public func decrypt(name: String, path: String, keyID: String? = nil, passphraseProvider: PassphraseProvider) async throws -> Password {
+    public func decrypt(name: String, path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
         let url = storeURL.appendingPathComponent(path)
         let encryptedData = try Data(contentsOf: url)
         let data: Data?
