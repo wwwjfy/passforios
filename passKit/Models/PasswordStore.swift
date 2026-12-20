@@ -33,22 +33,16 @@ public class PasswordStore {
         return signature.isValid ? signature : nil
     }
 
+    public let secrets: SecretsStore
+
     public var gitPassword: String? {
-        get {
-            AppKeychain.shared.get(for: Globals.gitPassword)
-        }
-        set {
-            AppKeychain.shared.add(string: newValue, for: Globals.gitPassword)
-        }
+        get { secrets.gitPassword }
+        set { secrets.gitPassword = newValue }
     }
 
     public var gitSSHPrivateKeyPassphrase: String? {
-        get {
-            AppKeychain.shared.get(for: Globals.gitSSHPrivateKeyPassphrase)
-        }
-        set {
-            AppKeychain.shared.add(string: newValue, for: Globals.gitSSHPrivateKeyPassphrase)
-        }
+        get { secrets.gitSSHPrivateKeyPassphrase }
+        set { secrets.gitSSHPrivateKeyPassphrase = newValue }
     }
 
     private let fileManager = FileManager.default
@@ -85,8 +79,9 @@ public class PasswordStore {
         gitRepository?.numberOfCommits()
     }
 
-    init(url: URL = Globals.repositoryURL) {
+    init(url: URL = Globals.repositoryURL, secrets: SecretsStore = SecretsStore()) {
         self.storeURL = url
+        self.secrets = secrets
 
         // Migration
         importExistingKeysIntoKeychain()
@@ -360,7 +355,7 @@ public class PasswordStore {
         eraseStoreData()
 
         // Delete PGP key, SSH key and other secrets from the keychain.
-        AppKeychain.shared.removeAllContent()
+        secrets.removeAll()
 
         // Delete default settings.
         Defaults.removeAll()
@@ -442,8 +437,7 @@ public class PasswordStore {
         Defaults.gitSSHKeySource = nil
         Defaults.gitSSHPrivateKeyArmor = nil
         Defaults.gitSSHPrivateKeyURL = nil
-        AppKeychain.shared.removeContent(for: SSHKey.PRIVATE.getKeychainKey())
-        gitSSHPrivateKeyPassphrase = nil
+        secrets.removeGitSSHPrivateKey()
     }
 }
 
