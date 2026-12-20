@@ -385,7 +385,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
                 passwordEntity = try passwordStore.edit(passwordEntity: passwordEntity!, password: password!)
                 progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
             } catch {
-                progressPresenter.flashSuccess(error.localizedDescription)
+                progressPresenter.flashError(error.localizedDescription)
             }
         }
     }
