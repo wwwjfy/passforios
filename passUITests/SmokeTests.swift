@@ -63,6 +63,37 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(app.tables.firstMatch.cells.count, 2)
     }
 
+    func testAddPasswordShowsItInTheList() {
+        app.navigationBars["Password Store"].buttons["add"].tap()
+        let name = app.textFields.firstMatch
+        name.waitToExist()
+        name.tap()
+        name.typeText("added")
+        app.navigationBars.buttons["Save"].tap()
+
+        entry("added").waitToExist()
+        XCTAssertTrue(entry("github").exists)
+    }
+
+    func testEraseEmptiesTheListAndSettings() {
+        app.tabBars.buttons["Settings"].tap()
+        let keyCell = app.cells.containing(.staticText, identifier: "PGP Key").firstMatch
+        keyCell.waitToExist()
+        XCTAssertFalse(keyCell.staticTexts["Not Set"].exists)
+
+        app.cells.staticTexts["Advanced"].tap()
+        app.cells.staticTexts["Erase All Password Store Data"].tap()
+        let alert = app.alerts.firstMatch
+        alert.waitToExist()
+        alert.buttons["Erase Password Store Data"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        app.navigationBars.buttons["BackButton"].tap()
+
+        keyCell.staticTexts["Not Set"].waitToExist()
+        app.tabBars.buttons["Passwords"].tap()
+        XCTAssertTrue(entry("github").waitForNonExistence(timeout: 5))
+    }
+
     func testEditPasswordCancel() {
         entry("github").tap()
         app.navigationBars.buttons["Edit"].tap()
