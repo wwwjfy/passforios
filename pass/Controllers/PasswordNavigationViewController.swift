@@ -82,6 +82,13 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
         return recognizer
     }()
 
+    /// On the navigation bar only while this list is visible, because all lists of the stack share the bar.
+    private lazy var navigationBarTapRecognizer: UITapGestureRecognizer = {
+        let recognizer = UITapGestureRecognizer(target: self, action: #selector(didTapNavigationBar))
+        recognizer.cancelsTouchesInView = false
+        return recognizer
+    }()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         searchBar.delegate = self
@@ -132,6 +139,11 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
                 self.searchBar.becomeFirstResponder()
             }
         }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        navigationBarTapRecognizer.view?.removeGestureRecognizer(navigationBarTapRecognizer)
     }
 
     private func configureSearchBar() {
@@ -201,12 +213,11 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
         }
 
         Task {
-            guard await passwordStore.numberOfLocalCommits != 0 else {
+            let hasLocalCommits = await passwordStore.numberOfLocalCommits != 0
+            guard hasLocalCommits || viewingUnsyncedPasswords, navigationController?.topViewController === self else {
                 return
             }
-            let tapNavigationBarGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(didTapNavigationBar))
-            tapNavigationBarGestureRecognizer.cancelsTouchesInView = false
-            navigationBar.addGestureRecognizer(tapNavigationBarGestureRecognizer)
+            navigationBar.addGestureRecognizer(navigationBarTapRecognizer)
         }
     }
 
