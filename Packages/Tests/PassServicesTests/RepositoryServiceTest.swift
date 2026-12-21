@@ -20,19 +20,15 @@ final class RepositoryServiceTest: XCTestCase {
 
     private var storeURL: URL!
     private var settings: InMemorySettings!
-    private var originalSettings: Settings!
 
     override func setUp() {
         super.setUp()
-        originalSettings = Defaults
         settings = InMemorySettings()
-        Defaults = settings
         storeURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
     override func tearDown() {
         try? FileManager.default.removeItem(at: storeURL)
-        Defaults = originalSettings
         super.tearDown()
     }
 

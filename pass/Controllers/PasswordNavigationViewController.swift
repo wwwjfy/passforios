@@ -533,7 +533,8 @@ extension PasswordNavigationViewController {
             GitCredential.from(
                 authenticationMethod: Defaults.gitAuthenticationMethod,
                 userName: Defaults.gitUsername,
-                keyStore: keychain
+                keyStore: keychain,
+                settings: environment.settings
             )
         }
         let progressPresenter = progressPresenter

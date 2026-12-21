@@ -23,13 +23,10 @@ final class PasswordStoreTest: XCTestCase {
 
     private var environment: AppEnvironment!
     private var passwordStore: PasswordStore! = nil
-    private var originalSettings: Settings!
 
     override func setUp() async throws {
         try await super.setUp()
-        originalSettings = Defaults
         let settings = InMemorySettings()
-        Defaults = settings
         environment = AppEnvironment(
             settings: settings,
             keychain: InMemoryAppKeychain(),
@@ -45,7 +42,6 @@ final class PasswordStoreTest: XCTestCase {
         passwordStore = nil
         environment = nil
 
-        Defaults = originalSettings
         try await super.tearDown()
     }
 
@@ -93,12 +89,12 @@ final class PasswordStoreTest: XCTestCase {
     func testErase() async throws {
         try await cloneRepository(.withGPGID)
         try await importSinglePGPKey()
-        Defaults.gitSignatureName = "Test User"
+        environment.settings.gitSignatureName = "Test User"
         environment.passcodeLock.save(passcode: "1234")
 
         XCTAssertGreaterThan(passwordStore.numberOfPasswords, 0)
         XCTAssertTrue(environment.keychain.contains(key: PGPKey.PUBLIC.getKeychainKey()))
-        XCTAssertEqual(Defaults.gitSignatureName, "Test User")
+        XCTAssertEqual(environment.settings.gitSignatureName, "Test User")
         XCTAssertTrue(environment.passcodeLock.hasPasscode)
         let isInitializedBefore = await environment.pgpAgent.isInitialized
         XCTAssertTrue(isInitializedBefore)
@@ -108,7 +104,7 @@ final class PasswordStoreTest: XCTestCase {
 
         XCTAssertEqual(passwordStore.numberOfPasswords, 0)
         XCTAssertFalse(environment.keychain.contains(key: PGPKey.PUBLIC.getKeychainKey()))
-        XCTAssertNil(Defaults.gitSignatureName)
+        XCTAssertNil(environment.settings.gitSignatureName)
         XCTAssertFalse(environment.passcodeLock.hasPasscode)
         let isInitializedAfter = await environment.pgpAgent.isInitialized
         XCTAssertFalse(isInitializedAfter)
@@ -237,7 +233,7 @@ final class PasswordStoreTest: XCTestCase {
         try await cloneRepository(.empty)
         try await importSinglePGPKey()
         _ = try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "foobar"))
-        Defaults.isRememberPGPPassphraseOn = true
+        environment.settings.isRememberPGPPassphraseOn = true
         let passphraseKey = AppKeychain.getPGPKeyPassphraseKey(keyID: "")
         environment.keychain.removeContent(for: passphraseKey)
 
@@ -458,7 +454,7 @@ final class PasswordStoreTest: XCTestCase {
         try await cloneRepository(.withGPGID)
         try await importMultiplePGPKeys()
 
-        Defaults.isEnableGPGIDOn = true
+        environment.settings.isEnableGPGIDOn = true
 
         [
             ("work/github.com", "4712286271220DB299883EA7062E678DA1024DAE"),
@@ -486,7 +482,7 @@ final class PasswordStoreTest: XCTestCase {
         try FileManager.default.removeItem(at: localRepoURL.appendingPathComponent(".gpg-id"))
 
         for isEnableGPGIDOn in [false, true] {
-            Defaults.isEnableGPGIDOn = isEnableGPGIDOn
+            environment.settings.isEnableGPGIDOn = isEnableGPGIDOn
             let path = "dir/test-\(isEnableGPGIDOn).gpg"
             _ = try await passwordStore.add(password: Password(name: "test", path: path, plainText: "foobar"))
 

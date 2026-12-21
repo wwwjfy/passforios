@@ -33,7 +33,8 @@ public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling
         GitCredential.from(
             authenticationMethod: environment.settings.gitAuthenticationMethod,
             userName: environment.settings.gitUsername,
-            keyStore: keychain
+            keyStore: keychain,
+            settings: environment.settings
         )
     }
 

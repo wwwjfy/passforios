@@ -13,6 +13,7 @@ import PassStorage
 public struct GitCredential {
     private let credentialType: CredentialType
     private let keyStore: KeyStore
+    private let settings: Settings
 
     enum CredentialType {
         case http(userName: String)
@@ -55,13 +56,13 @@ public struct GitCredential {
         }
     }
 
-    public static func from(authenticationMethod: GitAuthenticationMethod, userName: String, keyStore: KeyStore) -> Self {
+    public static func from(authenticationMethod: GitAuthenticationMethod, userName: String, keyStore: KeyStore, settings: Settings) -> Self {
         switch authenticationMethod {
         case .password:
-            return Self(credentialType: .http(userName: userName), keyStore: keyStore)
+            return Self(credentialType: .http(userName: userName), keyStore: keyStore, settings: settings)
         case .key:
             let privateKey: String = keyStore.get(for: SSHKey.PRIVATE.getKeychainKey()) ?? ""
-            return Self(credentialType: .ssh(userName: userName, privateKey: privateKey), keyStore: keyStore)
+            return Self(credentialType: .ssh(userName: userName, privateKey: privateKey), keyStore: keyStore, settings: settings)
         }
     }
 
@@ -96,7 +97,7 @@ public struct GitCredential {
     }
 
     func makeSession() -> GitCredentialSession {
-        GitCredentialSession(credentialType: credentialType, keyStore: keyStore)
+        GitCredentialSession(credentialType: credentialType, keyStore: keyStore, settings: settings)
     }
 }
 
@@ -111,14 +112,16 @@ final class GitCredentialSession {
 
     private let credentialType: GitCredential.CredentialType
     private let keyStore: KeyStore
+    private let settings: Settings
     private let lock = NSLock()
     private var attempts = 1
     private var passwordRequest: PasswordRequest?
     private var enteredPassword: String?
 
-    init(credentialType: GitCredential.CredentialType, keyStore: KeyStore) {
+    init(credentialType: GitCredential.CredentialType, keyStore: KeyStore, settings: Settings) {
         self.credentialType = credentialType
         self.keyStore = keyStore
+        self.settings = settings
     }
 
     var options: GitCredentialOptions {
@@ -154,7 +157,7 @@ final class GitCredentialSession {
     private func passwordLocked() -> String? {
         if let password = enteredPassword {
             enteredPassword = nil
-            if Defaults.isRememberGitCredentialPassphraseOn {
+            if settings.isRememberGitCredentialPassphraseOn {
                 keyStore.add(string: password, for: credentialType.keyStoreKey)
             }
             return password

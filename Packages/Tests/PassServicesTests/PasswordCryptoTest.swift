@@ -79,6 +79,7 @@ final class PasswordCryptoTest: XCTestCase {
     }
 
     private static func makeCrypto(storeURL: URL) -> PasswordCrypto {
-        PasswordCrypto(storeURL: storeURL, pgpAgent: PGPAgent(keyStore: InMemoryAppKeychain()), settings: InMemorySettings())
+        let settings = InMemorySettings()
+        return PasswordCrypto(storeURL: storeURL, pgpAgent: PGPAgent(keyStore: InMemoryAppKeychain(), settings: settings), settings: settings)
     }
 }

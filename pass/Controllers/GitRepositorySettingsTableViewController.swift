@@ -41,7 +41,8 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         GitCredential.from(
             authenticationMethod: Defaults.gitAuthenticationMethod,
             userName: Defaults.gitUsername,
-            keyStore: keychain
+            keyStore: keychain,
+            settings: environment.settings
         )
     }
 

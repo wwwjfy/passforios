@@ -22,7 +22,7 @@ public extension DefaultsSerializable where Self: RawRepresentable {
     typealias ArrayBridge = DefaultsRawRepresentableArrayBridge<[Self]>
 }
 
-public var Defaults: Settings = UserDefaultsSettings(
+public let Defaults: Settings = UserDefaultsSettings(
     defaults: UserDefaults(suiteName: UITestMode.isEnabled ? UITestMode.defaultsSuiteName : Globals.groupIdentifier)!
 )
 

@@ -31,7 +31,7 @@ public final class AppEnvironment {
         self.keychain = keychain
         self.persistence = persistence
         self.pasteboard = pasteboard
-        self.pgpAgent = PGPAgent(keyStore: keychain)
+        self.pgpAgent = PGPAgent(keyStore: keychain, settings: settings)
         self.passcodeLock = PasscodeLock(keyStore: keychain)
         self.passwordStore = PasswordStore(
             url: repositoryURL,

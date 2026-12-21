@@ -13,11 +13,13 @@ import PassStorage
 /// Encrypts and decrypts with the keys in `keyStore`. While a passphrase is requested from the user, other calls run.
 public actor PGPAgent {
     private nonisolated let keyStore: KeyStore
+    private let settings: Settings
     private var pgpInterface: PGPInterface?
     private var latestDecryptStatus = true
 
-    public init(keyStore: KeyStore) {
+    public init(keyStore: KeyStore, settings: Settings) {
         self.keyStore = keyStore
+        self.settings = settings
     }
 
     public func initKeys() throws {
@@ -70,7 +72,7 @@ public actor PGPAgent {
                 throw AppError.pgpPublicKeyNotFound(keyID: keyID)
             }
         }
-        return try pgpInterface.encrypt(plainData: plainData, keyID: keyID, armored: Defaults.encryptInArmored)
+        return try pgpInterface.encrypt(plainData: plainData, keyID: keyID, armored: settings.encryptInArmored)
     }
 
     public func decrypt(encryptedData: Data, passphraseProvider: PassphraseProvider) async throws -> Data? {
@@ -81,7 +83,7 @@ public actor PGPAgent {
     }
 
     public func encrypt(plainData: Data) throws -> Data {
-        try checkAndInit(orThrow: .encryption).encrypt(plainData: plainData, keyID: nil, armored: Defaults.encryptInArmored)
+        try checkAndInit(orThrow: .encryption).encrypt(plainData: plainData, keyID: nil, armored: settings.encryptInArmored)
     }
 
     public nonisolated var isPrepared: Bool {
@@ -97,7 +99,7 @@ public actor PGPAgent {
             return storedPassphrase
         }
         let passphrase = await passphraseProvider.passphrase(for: .pgpKey(keyID: keyID), prefill: storedPassphrase) ?? ""
-        if Defaults.isRememberPGPPassphraseOn {
+        if settings.isRememberPGPPassphraseOn {
             keyStore.add(string: passphrase, for: keychainKey)
         }
         return passphrase

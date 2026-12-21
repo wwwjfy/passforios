@@ -20,7 +20,7 @@ public func decryptPassword(
     completion: @escaping @MainActor (Password) -> Void
 ) {
     // YubiKey is not supported in extension
-    if Defaults.isYubiKeyEnabled {
+    if environment.settings.isYubiKeyEnabled {
         // not immediately, because the controller may still be appearing
         Task {
             let alert = UIAlertController(title: "Error", message: "YubiKey is not supported in extension, please use the Pass app instead.", preferredStyle: .alert)
