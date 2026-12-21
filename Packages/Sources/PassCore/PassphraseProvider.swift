@@ -1,6 +1,6 @@
 //
 //  PassphraseProvider.swift
-//  passKit
+//  PassCore
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //

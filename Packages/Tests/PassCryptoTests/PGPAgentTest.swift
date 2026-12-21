@@ -1,15 +1,18 @@
 //
 //  PGPAgentTest.swift
-//  passKitTests
+//  PassCryptoTests
 //
 //  Created by Yishi Lin on 2019/7/17.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
+import PassCore
+import PassStorage
 import PassTestKeys
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassCrypto
 
 final class PGPAgentTest: XCTestCase {
     private var keychain: KeyStore!
@@ -20,15 +23,15 @@ final class PGPAgentTest: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        keychain = DictBasedKeychain()
+        keychain = InMemoryAppKeychain()
         pgpAgent = PGPAgent(keyStore: keychain)
-        originalSettings = passKit.Defaults
-        passKit.Defaults = InMemorySettings()
+        originalSettings = PassStorage.Defaults
+        PassStorage.Defaults = InMemorySettings()
     }
 
     override func tearDown() {
         keychain.removeAllContent()
-        passKit.Defaults = originalSettings
+        PassStorage.Defaults = originalSettings
         super.tearDown()
     }
 
@@ -40,9 +43,9 @@ final class PGPAgentTest: XCTestCase {
     ]
 
     private func basicEncryptDecrypt(using pgpAgent: PGPAgent, keyID: String, encryptKeyID: String? = nil, passphraseProvider: PassphraseProvider = TestPassphraseProvider.testKeys, encryptInArmored: Bool = true, decryptFromArmored: Bool = true) async throws -> Data? {
-        passKit.Defaults.encryptInArmored = encryptInArmored
+        PassStorage.Defaults.encryptInArmored = encryptInArmored
         let encryptedData = try pgpAgent.encrypt(plainData: testData, keyID: keyID)
-        passKit.Defaults.encryptInArmored = decryptFromArmored
+        PassStorage.Defaults.encryptInArmored = decryptFromArmored
         return try await pgpAgent.decrypt(encryptedData: encryptedData, keyID: encryptKeyID ?? keyID, passphraseProvider: passphraseProvider)
     }
 
@@ -213,14 +216,14 @@ final class PGPAgentTest: XCTestCase {
         let incorrectPassphrase = TestPassphraseProvider { _ in "incorrect passphrase" }
         let correctPassphrase = TestPassphraseProvider { _ in requestPGPKeyPassphrase(keyID: RSA2048.fingerprint) }
 
-        passKit.Defaults.isRememberPGPPassphraseOn = false
+        PassStorage.Defaults.isRememberPGPPassphraseOn = false
         await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: keyID, passphraseProvider: incorrectPassphrase) }, check: {
             XCTAssertEqual($0 as! AppError, AppError.wrongPassphrase)
         })
         XCTAssertEqual(incorrectPassphrase.requests, [TestPassphraseProvider.Request(request: .pgpKey(keyID: keyID), prefill: nil)])
         XCTAssertNil(keychain.get(for: passphraseKey))
 
-        passKit.Defaults.isRememberPGPPassphraseOn = true
+        PassStorage.Defaults.isRememberPGPPassphraseOn = true
         keychain.add(string: "stale passphrase", for: passphraseKey)
         let decrypted = try await basicEncryptDecrypt(using: pgpAgent, keyID: keyID, passphraseProvider: correctPassphrase)
 

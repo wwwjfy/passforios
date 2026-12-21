@@ -1,10 +1,14 @@
 //
 //  PGPAgent.swift
-//  passKit
+//  PassCrypto
 //
 //  Created by Yishi Lin on 2019/7/17.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
+
+import Foundation
+import PassCore
+import PassStorage
 
 /// Thread-safe: `lock` guards `pgpInterface` and `latestDecryptStatus`. Passphrase requests run outside the lock, since
 /// they wait for the user.

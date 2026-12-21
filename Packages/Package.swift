@@ -34,6 +34,7 @@ let package = Package(
             name: "PassCrypto",
             dependencies: [
                 "PassCore",
+                "PassStorage",
                 "PassCryptoObjC",
                 "Gopenpgp",
                 "ObjectivePGP",
@@ -43,7 +44,7 @@ let package = Package(
         .target(name: "PassCryptoObjC"),
         .target(
             name: "PassGit",
-            dependencies: ["PassCore", .product(name: "ObjectiveGit", package: "objective-git-swift-package")]
+            dependencies: ["PassCore", "PassStorage", .product(name: "ObjectiveGit", package: "objective-git-swift-package")]
         ),
         .target(
             name: "PassStorage",
@@ -57,17 +58,32 @@ let package = Package(
         ),
         .binaryTarget(name: "Gopenpgp", path: "../go/dist/Gopenpgp.xcframework"),
         .target(name: "PassTestKeys", path: "Tests/PassTestKeys"),
+        .target(name: "PassTestSupport", dependencies: ["PassCore", "PassTestKeys"], path: "Tests/PassTestSupport"),
         .testTarget(
             name: "PassCoreTests",
             dependencies: ["PassCore", "Base32", "OneTimePassword"]
         ),
         .testTarget(
             name: "PassCryptoTests",
-            dependencies: ["PassCrypto", "PassTestKeys", "Gopenpgp", "ObjectivePGP", .product(name: "YubiKit", package: "yubikit-ios")]
+            dependencies: [
+                "PassCrypto",
+                "PassStorage",
+                "PassTestKeys",
+                "PassTestSupport",
+                "Gopenpgp",
+                "ObjectivePGP",
+                .product(name: "YubiKit", package: "yubikit-ios"),
+            ]
         ),
         .testTarget(
             name: "PassGitTests",
-            dependencies: ["PassGit", "PassCore", .product(name: "ObjectiveGit", package: "objective-git-swift-package")]
+            dependencies: [
+                "PassGit",
+                "PassCore",
+                "PassStorage",
+                "PassTestSupport",
+                .product(name: "ObjectiveGit", package: "objective-git-swift-package"),
+            ]
         ),
         .testTarget(
             name: "PassStorageTests",

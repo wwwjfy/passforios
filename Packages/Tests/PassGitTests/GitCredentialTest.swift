@@ -1,17 +1,20 @@
 //
 //  GitCredentialTest.swift
-//  passKitTests
+//  PassGitTests
 //
 //  Created by Danny Moesch on 29.08.20.
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
+import PassCore
+import PassStorage
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassGit
 
 final class GitCredentialTest: XCTestCase {
-    private let keyStore = DictBasedKeychain()
+    private let keyStore = InMemoryAppKeychain()
     private var originalSettings: Settings!
 
     override func setUp() {
@@ -20,12 +23,12 @@ final class GitCredentialTest: XCTestCase {
         keyStore.add(string: "password", for: Globals.gitPassword)
         keyStore.add(string: "passphrase", for: Globals.gitSSHPrivateKeyPassphrase)
 
-        originalSettings = passKit.Defaults
-        passKit.Defaults = InMemorySettings()
+        originalSettings = PassStorage.Defaults
+        PassStorage.Defaults = InMemorySettings()
     }
 
     override func tearDown() {
-        passKit.Defaults = originalSettings
+        PassStorage.Defaults = originalSettings
 
         super.tearDown()
     }
@@ -89,7 +92,7 @@ final class GitCredentialTest: XCTestCase {
     }
 
     func testSaveToKeyStore() {
-        passKit.Defaults.isRememberGitCredentialPassphraseOn = true
+        PassStorage.Defaults.isRememberGitCredentialPassphraseOn = true
         keyStore.removeAllContent()
         let session = GitCredential.from(authenticationMethod: .key, userName: "user", keyStore: keyStore).makeSession()
 
