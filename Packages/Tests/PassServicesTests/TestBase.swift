@@ -1,6 +1,6 @@
 //
 //  TestBase.swift
-//  passKitTests
+//  PassServicesTests
 //
 //  Created by Danny Moesch on 08.12.18.
 //  Copyright © 2018 Bob Sun. All rights reserved.

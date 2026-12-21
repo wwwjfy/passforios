@@ -1,11 +1,14 @@
 //
 //  RepositoryService.swift
-//  passKit
+//  PassServices
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
 import Foundation
+import PassCore
+import PassGit
+import PassStorage
 
 /// The git working copy of the password store at `storeURL`.
 public final class RepositoryService {

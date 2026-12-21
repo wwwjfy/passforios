@@ -1,11 +1,14 @@
 //
 //  PasswordCrypto.swift
-//  passKit
+//  PassServices
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
 import Foundation
+import PassCore
+import PassCrypto
+import PassStorage
 
 /// Encrypts and decrypts password files of the store at `storeURL`, with the keys listed in `.gpg-id` files when
 /// `Settings.isEnableGPGIDOn` is set.

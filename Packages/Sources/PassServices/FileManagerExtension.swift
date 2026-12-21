@@ -1,6 +1,6 @@
 //
 //  FileManagerExtension.swift
-//  passKit
+//  PassServices
 //
 //  Created by Yishi Lin on 2018/9/23.
 //  Copyright © 2018 Bob Sun. All rights reserved.

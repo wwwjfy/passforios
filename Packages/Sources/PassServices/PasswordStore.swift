@@ -1,12 +1,16 @@
 //
 //  PasswordStore.swift
-//  passKit
+//  PassServices
 //
 //  Created by Mingshen Sun on 19/1/2017.
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
 import Foundation
+import PassCore
+import PassCrypto
+import PassGit
+import PassStorage
 
 /// Facade over the password store services: keeps the working copy, the index and the notifications in step.
 public class PasswordStore {

@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "PassCrypto", targets: ["PassCrypto"]),
         .library(name: "PassGit", targets: ["PassGit"]),
         .library(name: "PassStorage", targets: ["PassStorage"]),
+        .library(name: "PassServices", targets: ["PassServices"]),
         .library(name: "PassTestKeys", targets: ["PassTestKeys"]),
     ],
     dependencies: [
@@ -56,6 +57,7 @@ let package = Package(
             ],
             resources: [.process("Resources/pass.xcdatamodeld")]
         ),
+        .target(name: "PassServices", dependencies: ["PassCore", "PassCrypto", "PassGit", "PassStorage"]),
         .binaryTarget(name: "Gopenpgp", path: "../go/dist/Gopenpgp.xcframework"),
         .target(name: "PassTestKeys", path: "Tests/PassTestKeys"),
         .target(name: "PassTestSupport", dependencies: ["PassCore", "PassTestKeys"], path: "Tests/PassTestSupport"),
@@ -84,6 +86,11 @@ let package = Package(
                 "PassTestSupport",
                 .product(name: "ObjectiveGit", package: "objective-git-swift-package"),
             ]
+        ),
+        .testTarget(
+            name: "PassServicesTests",
+            dependencies: ["PassServices", "PassCore", "PassCrypto", "PassGit", "PassStorage", "PassTestKeys", "PassTestSupport"],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "PassStorageTests",

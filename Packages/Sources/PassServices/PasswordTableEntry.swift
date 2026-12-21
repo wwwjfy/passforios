@@ -1,12 +1,13 @@
 //
 //  PasswordTableEntry.swift
-//  passKit
+//  PassServices
 //
 //  Created by Yishi Lin on 2020/2/23.
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
 import Foundation
+import PassStorage
 
 public class PasswordTableEntry: NSObject {
     public let passwordEntity: PasswordEntity

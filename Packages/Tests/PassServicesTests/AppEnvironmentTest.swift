@@ -1,31 +1,35 @@
 //
 //  AppEnvironmentTest.swift
-//  passKitTests
+//  PassServicesTests
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import PassCore
+import PassCrypto
+import PassStorage
 import PassTestKeys
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassServices
 
 final class AppEnvironmentTest: XCTestCase {
     private var settings: InMemorySettings!
-    private var keychain: DictBasedKeychain!
+    private var keychain: InMemoryAppKeychain!
     private var repositoryURL: URL!
     private var environment: AppEnvironment!
 
     override func setUp() {
         super.setUp()
         settings = InMemorySettings()
-        keychain = DictBasedKeychain()
+        keychain = InMemoryAppKeychain()
         repositoryURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         environment = AppEnvironment(
             settings: settings,
             keychain: keychain,
             persistence: .forUnitTests(),
-            pasteboard: ExpiringPasteboard(),
+            pasteboard: TestPasteboard(),
             repositoryURL: repositoryURL
         )
     }

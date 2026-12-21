@@ -1,11 +1,15 @@
 //
 //  UITestModeSetup.swift
-//  passKit
+//  PassServices
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
 import Foundation
+import PassCore
+import PassCrypto
+import PassGit
+import PassStorage
 
 extension UITestMode {
     /// Wipes the test container, the test defaults suite and `keychain`, and creates an empty repository when

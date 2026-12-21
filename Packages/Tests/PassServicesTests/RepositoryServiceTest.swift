@@ -1,16 +1,22 @@
 //
 //  RepositoryServiceTest.swift
-//  passKitTests
+//  PassServicesTests
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import PassCore
+import PassCrypto
+import PassGit
+import PassStorage
+import PassTestKeys
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassServices
 
 final class RepositoryServiceTest: XCTestCase {
-    private static let remoteURL = Bundle(for: RepositoryServiceTest.self).resourceURL!.appendingPathComponent("Fixtures/password-store-empty.git")
+    private static let remoteURL = Bundle.module.resourceURL!.appendingPathComponent("Fixtures/password-store-empty.git")
 
     private var storeURL: URL!
     private var settings: InMemorySettings!

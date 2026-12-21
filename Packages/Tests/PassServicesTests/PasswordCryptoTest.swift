@@ -1,13 +1,18 @@
 //
 //  PasswordCryptoTest.swift
-//  passKitTests
+//  PassServicesTests
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import PassCore
+import PassCrypto
+import PassStorage
+import PassTestKeys
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassServices
 
 final class PasswordCryptoTest: XCTestCase {
     private var storeURL: URL!
@@ -74,6 +79,6 @@ final class PasswordCryptoTest: XCTestCase {
     }
 
     private static func makeCrypto(storeURL: URL) -> PasswordCrypto {
-        PasswordCrypto(storeURL: storeURL, pgpAgent: PGPAgent(keyStore: DictBasedKeychain()), settings: InMemorySettings())
+        PasswordCrypto(storeURL: storeURL, pgpAgent: PGPAgent(keyStore: InMemoryAppKeychain()), settings: InMemorySettings())
     }
 }

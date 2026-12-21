@@ -1,11 +1,13 @@
 //
 //  AppEnvironment.swift
-//  passKit
+//  PassServices
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
 import Foundation
+import PassCrypto
+import PassStorage
 
 /// The shared services of one process. The composition root (the app delegate, or an extension's principal class)
 /// builds it once and hands it to the objects that need it.
@@ -43,7 +45,8 @@ public final class AppEnvironment {
 
     /// The real services, backed by the app group. Check `Globals.startupError` first, and build it only once per
     /// process: it runs the pending data migrations and opens the Core Data store.
-    public static func makeLive(pasteboard: any Pasteboard = ExpiringPasteboard()) -> AppEnvironment {
+    /// `pasteboard` is nil in processes that never copy (the Shortcuts extension).
+    public static func makeLive(pasteboard: (any Pasteboard)? = nil) -> AppEnvironment {
         let settings = Defaults
         let keychain = liveKeychain()
         do {
@@ -52,7 +55,7 @@ public final class AppEnvironment {
             fatalError("UI test mode setup failed: \(error)")
         }
         Migrations(settings: settings, keyStore: keychain).run()
-        let environment = AppEnvironment(settings: settings, keychain: keychain, persistence: PersistenceController(), pasteboard: pasteboard)
+        let environment = AppEnvironment(settings: settings, keychain: keychain, persistence: PersistenceController(), pasteboard: pasteboard ?? DiscardingPasteboard())
         do {
             try UITestMode.seed(environment)
         } catch {

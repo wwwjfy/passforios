@@ -12,7 +12,7 @@ import passKit
 
 class ExtensionViewController: UIViewController {
     /// The composition root of the extension: one per process, built only after checking `Globals.startupError`.
-    private static let environment = AppEnvironment.makeLive()
+    private static let environment = AppEnvironment.makeLive(pasteboard: ExpiringPasteboard())
 
     private var environment: AppEnvironment {
         Self.environment

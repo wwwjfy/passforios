@@ -1,13 +1,18 @@
 //
-//  UITestModeTest.swift
-//  passKitTests
+//  UITestModeSetupTest.swift
+//  PassServicesTests
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import PassCore
+import PassCrypto
+import PassStorage
+import PassTestKeys
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassServices
 
 final class UITestModeTest: XCTestCase {
     func testDisabledInNormalRuns() throws {
@@ -25,13 +30,13 @@ final class UITestModeTest: XCTestCase {
             UITestMode.EnvironmentKey.passwords: "{}",
         ]
         let settings = InMemorySettings()
-        let keychain = DictBasedKeychain()
+        let keychain = InMemoryAppKeychain()
         keychain.add(string: "value", for: "key")
         let environment = AppEnvironment(
             settings: settings,
             keychain: keychain,
             persistence: .forUnitTests(),
-            pasteboard: ExpiringPasteboard(),
+            pasteboard: TestPasteboard(),
             repositoryURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         )
 

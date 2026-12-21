@@ -1,16 +1,20 @@
 //
 //  PasswordStoreTest.swift
-//  passKitTests
+//  PassServicesTests
 //
 //  Created by Mingshen Sun on 13/4/2020.
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
 import Foundation
+import PassCore
+import PassCrypto
+import PassStorage
 import PassTestKeys
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassServices
 
 final class PasswordStoreTest: XCTestCase {
     private let localRepoURL: URL = Globals.sharedContainerURL.appendingPathComponent("Library/password-store-test/")
@@ -25,9 +29,9 @@ final class PasswordStoreTest: XCTestCase {
         Defaults = settings
         environment = AppEnvironment(
             settings: settings,
-            keychain: DictBasedKeychain(),
+            keychain: InMemoryAppKeychain(),
             persistence: .forUnitTests(),
-            pasteboard: ExpiringPasteboard(),
+            pasteboard: TestPasteboard(),
             repositoryURL: localRepoURL
         )
         passwordStore = environment.passwordStore
@@ -409,11 +413,11 @@ final class PasswordStoreTest: XCTestCase {
         var url: URL {
             switch self {
             case .empty:
-                Bundle(for: PasswordStoreTest.self).resourceURL!.appendingPathComponent("Fixtures/password-store-empty.git")
+                Bundle.module.resourceURL!.appendingPathComponent("Fixtures/password-store-empty.git")
             case .emptyDirs:
-                Bundle(for: PasswordStoreTest.self).resourceURL!.appendingPathComponent("Fixtures/password-store-empty-dirs.git")
+                Bundle.module.resourceURL!.appendingPathComponent("Fixtures/password-store-empty-dirs.git")
             case .withGPGID:
-                Bundle(for: PasswordStoreTest.self).resourceURL!.appendingPathComponent("Fixtures/password-store-with-gpgid.git")
+                Bundle.module.resourceURL!.appendingPathComponent("Fixtures/password-store-with-gpgid.git")
             }
         }
 

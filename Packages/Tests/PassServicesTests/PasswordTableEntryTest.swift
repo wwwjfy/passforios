@@ -1,14 +1,19 @@
 //
 //  PasswordTableEntryTest.swift
-//  passKitTests
+//  PassServicesTests
 //
 //  Created by Yishi Lin on 2020/2/23.
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
+import PassCore
+import PassCrypto
+import PassStorage
+import PassTestKeys
+import PassTestSupport
 import XCTest
 
-@testable import passKit
+@testable import PassServices
 
 final class PasswordTableEntryTest: XCTestCase {
     func testExample() {
