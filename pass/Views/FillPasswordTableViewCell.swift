@@ -10,6 +10,7 @@ import PassStorage
 import PassUI
 import UIKit
 
+@MainActor
 protocol FillPasswordTableViewCellDelegate: AnyObject {
     func generateAndCopyPassword()
     func showHidePasswordSettings()
@@ -24,12 +25,13 @@ class FillPasswordTableViewCell: UITableViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        // Initialization code
-        contentTextField.font = Globals.passwordFont
+        MainActor.assumeIsolated {
+            contentTextField.font = Globals.passwordFont
 
-        // Force aspect ratio of button images
-        settingButton.imageView?.contentMode = .scaleAspectFit
-        generateButton.imageView?.contentMode = .scaleAspectFit
+            // Force aspect ratio of button images
+            settingButton.imageView?.contentMode = .scaleAspectFit
+            generateButton.imageView?.contentMode = .scaleAspectFit
+        }
     }
 
     @IBAction

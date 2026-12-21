@@ -22,8 +22,8 @@ final class PasswordsViewControllerTest: XCTestCase {
     private var viewController: PasswordsViewController!
     private var selectionSpy: SelectionSpy!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         factory = PasswordEntryFactory()
         selectionSpy = SelectionSpy()
         let tableView = UITableView()

@@ -31,6 +31,7 @@ enum PasswordEditorCellKey {
     case type, title, content
 }
 
+@MainActor
 protocol PasswordSettingSliderTableViewCellDelegate: AnyObject {
     func generateAndCopyPassword()
 }
@@ -445,7 +446,7 @@ extension PasswordEditorTableViewController: QRScannerControllerDelegate {
 
 // MARK: - SFSafariViewControllerDelegate
 
-extension PasswordEditorTableViewController: SFSafariViewControllerDelegate {
+extension PasswordEditorTableViewController: @MainActor SFSafariViewControllerDelegate {
     func safariViewControllerDidFinish(_: SFSafariViewController) {
         let copiedLinesSplit = UIPasteboard.general.string?.components(separatedBy: CharacterSet.whitespacesAndNewlines).filter { !$0.isEmpty }
         if copiedLinesSplit?.count ?? 0 > 0 {

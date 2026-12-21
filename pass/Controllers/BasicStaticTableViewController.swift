@@ -21,7 +21,7 @@ enum CellDataKey {
     case style, title, link, accessoryType, detailDisclosureAction, detailDisclosureData, detailText, action
 }
 
-class BasicStaticTableViewController: UITableViewController, MFMailComposeViewControllerDelegate {
+class BasicStaticTableViewController: UITableViewController, @MainActor MFMailComposeViewControllerDelegate {
     var tableData = [[[CellDataKey: Any]]]()
     var navigationItemTitle: String?
 

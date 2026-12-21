@@ -214,7 +214,7 @@ class LabelTableViewCell: UITableViewCell {
     }
 }
 
-extension LabelTableViewCell: UIEditMenuInteractionDelegate {
+extension LabelTableViewCell: @MainActor UIEditMenuInteractionDelegate {
     func editMenuInteraction(_: UIEditMenuInteraction, menuFor _: UIEditMenuConfiguration, suggestedActions: [UIMenuElement]) -> UIMenu? {
         let commands = [
             UICommand(title: "Reveal".localize(), action: #selector(revealPassword)),

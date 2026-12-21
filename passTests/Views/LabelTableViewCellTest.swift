@@ -10,6 +10,7 @@ import XCTest
 
 @testable import Pass
 
+@MainActor
 final class LabelTableViewCellTest: XCTestCase {
     private let reveal = #selector(LabelTableViewCell.revealPassword)
     private let conceal = #selector(LabelTableViewCell.concealPassword)

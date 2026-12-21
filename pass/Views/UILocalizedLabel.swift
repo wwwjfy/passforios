@@ -12,6 +12,8 @@ import UIKit
 class UILocalizedLabel: UILabel {
     override func awakeFromNib() {
         super.awakeFromNib()
-        text = text?.localize()
+        MainActor.assumeIsolated {
+            text = text?.localize()
+        }
     }
 }

@@ -7,20 +7,21 @@
 
 import XCTest
 
+@MainActor
 final class SmokeTests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUpWithError() throws {
-        try super.setUpWithError()
+    override func setUp() async throws {
+        try await super.setUp()
         continueAfterFailure = false
         app = try TestModeApp.launch()
         app.navigationBars["Password Store"].waitToExist()
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         app.terminate()
         app = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     func testLaunchShowsPasswordListWithoutPasscodeLock() {

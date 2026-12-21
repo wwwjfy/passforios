@@ -17,7 +17,7 @@ protocol QRScannerControllerDelegate: AnyObject {
     func handleScannedOutput(line: String)
 }
 
-class QRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+class QRScannerController: UIViewController, @MainActor AVCaptureMetadataOutputObjectsDelegate {
     @IBOutlet var scannerOutput: UILabel!
 
     var captureSession: AVCaptureSession?

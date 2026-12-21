@@ -85,6 +85,7 @@ class PasswordNavigationDataSource: NSObject, UITableViewDataSource {
     }
 }
 
+@MainActor
 private func buildSections(from entries: [PasswordTableEntry]) -> [Section] {
     let collation = UILocalizedIndexedCollation.current()
     let sectionTitles = collation.sectionIndexTitles

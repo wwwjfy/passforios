@@ -9,12 +9,13 @@ import PassUI
 import UIKit
 import XCTest
 
+@MainActor
 final class PasswordsTableDataSourceTest: XCTestCase {
     private var factory: PasswordEntryFactory!
     private let tableView = UITableView()
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         factory = PasswordEntryFactory()
         tableView.register(PasswordTableViewCell.self, forCellReuseIdentifier: "passwordTableViewCell")
     }

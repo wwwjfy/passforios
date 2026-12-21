@@ -15,10 +15,12 @@ class UICodeHighlightingLabel: UILocalizedLabel {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        guard let text else {
-            return
+        MainActor.assumeIsolated {
+            guard let text else {
+                return
+            }
+            attributedText = formatCode(in: text)
         }
-        attributedText = formatCode(in: text)
     }
 
     /// Format code sections in a multiline string block.

@@ -33,10 +33,12 @@ final class SecurePasteboard: Pasteboard {
         let taskID = backgroundTaskID
         DispatchQueue.main.asyncAfter(deadline: .now() + expirationTime) { [weak self] in
             UIPasteboard.general.string = ""
-            guard let self, backgroundTaskID == taskID else {
-                return
+            MainActor.assumeIsolated {
+                guard let self, self.backgroundTaskID == taskID else {
+                    return
+                }
+                self.endBackgroundTask()
             }
-            endBackgroundTask()
         }
     }
 

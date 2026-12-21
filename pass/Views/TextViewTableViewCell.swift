@@ -13,8 +13,10 @@ class TextViewTableViewCell: UITableViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        contentTextView.textContainer.lineFragmentPadding = 0
-        contentTextView.textContainerInset = .zero
+        MainActor.assumeIsolated {
+            contentTextView.textContainer.lineFragmentPadding = 0
+            contentTextView.textContainerInset = .zero
+        }
     }
 
     func getContent() -> String? {

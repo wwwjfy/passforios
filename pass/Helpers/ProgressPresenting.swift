@@ -14,7 +14,7 @@ enum ProgressAppearance {
 
 /// Shows a modal status overlay (activity, progress, success or error) on top of the app.
 @MainActor
-protocol ProgressPresenting {
+protocol ProgressPresenting: Sendable {
     func setAppearance(_ appearance: ProgressAppearance)
     func show(status: String)
     func showProgress(_ progress: Float, status: String)

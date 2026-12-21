@@ -171,25 +171,22 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
     private func setupOneTimePasswordAutoRefresh() {
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            // bail out of the timer code if the object has been freed
-            guard let strongSelf = self,
-                  let otpType = strongSelf.password?.otpType,
-                  otpType != .none,
-                  let indexPath = strongSelf.oneTimePasswordIndexPath,
-                  let cell = strongSelf.tableView.cellForRow(at: indexPath) as? LabelTableViewCell else {
-                return
-            }
-            switch otpType {
-            case .totp:
-                if let (title, otp) = strongSelf.password?.getOtpStrings() {
-                    strongSelf.tableData[indexPath.section].item[indexPath.row] = title => otp
-                    cell.cellData?.title = title
-                    cell.cellData?.content = otp
-                }
-            default:
-                break
+            MainActor.assumeIsolated {
+                self?.refreshOneTimePassword()
             }
         }
+    }
+
+    private func refreshOneTimePassword() {
+        guard let password, password.otpType == .totp,
+              let indexPath = oneTimePasswordIndexPath,
+              let cell = tableView.cellForRow(at: indexPath) as? LabelTableViewCell,
+              let (title, otp) = password.getOtpStrings() else {
+            return
+        }
+        tableData[indexPath.section].item[indexPath.row] = title => otp
+        cell.cellData?.title = title
+        cell.cellData?.content = otp
     }
 
     @objc

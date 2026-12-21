@@ -8,6 +8,7 @@
 import XCTest
 
 /// Launches the app in UI test mode: an isolated, freshly seeded container with the RSA2048 test key and no network.
+@MainActor
 enum TestModeApp {
     static let passwords = [
         "github.gpg": "github-secret\nusername: octocat\nurl: https://github.com",
@@ -29,6 +30,7 @@ enum TestModeApp {
     }
 }
 
+@MainActor
 extension XCUIElement {
     func waitToExist(file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(waitForExistence(timeout: 10), "\(self) does not exist", file: file, line: line)
