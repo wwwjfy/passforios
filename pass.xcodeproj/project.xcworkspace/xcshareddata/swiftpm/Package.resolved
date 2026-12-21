@@ -1,15 +1,6 @@
 {
-  "originHash" : "d137dafa8e30f6e42ad2317049c4804cd349ed7d6d905fefc1d6c5008a6a5b4b",
+  "originHash" : "db4658369f66976f9efc69639658be000f1dfcbf65003eaa8e8d84668f7f1b30",
   "pins" : [
-    {
-      "identity" : "base32",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/mattrubin/Base32",
-      "state" : {
-        "branch" : "1.1.2+spm",
-        "revision" : "d185e44c8b355d34d5c6c6ad502c60cba4599f69"
-      }
-    },
     {
       "identity" : "favicon",
       "kind" : "remoteSourceControl",
@@ -44,14 +35,6 @@
       "state" : {
         "revision" : "5629d849ec6c8f8ec733dffa9949c507468ec0b4",
         "version" : "0.99.4"
-      }
-    },
-    {
-      "identity" : "onetimepassword",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/mssun/OneTimePassword",
-      "state" : {
-        "revision" : "8d59e4abba762d0f1e9aed161081f7b3fe21daa0"
       }
     },
     {

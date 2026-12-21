@@ -6,8 +6,6 @@
 //  Copyright © 2018 Bob Sun. All rights reserved.
 //
 
-import OneTimePassword
-
 public enum OTPType: String {
     case totp = "TimeBased"
     case hotp = "HmacBased"
@@ -17,7 +15,7 @@ public enum OTPType: String {
         rawValue.localize()
     }
 
-    init(token: Token?) {
+    init(token: OTPToken?) {
         switch token?.generator.factor {
         case .some(.counter):
             self = .hotp

@@ -6,8 +6,6 @@
 //  Copyright © 2018 Bob Sun. All rights reserved.
 //
 
-import OneTimePassword
-
 public enum Constants {
     static let OTP_SECRET = "otp_secret"
     static let OTP_TYPE = "otp_type"
@@ -36,7 +34,7 @@ public enum Constants {
     static let DEFAULT_DIGITS = 6
     static let DEFAULT_PERIOD = 30.0
     static let DEFAULT_COUNTER: UInt64? = nil
-    static let DEFAULT_REPRESENTATION: OneTimePassword.Generator.Representation = .numeric
+    static let DEFAULT_REPRESENTATION: OTPGenerator.Representation = .numeric
 
     static let BLANK = " "
     static let MULTILINE_WITH_LINE_BREAK_INDICATOR = "|"

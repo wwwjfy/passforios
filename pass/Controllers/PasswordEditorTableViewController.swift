@@ -6,7 +6,6 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import OneTimePassword
 import passKit
 import SafariServices
 import UIKit
@@ -430,7 +429,7 @@ extension PasswordEditorTableViewController: PasswordSettingSliderTableViewCellD
 
 extension PasswordEditorTableViewController: QRScannerControllerDelegate {
     func checkScannedOutput(line: String) -> (accepted: Bool, message: String) {
-        if let url = URL(string: line), Token(url: url) != nil {
+        if let url = URL(string: line), OTPToken(url: url) != nil {
             return (true, "ValidTokenUrl".localize())
         }
         return (false, "InvalidTokenUrl".localize())

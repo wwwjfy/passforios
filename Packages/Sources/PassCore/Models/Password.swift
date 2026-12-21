@@ -6,9 +6,7 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import Base32
 import Foundation
-import OneTimePassword
 
 public class Password {
     public var name: String
@@ -22,7 +20,7 @@ public class Password {
     private var additions = [AdditionField]()
     private var firstLineIsOTPField = false
 
-    private var otpToken: Token? {
+    private var otpToken: OTPToken? {
         didSet {
             otpType = OTPType(token: otpToken)
         }
@@ -160,7 +158,7 @@ public class Password {
             if !otpauthString.hasPrefix("\(Constants.OTPAUTH):") {
                 otpauthString = "\(Constants.OTPAUTH):\(otpauthString)"
             }
-            if let otpauthURL = URL(string: otpauthString), let token = Token(url: otpauthURL) {
+            if let otpauthURL = URL(string: otpauthString), let token = OTPToken(url: otpauthURL) {
                 otpToken = token
                 return
             }
@@ -200,9 +198,7 @@ public class Password {
         otpToken = otpToken?.updatedToken()
 
         // replace old HOTP settings with the new otpauth
-        var newOtpauth = try! otpToken?.toURL().absoluteString
-        newOtpauth?.append("&secret=")
-        newOtpauth?.append(MF_Base32Codec.base32String(from: otpToken?.generator.secret))
+        var newOtpauth = otpToken.map { $0.urlWithoutSecret.absoluteString + "&secret=" + Base32.encode($0.generator.secret) }
 
         var lines: [String] = []
         plainText.enumerateLines { line, _ in

@@ -17,8 +17,6 @@ let package = Package(
         .library(name: "PassTestKeys", targets: ["PassTestKeys"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mattrubin/Base32", branch: "1.1.2+spm"),
-        .package(url: "https://github.com/mssun/OneTimePassword", revision: "8d59e4abba762d0f1e9aed161081f7b3fe21daa0"),
         .package(url: "https://github.com/krzyzanowskim/ObjectivePGP", from: "0.99.2"),
         .package(url: "https://github.com/Yubico/yubikit-ios.git", from: "4.7.0"),
         .package(url: "https://github.com/SimplyDanny/objective-git-swift-package", branch: "0.18-passforios"),
@@ -29,7 +27,6 @@ let package = Package(
     targets: [
         .target(
             name: "PassCore",
-            dependencies: ["Base32", "OneTimePassword"],
             resources: [.copy("Resources/eff_long_wordlist.txt"), .copy("Resources/eff_short_wordlist.txt")]
         ),
         .target(
@@ -69,7 +66,7 @@ let package = Package(
         .target(name: "PassTestSupport", dependencies: ["PassCore", "PassTestKeys"], path: "Tests/PassTestSupport"),
         .testTarget(
             name: "PassCoreTests",
-            dependencies: ["PassCore", "Base32", "OneTimePassword"]
+            dependencies: ["PassCore"]
         ),
         .testTarget(
             name: "PassCryptoTests",

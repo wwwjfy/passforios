@@ -7,7 +7,6 @@
 //
 
 import AVFoundation
-import OneTimePassword
 import passKit
 import UIKit
 

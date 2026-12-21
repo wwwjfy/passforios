@@ -6,8 +6,6 @@
 //  Copyright © 2018 Bob Sun. All rights reserved.
 //
 
-import Base32
-import OneTimePassword
 import XCTest
 
 @testable import PassCore
@@ -15,7 +13,7 @@ import XCTest
 final class TokenBuilderTest: XCTestCase {
     private let SECRET = "secret"
     private let DIGITS = Constants.DEFAULT_DIGITS
-    private let TIMER = Generator.Factor.timer(period: Constants.DEFAULT_PERIOD)
+    private let TIMER = OTPGenerator.Factor.timer(period: Constants.DEFAULT_PERIOD)
 
     func testNoSecret() {
         XCTAssertNil(TokenBuilder().build())
@@ -28,7 +26,7 @@ final class TokenBuilderTest: XCTestCase {
             .usingSecret(SECRET)
             .build()
 
-        XCTAssertEqual(token?.generator.secret, MF_Base32Codec.data(fromBase32String: SECRET))
+        XCTAssertEqual(token?.generator.secret, Base32.decode(SECRET))
         XCTAssertEqual(token?.generator.factor, TIMER)
         XCTAssertEqual(token?.generator.algorithm, .sha1)
         XCTAssertEqual(token?.generator.digits, DIGITS)
@@ -74,7 +72,7 @@ final class TokenBuilderTest: XCTestCase {
             .usingCounter("4")
             .build()
 
-        XCTAssertEqual(token?.generator.factor, Generator.Factor.counter(4))
+        XCTAssertEqual(token?.generator.factor, OTPGenerator.Factor.counter(4))
     }
 
     func testAlgorithm() {
@@ -86,7 +84,7 @@ final class TokenBuilderTest: XCTestCase {
             ("Sha256", .sha256),
             ("sha512", .sha512),
             ("sHA512", .sha512),
-        ].forEach { (inputAlgorithm: String?, algorithm: Generator.Algorithm) in
+        ].forEach { (inputAlgorithm: String?, algorithm: OTPGenerator.Algorithm) in
             let token = TokenBuilder()
                 .usingSecret(SECRET)
                 .usingAlgorithm(inputAlgorithm)
@@ -136,7 +134,7 @@ final class TokenBuilderTest: XCTestCase {
                 .usingSecret(SECRET)
                 .usingPeriod(inputPeriod == nil ? nil : String(inputPeriod!))
                 .build()
-            let timer = period == nil ? nil : Generator.Factor.timer(period: period!)
+            let timer = period == nil ? nil : OTPGenerator.Factor.timer(period: period!)
 
             XCTAssertEqual(token?.generator.factor, timer)
         }
@@ -165,7 +163,7 @@ final class TokenBuilderTest: XCTestCase {
                 .usingType("hotp")
                 .usingCounter(inputCounter == nil ? nil : String(inputCounter!))
                 .build()
-            let counter = counter == nil ? nil : Generator.Factor.counter(UInt64(counter!))
+            let counter = counter == nil ? nil : OTPGenerator.Factor.counter(UInt64(counter!))
 
             XCTAssertEqual(token?.generator.factor, counter)
         }
@@ -177,7 +175,7 @@ final class TokenBuilderTest: XCTestCase {
             ("steamguard", .steamguard),
             ("numeric", .numeric),
             ("wrong representation", .numeric),
-        ].forEach { (inputRepresentation: String?, represenetation: OneTimePassword.Generator.Representation) in
+        ].forEach { (inputRepresentation: String?, represenetation: OTPGenerator.Representation) in
             var builder = TokenBuilder()
                 .usingSecret(SECRET)
                 .usingType("totp")
@@ -219,7 +217,7 @@ final class TokenBuilderTest: XCTestCase {
         XCTAssertEqual(totpToken?.generator.algorithm, .sha512)
         XCTAssertEqual(totpToken?.generator.digits, 7)
         XCTAssertEqual(totpToken?.generator.factor, .timer(period: 42))
-        XCTAssertEqual(totpToken?.generator.secret, MF_Base32Codec.data(fromBase32String: SECRET))
+        XCTAssertEqual(totpToken?.generator.secret, Base32.decode(SECRET))
 
         let hotpToken = builder.usingType("hotp").build()
 
@@ -229,6 +227,6 @@ final class TokenBuilderTest: XCTestCase {
         XCTAssertEqual(hotpToken?.generator.algorithm, .sha512)
         XCTAssertEqual(hotpToken?.generator.digits, 7)
         XCTAssertEqual(hotpToken?.generator.factor, .counter(12))
-        XCTAssertEqual(hotpToken?.generator.secret, MF_Base32Codec.data(fromBase32String: SECRET))
+        XCTAssertEqual(hotpToken?.generator.secret, Base32.decode(SECRET))
     }
 }

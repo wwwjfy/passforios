@@ -6,9 +6,7 @@
 //  Copyright © 2018 Bob Sun. All rights reserved.
 //
 
-import Base32
 import Foundation
-import OneTimePassword
 
 /// Help building an OTP token from given data.
 ///
@@ -31,11 +29,11 @@ class TokenBuilder {
     private var name: String = ""
     private var secret: Data?
     private var type: OTPType = .totp
-    private var algorithm: Generator.Algorithm = .sha1
+    private var algorithm: OTPGenerator.Algorithm = .sha1
     private var digits: Int? = Constants.DEFAULT_DIGITS
     private var period: Double? = Constants.DEFAULT_PERIOD
     private var counter: UInt64? = Constants.DEFAULT_COUNTER
-    private var representation: OneTimePassword.Generator.Representation = Constants.DEFAULT_REPRESENTATION
+    private var representation: OTPGenerator.Representation = Constants.DEFAULT_REPRESENTATION
 
     func usingName(_ name: String) -> TokenBuilder {
         self.name = name
@@ -43,7 +41,7 @@ class TokenBuilder {
     }
 
     func usingSecret(_ secret: String?) -> TokenBuilder {
-        if secret != nil, let secretData = MF_Base32Codec.data(fromBase32String: secret!), !secretData.isEmpty {
+        if let secret, case let secretData = Base32.decode(secret), !secretData.isEmpty {
             self.secret = secretData
         }
         return self
@@ -93,25 +91,25 @@ class TokenBuilder {
         return self
     }
 
-    func build() -> Token? {
+    func build() -> OTPToken? {
         guard secret != nil, digits != nil else {
             return nil
         }
 
         switch type {
         case .totp:
-            return period == nil ? nil : createToken(factor: Generator.Factor.timer(period: period!))
+            return period == nil ? nil : createToken(factor: .timer(period: period!))
         case .hotp:
-            return counter == nil ? nil : createToken(factor: Generator.Factor.counter(counter!))
+            return counter == nil ? nil : createToken(factor: .counter(counter!))
         default:
             return nil
         }
     }
 
-    private func createToken(factor: Generator.Factor) -> Token? {
-        guard let generator = Generator(factor: factor, secret: secret!, algorithm: algorithm, digits: digits!, representation: representation) else {
+    private func createToken(factor: OTPGenerator.Factor) -> OTPToken? {
+        guard let generator = OTPGenerator(factor: factor, secret: secret!, algorithm: algorithm, digits: digits!, representation: representation) else {
             return nil
         }
-        return Token(name: name, issuer: "", generator: generator)
+        return OTPToken(name: name, issuer: "", generator: generator)
     }
 }

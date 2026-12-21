@@ -37,11 +37,6 @@ class OpenSourceComponentsTableViewController: BasicStaticTableViewController {
             "https://github.com/krzyzanowskim/ObjectivePGP/blob/master/LICENSE.txt",
         ],
         [
-            "OneTimePassword",
-            "https://github.com/mattrubin/OneTimePassword",
-            "https://github.com/mattrubin/OneTimePassword/blob/develop/LICENSE.md",
-        ],
-        [
             "SVProgressHUD",
             "https://github.com/SVProgressHUD/SVProgressHUD",
             "https://github.com/SVProgressHUD/SVProgressHUD/blob/master/LICENSE",
