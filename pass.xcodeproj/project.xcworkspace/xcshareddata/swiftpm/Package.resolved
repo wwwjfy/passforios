@@ -1,5 +1,5 @@
 {
-  "originHash" : "e29de25bdfb9714c6e129b7f32e70ea82b744babcb0398dbba34fd8ccfe21ce7",
+  "originHash" : "c6830f79c593e529f7b896e2aedf48e711aa9533d77fa14517b7c21860eb1c1f",
   "pins" : [
     {
       "identity" : "favicon",
@@ -44,15 +44,6 @@
       "state" : {
         "revision" : "7a3d77f3dd9f91d5cea138e52c20cfceabf352de",
         "version" : "0.58.2"
-      }
-    },
-    {
-      "identity" : "swiftyuserdefaults",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sunshinejr/SwiftyUserDefaults",
-      "state" : {
-        "revision" : "f66bcd04088582c8fbb5cb8554d577e303bae396",
-        "version" : "5.3.0"
       }
     },
     {
