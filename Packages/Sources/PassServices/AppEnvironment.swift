@@ -45,8 +45,7 @@ public final class AppEnvironment: Sendable {
 
     /// The real services, backed by the app group. Check `Globals.startupError` first, and build it only once per
     /// process: it runs the pending data migrations and opens the Core Data store.
-    /// `pasteboard` is nil in processes that never copy (the Shortcuts extension).
-    public static func makeLive(pasteboard: (any Pasteboard)? = nil) -> AppEnvironment {
+    public static func makeLive(pasteboard: any Pasteboard) -> AppEnvironment {
         let settings = Defaults
         let keychain = liveKeychain()
         do {
@@ -55,7 +54,7 @@ public final class AppEnvironment: Sendable {
             fatalError("UI test mode setup failed: \(error)")
         }
         Migrations(settings: settings, keyStore: keychain).run()
-        let environment = AppEnvironment(settings: settings, keychain: keychain, persistence: PersistenceController(), pasteboard: pasteboard ?? DiscardingPasteboard())
+        let environment = AppEnvironment(settings: settings, keychain: keychain, persistence: PersistenceController(), pasteboard: pasteboard)
         do {
             try UITestMode.seed(environment)
         } catch {
