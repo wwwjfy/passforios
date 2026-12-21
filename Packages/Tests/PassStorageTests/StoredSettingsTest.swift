@@ -8,7 +8,7 @@ import XCTest
 
 @testable import PassStorage
 
-/// Checks `UserDefaultsSettings` against `Fixtures/StoredSettings.plist`, a suite written by SwiftyUserDefaults 5.3.0,
+/// Checks `UserDefaultsSettings` against `StoredSettingsFixture`, a suite written by SwiftyUserDefaults 5.3.0,
 /// which earlier versions of the app used. Every key is present with a value other than its default.
 final class StoredSettingsTest: XCTestCase {
     private static let suiteName = "StoredSettingsTest"
@@ -134,8 +134,7 @@ final class StoredSettingsTest: XCTestCase {
     }
 
     private func storedDomain() throws -> [String: Any] {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "StoredSettings", withExtension: "plist", subdirectory: "Fixtures"))
-        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+        let plist = try PropertyListSerialization.propertyList(from: Data(StoredSettingsFixture.plist.utf8), format: nil)
         return try XCTUnwrap(plist as? [String: Any])
     }
 
