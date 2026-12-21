@@ -39,7 +39,7 @@ final class PasswordIndexTest: CoreDataTestCase {
 
     func testInsertReusesDirectoryAndMarksItUnsynced() throws {
         _ = try index.insert(Password(name: "a", path: "work/a.gpg", plainText: ""))
-        index.setAllSynced()
+        _ = PasswordEntity.updateAllToSynced(in: controller.viewContext())
         controller.viewContext().refreshAllObjects()
         XCTAssertTrue(index.unsyncedEntities().isEmpty)
 
@@ -61,10 +61,10 @@ final class PasswordIndexTest: CoreDataTestCase {
     }
 
     func testDeleteRemovesEmptyAncestors() throws {
-        let deleted = try XCTUnwrap(index.insert(Password(name: "a", path: "work/dev/a.gpg", plainText: "")))
+        _ = try index.insert(Password(name: "a", path: "work/dev/a.gpg", plainText: ""))
         _ = try index.insert(Password(name: "b", path: "work/b.gpg", plainText: ""))
 
-        index.delete(deleted)
+        index.delete(path: "work/dev/a.gpg")
 
         XCTAssertNil(index.entity(path: "work/dev/a.gpg"))
         XCTAssertNil(index.entity(path: "work/dev"))
@@ -74,11 +74,13 @@ final class PasswordIndexTest: CoreDataTestCase {
 
     func testMarkUnsynced() throws {
         _ = try index.insert(Password(name: "a", path: "a.gpg", plainText: ""))
-        index.setAllSynced()
+        _ = PasswordEntity.updateAllToSynced(in: controller.viewContext())
         controller.viewContext().refreshAllObjects()
-        let entity = try XCTUnwrap(index.entity(path: "a.gpg"))
 
-        index.markUnsynced(entity)
+        let entity = index.markUnsynced(path: "a.gpg")
+
+        XCTAssertEqual(entity?.path, "a.gpg")
+        XCTAssertNil(index.markUnsynced(path: "missing.gpg"))
 
         XCTAssertEqual(index.unsyncedEntities().map(\.path), ["a.gpg"])
     }
@@ -119,7 +121,7 @@ final class PasswordIndexTest: CoreDataTestCase {
             XCTAssertEqual(index.numberOfPasswords, 1)
             let isFound = index.entity(path: "dir/a.gpg") != nil
             XCTAssertTrue(isFound)
-            index.setAllSynced()
+            index.markUnsynced(path: "dir/a.gpg")
             done.fulfill()
         }
 

@@ -10,11 +10,9 @@ import Foundation
 import PassCore
 import PassStorage
 
-/// Thread-safe: `lock` guards `pgpInterface` and `latestDecryptStatus`. Passphrase requests run outside the lock, since
-/// they wait for the user.
-public class PGPAgent {
-    private let keyStore: KeyStore
-    private let lock = NSLock()
+/// Encrypts and decrypts with the keys in `keyStore`. While a passphrase is requested from the user, other calls run.
+public actor PGPAgent {
+    private nonisolated let keyStore: KeyStore
     private var pgpInterface: PGPInterface?
     private var latestDecryptStatus = true
 
@@ -23,83 +21,70 @@ public class PGPAgent {
     }
 
     public func initKeys() throws {
-        try lock.withLock {
-            try initKeysLocked()
+        guard let publicKey: String = keyStore.get(for: PGPKey.PUBLIC.getKeychainKey()),
+              let privateKey: String = keyStore.get(for: PGPKey.PRIVATE.getKeychainKey()) else {
+            pgpInterface = nil
+            throw AppError.keyImport
         }
+        pgpInterface = try makePGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey)
     }
 
     public func uninitKeys() {
-        lock.withLock {
-            pgpInterface = nil
-        }
+        pgpInterface = nil
     }
 
     public var isInitialized: Bool {
-        lock.withLock {
-            pgpInterface != nil
-        }
+        pgpInterface != nil
     }
 
     public func getKeyID() throws -> [String] {
-        try lock.withLock {
-            try checkAndInitLocked().keyID
-        }
+        try checkAndInit().keyID
     }
 
     public func getShortKeyID() throws -> [String] {
-        try lock.withLock {
-            try checkAndInitLocked().shortKeyID.sorted()
-        }
+        try checkAndInit().shortKeyID.sorted()
     }
 
     public func decrypt(encryptedData: Data, keyID: String, passphraseProvider: PassphraseProvider) async throws -> Data? {
-        let (pgpInterface, keyID, previousDecryptStatus) = try lock.withLock {
-            let pgpInterface = try checkAndInitLocked(orThrow: .decryption)
-            var keyID = keyID
-            if !pgpInterface.containsPrivateKey(with: keyID) {
-                if pgpInterface.keyID.count == 1 {
-                    keyID = pgpInterface.keyID.first!
-                } else {
-                    throw AppError.pgpPrivateKeyNotFound(keyID: keyID)
-                }
+        let pgpInterface = try checkAndInit(orThrow: .decryption)
+        var keyID = keyID
+        if !pgpInterface.containsPrivateKey(with: keyID) {
+            if pgpInterface.keyID.count == 1 {
+                keyID = pgpInterface.keyID.first!
+            } else {
+                throw AppError.pgpPrivateKeyNotFound(keyID: keyID)
             }
-            return (pgpInterface, keyID, beginDecryptLocked())
         }
+        let previousDecryptStatus = beginDecrypt()
         let passphrase = await passphrase(for: keyID, previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
         return try decrypt(encryptedData: encryptedData, using: pgpInterface, keyID: keyID, passphrase: passphrase)
     }
 
     public func encrypt(plainData: Data, keyID: String) throws -> Data {
-        try lock.withLock {
-            let pgpInterface = try checkAndInitLocked(orThrow: .encryption)
-            var keyID = keyID
-            if !pgpInterface.containsPublicKey(with: keyID) {
-                if pgpInterface.keyID.count == 1 {
-                    keyID = pgpInterface.keyID.first!
-                } else {
-                    throw AppError.pgpPublicKeyNotFound(keyID: keyID)
-                }
+        let pgpInterface = try checkAndInit(orThrow: .encryption)
+        var keyID = keyID
+        if !pgpInterface.containsPublicKey(with: keyID) {
+            if pgpInterface.keyID.count == 1 {
+                keyID = pgpInterface.keyID.first!
+            } else {
+                throw AppError.pgpPublicKeyNotFound(keyID: keyID)
             }
-            return try pgpInterface.encrypt(plainData: plainData, keyID: keyID, armored: Defaults.encryptInArmored)
         }
+        return try pgpInterface.encrypt(plainData: plainData, keyID: keyID, armored: Defaults.encryptInArmored)
     }
 
     public func decrypt(encryptedData: Data, passphraseProvider: PassphraseProvider) async throws -> Data? {
-        let (pgpInterface, previousDecryptStatus) = try lock.withLock {
-            let previousDecryptStatus = beginDecryptLocked()
-            return (try checkAndInitLocked(orThrow: .decryption), previousDecryptStatus)
-        }
+        let previousDecryptStatus = beginDecrypt()
+        let pgpInterface = try checkAndInit(orThrow: .decryption)
         let passphrase = await passphrase(for: "", previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
         return try decrypt(encryptedData: encryptedData, using: pgpInterface, keyID: nil, passphrase: passphrase)
     }
 
     public func encrypt(plainData: Data) throws -> Data {
-        try lock.withLock {
-            try checkAndInitLocked(orThrow: .encryption).encrypt(plainData: plainData, keyID: nil, armored: Defaults.encryptInArmored)
-        }
+        try checkAndInit(orThrow: .encryption).encrypt(plainData: plainData, keyID: nil, armored: Defaults.encryptInArmored)
     }
 
-    public var isPrepared: Bool {
+    public nonisolated var isPrepared: Bool {
         keyStore.contains(key: PGPKey.PUBLIC.getKeychainKey())
             && keyStore.contains(key: PGPKey.PRIVATE.getKeychainKey())
     }
@@ -119,34 +104,23 @@ public class PGPAgent {
     }
 
     private func decrypt(encryptedData: Data, using pgpInterface: PGPInterface, keyID: String?, passphrase: String) throws -> Data? {
-        try lock.withLock {
-            guard let result = try pgpInterface.decrypt(encryptedData: encryptedData, keyID: keyID, passphrase: passphrase) else {
-                return nil
-            }
-            latestDecryptStatus = true
-            return result
+        guard let result = try pgpInterface.decrypt(encryptedData: encryptedData, keyID: keyID, passphrase: passphrase) else {
+            return nil
         }
+        latestDecryptStatus = true
+        return result
     }
 
     /// Marks a decryption as pending and returns the outcome of the previous one.
-    private func beginDecryptLocked() -> Bool {
+    private func beginDecrypt() -> Bool {
         let previousDecryptStatus = latestDecryptStatus
         latestDecryptStatus = false
         return previousDecryptStatus
     }
 
-    private func initKeysLocked() throws {
-        guard let publicKey: String = keyStore.get(for: PGPKey.PUBLIC.getKeychainKey()),
-              let privateKey: String = keyStore.get(for: PGPKey.PRIVATE.getKeychainKey()) else {
-            pgpInterface = nil
-            throw AppError.keyImport
-        }
-        pgpInterface = try makePGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey)
-    }
-
-    private func checkAndInitLocked(orThrow error: AppError = .keyImport) throws -> PGPInterface {
+    private func checkAndInit(orThrow error: AppError = .keyImport) throws -> PGPInterface {
         if pgpInterface == nil || !keyStore.contains(key: Globals.pgpKeyPassphrase) {
-            try initKeysLocked()
+            try initKeys()
         }
         guard let pgpInterface else {
             throw error

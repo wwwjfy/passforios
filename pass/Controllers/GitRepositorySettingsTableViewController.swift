@@ -203,7 +203,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
 
                 let passwordStore = self.passwordStore
                 try await self.gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
-                    try passwordStore.cloneRepository(
+                    try await passwordStore.cloneRepository(
                         remoteRepoURL: url,
                         branchName: branch,
                         options: options,

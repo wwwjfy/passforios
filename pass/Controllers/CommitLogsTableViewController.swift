@@ -23,7 +23,7 @@ class CommitLogsTableViewController: UITableViewController, EnvironmentReceiving
     override func viewDidLoad() {
         super.viewDidLoad()
         NotificationCenter.default.addObserver(self, selector: #selector(updateCommitLogs), name: .passwordStoreUpdated, object: nil)
-        commits = getCommitLogs()
+        updateCommitLogs()
         tableView.estimatedRowHeight = 50
         tableView.rowHeight = UITableView.automaticDimension
     }
@@ -50,16 +50,14 @@ class CommitLogsTableViewController: UITableViewController, EnvironmentReceiving
 
     @objc
     func updateCommitLogs() {
-        commits = getCommitLogs()
-        tableView.reloadData()
-    }
-
-    private func getCommitLogs() -> [GitCommit] {
-        do {
-            return try passwordStore.getRecentCommits(count: 20)
-        } catch {
-            Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
-            return []
+        Task {
+            do {
+                commits = try await passwordStore.getRecentCommits(count: 20)
+            } catch {
+                commits = []
+                Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
+            }
+            tableView.reloadData()
         }
     }
 }

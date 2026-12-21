@@ -9,20 +9,13 @@
 import XCTest
 
 extension XCTestCase {
-    /// Runs `body` in a task and waits for it while the run loop keeps serving the main queue, so that synchronous tests
-    /// can call async code that hops to the main thread, e.g. the view context.
-    func awaitResult<T>(timeout: TimeInterval = 10, _ body: @escaping () async throws -> T) throws -> T {
-        var result: Result<T, Error>?
-        let done = expectation(description: "async call finished")
-        Task {
-            do {
-                result = .success(try await body())
-            } catch {
-                result = .failure(error)
-            }
-            done.fulfill()
+    /// Async variant of `XCTAssertThrowsError`.
+    func assertThrowsError(_ body: () async throws -> some Any, check: (Error) -> Void, file: StaticString = #filePath, line: UInt = #line) async {
+        do {
+            _ = try await body()
+            XCTFail("Expected an error", file: file, line: line)
+        } catch {
+            check(error)
         }
-        wait(for: [done], timeout: timeout)
-        return try XCTUnwrap(result).get()
     }
 }

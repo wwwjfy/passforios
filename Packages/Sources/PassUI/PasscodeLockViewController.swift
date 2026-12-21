@@ -205,8 +205,7 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
                 let myContext = LAContext()
                 // If the device passcode is not set, reset the app.
                 guard myContext.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
-                    passwordStore.erase()
-                    passcodeLockDidSucceed()
+                    eraseAndUnlock()
                     return
                 }
                 // If the device passcode is set, authentication is required.
@@ -214,8 +213,7 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
                     if success {
                         DispatchQueue.main.async {
                             // User authenticated successfully, take appropriate action
-                            self.passwordStore.erase()
-                            self.passcodeLockDidSucceed()
+                            self.eraseAndUnlock()
                         }
                     } else {
                         DispatchQueue.main.async {
@@ -227,6 +225,13 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
         )
         alert.addAction(UIAlertAction.dismiss())
         present(alert, animated: true, completion: nil)
+    }
+
+    private func eraseAndUnlock() {
+        Task {
+            await passwordStore.erase()
+            passcodeLockDidSucceed()
+        }
     }
 
     override public func textFieldShouldReturn(_ textField: UITextField) -> Bool {

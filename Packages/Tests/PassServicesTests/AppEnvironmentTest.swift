@@ -61,16 +61,17 @@ final class AppEnvironmentTest: XCTestCase {
         XCTAssertEqual(environment.passwordStore.gitSignatureForNow?.name, "Tester")
     }
 
-    func testEraseResetsTheSharedServices() throws {
+    func testEraseResetsTheSharedServices() async throws {
         try environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: RSA2048.publicKey)
         try environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: RSA2048.privateKey)
-        try environment.pgpAgent.initKeys()
+        try await environment.pgpAgent.initKeys()
         environment.passcodeLock.save(passcode: "1234")
         settings.gitUsername = "user"
 
-        environment.passwordStore.erase()
+        await environment.passwordStore.erase()
 
-        XCTAssertFalse(environment.pgpAgent.isInitialized)
+        let isInitialized = await environment.pgpAgent.isInitialized
+        XCTAssertFalse(isInitialized)
         XCTAssertFalse(environment.passcodeLock.hasPasscode)
         XCTAssertFalse(keychain.contains(key: PGPKey.PUBLIC.getKeychainKey()))
         XCTAssertEqual(settings.gitUsername, InMemorySettings().gitUsername)

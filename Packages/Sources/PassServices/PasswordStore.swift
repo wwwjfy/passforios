@@ -54,8 +54,9 @@ public class PasswordStore {
         repository.storeURL
     }
 
-    public var gitRepository: (any GitRepository)? {
-        repository.gitRepository
+    /// Whether there is a repository to commit to.
+    public var isRepositoryOpen: Bool {
+        repository.isOpen
     }
 
     /// `nil` when the configured name or email is not a valid git signature.
@@ -68,11 +69,15 @@ public class PasswordStore {
     }
 
     public var numberOfCommits: Int? {
-        repository.numberOfCommits
+        get async {
+            await repository.numberOfCommits
+        }
     }
 
     public var numberOfLocalCommits: Int {
-        (try? repository.localCommits()).map(\.count) ?? 0
+        get async {
+            await (try? repository.localCommits()).map(\.count) ?? 0
+        }
     }
 
     public var lastSyncedTime: Date? {
@@ -93,12 +98,12 @@ public class PasswordStore {
         repository.exists
     }
 
-    public func getRecentCommits(count: Int) throws -> [GitCommit] {
-        try repository.recentCommits(count: count)
+    public func getRecentCommits(count: Int) async throws -> [GitCommit] {
+        try await repository.recentCommits(count: count)
     }
 
-    public func getLatestUpdateInfo(path: String) -> String {
-        guard let lastCommitDate = try? repository.lastCommitDate(path: path) else {
+    public func getLatestUpdateInfo(path: String) async -> String {
+        guard let lastCommitDate = try? await repository.lastCommitDate(path: path) else {
             return "Unknown".localize()
         }
         if Date().timeIntervalSince(lastCommitDate) <= 60 {
@@ -107,17 +112,18 @@ public class PasswordStore {
         return Self.dateFormatter.string(from: lastCommitDate)
     }
 
+    @MainActor
     public func cloneRepository(
         remoteRepoURL: URL,
         branchName: String,
         options: GitCredentialOptions = GitCredentialOptions(),
         transferProgressBlock: @escaping TransferProgressHandler = { _, _ in },
         checkoutProgressBlock: @escaping CheckoutProgressHandler = { _ in }
-    ) throws {
+    ) async throws {
         secrets.gitPassword = nil
         secrets.gitSSHPrivateKeyPassphrase = nil
         do {
-            try repository.clone(
+            try await repository.clone(
                 from: remoteRepoURL,
                 branchName: branchName,
                 options: options,
@@ -126,43 +132,37 @@ public class PasswordStore {
             )
         } catch {
             settings.lastSyncedTime = nil
-            DispatchQueue.main.async {
-                self.index.deleteAll()
-                self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
-            }
+            index.deleteAll()
+            notificationCenter.post(name: .passwordStoreUpdated, object: nil)
             throw error
         }
         settings.lastSyncedTime = Date()
-        DispatchQueue.main.async {
-            self.index.rebuild(from: self.storeURL)
-            self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
-        }
+        index.rebuild(from: storeURL)
+        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
     }
 
+    @MainActor
     public func pullRepository(
         options: GitCredentialOptions,
         progressBlock: @escaping TransferProgressHandler = { _, _ in }
-    ) throws {
-        try repository.pull(options: options, progressBlock: progressBlock)
+    ) async throws {
+        try await repository.pull(options: options, progressBlock: progressBlock)
         settings.lastSyncedTime = Date()
-        index.setAllSynced()
-        DispatchQueue.main.async {
-            self.index.rebuild(from: self.storeURL)
-            self.notificationCenter.post(name: .passwordStoreUpdated, object: nil)
-        }
+        index.rebuild(from: storeURL)
+        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
     }
 
     public func pushRepository(
         options: GitCredentialOptions,
         transferProgressBlock: @escaping PushProgressHandler = { _, _ in }
-    ) throws {
-        try repository.push(options: options, transferProgressBlock: transferProgressBlock)
+    ) async throws {
+        try await repository.push(options: options, transferProgressBlock: transferProgressBlock)
     }
 
     /// Discards the local commits and returns how many there were.
-    public func reset() throws -> Int {
-        let localCommitsCount = try repository.reset()
-        index.setAllSynced()
+    @MainActor
+    public func reset() async throws -> Int {
+        let localCommitsCount = try await repository.reset()
         index.rebuild(from: storeURL)
 
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
@@ -192,64 +192,55 @@ public class PasswordStore {
         index.entity(path: path)
     }
 
-    public func setAllSynced() {
-        index.setAllSynced()
-    }
-
     // MARK: - Passwords
 
-    public func add(password: Password, keyID: String? = nil) throws -> PasswordEntity? {
-        let saveURL = password.fileURL(in: storeURL)
-        try repository.createParentDirectories(of: saveURL)
-        try crypto.encrypt(password: password, keyID: keyID).write(to: saveURL)
-        try repository.add(path: password.path)
-        try repository.commit(message: "AddPassword.".localize(password.path))
+    @MainActor
+    public func add(password: Password, keyID: String? = nil) async throws -> PasswordEntity? {
+        let path = password.path
+        let encryptedData = try await crypto.encrypt(password.plainData, path: path, keyID: keyID)
+        try await repository.save(encryptedData, at: path, message: "AddPassword.".localize(path))
         let newPasswordEntity = try index.insert(password)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
     }
 
-    public func delete(passwordEntity: PasswordEntity) throws {
+    @MainActor
+    public func delete(passwordEntity: PasswordEntity) async throws {
         if !passwordEntity.children.isEmpty {
             throw AppError.cannotDeleteNonEmptyDirectory
         }
 
-        let deletedFileURL = passwordEntity.fileURL(in: storeURL)
-        let deletedFilePath = passwordEntity.path
-        if !passwordEntity.isDir {
-            try repository.rm(path: passwordEntity.path)
-        }
-        index.delete(passwordEntity)
-        try repository.removeEmptyParentDirectories(of: deletedFileURL)
-        try repository.commit(message: "RemovePassword.".localize(deletedFilePath))
+        let path = passwordEntity.path
+        try await repository.delete(path: path, isDirectory: passwordEntity.isDir, message: "RemovePassword.".localize(path))
+        index.delete(path: path)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
     }
 
-    public func edit(passwordEntity: PasswordEntity, password: Password, keyID: String? = nil) throws -> PasswordEntity? {
+    @MainActor
+    public func edit(passwordEntity: PasswordEntity, password: Password, keyID: String? = nil) async throws -> PasswordEntity? {
         guard !passwordEntity.isDir else {
             // caller should ensure this, so this is not a user-facing error
             throw AppError.other(message: "Cannot edit a directory")
         }
 
         var newPasswordEntity: PasswordEntity? = passwordEntity
-        let url = passwordEntity.fileURL(in: storeURL)
+        let oldPath = passwordEntity.path
+        let newPath = password.path
+        let changes = password.changed
 
-        if password.changed & PasswordChange.content.rawValue != 0 {
-            try crypto.encrypt(password: password, keyID: keyID).write(to: url)
-            try repository.add(path: passwordEntity.path)
-            try repository.commit(message: "EditPassword.".localize(passwordEntity.path))
-            index.markUnsynced(passwordEntity)
-            newPasswordEntity = passwordEntity
+        if changes & PasswordChange.content.rawValue != 0 {
+            let encryptedData = try await crypto.encrypt(password.plainData, path: newPath, keyID: keyID)
+            try await repository.save(encryptedData, at: oldPath, message: "EditPassword.".localize(oldPath))
+            newPasswordEntity = index.markUnsynced(path: oldPath) ?? passwordEntity
         }
 
-        if password.changed & PasswordChange.path.rawValue != 0 {
-            try repository.createParentDirectories(of: password.fileURL(in: storeURL))
+        if changes & PasswordChange.path.rawValue != 0 {
+            guard !index.contains(password) else {
+                throw AppError.passwordDuplicated
+            }
+            try await repository.move(from: oldPath, to: newPath, message: "RenamePassword.".localize(oldPath, newPath))
             newPasswordEntity = try index.insert(password)
-            try repository.mv(from: passwordEntity.path, to: password.path)
-            try repository.removeEmptyParentDirectories(of: url)
-            let deletedFilePath = passwordEntity.path
-            index.delete(passwordEntity)
-            try repository.commit(message: "RenamePassword.".localize(deletedFilePath, password.path))
+            index.delete(path: oldPath)
         }
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
@@ -268,10 +259,6 @@ public class PasswordStore {
             throw AppError.decryption
         }
         return try await crypto.decrypt(name: name, path: path, passphraseProvider: passphraseProvider, keyID: keyID)
-    }
-
-    public func encrypt(password: Password, keyID: String? = nil) throws -> Data {
-        try crypto.encrypt(password: password, keyID: keyID)
     }
 
     // MARK: - Secrets and erasing
@@ -295,6 +282,7 @@ public class PasswordStore {
     }
 
     /// Deletes the working copy and the index.
+    @MainActor
     public func eraseStoreData() {
         repository.removeWorkingCopy()
         index.deleteAll()
@@ -304,12 +292,13 @@ public class PasswordStore {
     }
 
     /// Deletes the store, every secret and all settings.
-    public func erase() {
+    @MainActor
+    public func erase() async {
         eraseStoreData()
         secrets.removeAll()
         settings.removeAll()
 
         passcodeLock.delete()
-        pgpAgent.uninitKeys()
+        await pgpAgent.uninitKeys()
     }
 }

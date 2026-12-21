@@ -48,23 +48,19 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
     private func savePGPKey(using keyImporter: PGPKeyImporter) {
         progressPresenter.setAppearance(.light)
         progressPresenter.show(status: "FetchingPgpKey".localize())
-        DispatchQueue.global(qos: .userInitiated).async { [unowned self] in
+        Task {
             Defaults.pgpKeySource = type(of: keyImporter).keySource
             do {
                 // Remove exiting passphrase
                 keychain.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
-                try keyImporter.importKeys()
-                try environment.pgpAgent.initKeys()
-                DispatchQueue.main.async {
-                    self.setPGPKeyTableViewCellDetailText()
-                    self.progressPresenter.flashSuccess("Success".localize())
-                    keyImporter.doAfterImport()
-                }
+                try await Task.detached(priority: .userInitiated) { try keyImporter.importKeys() }.value
+                try await environment.pgpAgent.initKeys()
+                setPGPKeyTableViewCellDetailText()
+                progressPresenter.flashSuccess("Success".localize())
+                keyImporter.doAfterImport()
             } catch {
-                DispatchQueue.main.async {
-                    self.pgpKeyTableViewCell.detailTextLabel?.text = "NotSet".localize()
-                    Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
-                }
+                pgpKeyTableViewCell.detailTextLabel?.text = "NotSet".localize()
+                Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
             }
         }
     }
@@ -101,18 +97,20 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
     }
 
     private func setPGPKeyTableViewCellDetailText() {
-        var label = "NotSet".localize()
+        Task {
+            var label = "NotSet".localize()
 
-        let keyID = (try? environment.pgpAgent.getShortKeyID()) ?? []
-        if keyID.count == 1 {
-            label = keyID.first ?? ""
-        } else if keyID.count > 1 {
-            label = "Multiple"
+            let keyID = await (try? environment.pgpAgent.getShortKeyID()) ?? []
+            if keyID.count == 1 {
+                label = keyID.first ?? ""
+            } else if keyID.count > 1 {
+                label = "Multiple"
+            }
+            if Defaults.isYubiKeyEnabled {
+                label += "+YubiKey"
+            }
+            pgpKeyTableViewCell.detailTextLabel?.text = label
         }
-        if Defaults.isYubiKeyEnabled {
-            label += "+YubiKey"
-        }
-        pgpKeyTableViewCell.detailTextLabel?.text = label
     }
 
     private func setPasswordRepositoryTableViewCellDetailText() {
@@ -222,9 +220,11 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
                         self.keychain.removeContent(for: PGPKey.PUBLIC.getKeychainKey())
                         self.keychain.removeContent(for: PGPKey.PRIVATE.getKeychainKey())
                         self.keychain.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
-                        self.environment.pgpAgent.uninitKeys()
-                        self.pgpKeyTableViewCell.detailTextLabel?.text = "NotSet".localize()
                         Defaults.pgpKeySource = nil
+                        Task {
+                            await self.environment.pgpAgent.uninitKeys()
+                            self.pgpKeyTableViewCell.detailTextLabel?.text = "NotSet".localize()
+                        }
                     }
                     self.present(alert, animated: true, completion: nil)
                 }

@@ -36,79 +36,143 @@ final class RepositoryServiceTest: XCTestCase {
         super.tearDown()
     }
 
-    func testWithoutWorkingCopy() {
+    func testWithoutWorkingCopy() async {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
 
         XCTAssertFalse(repository.exists)
-        XCTAssertNil(repository.gitRepository)
-        XCTAssertNil(repository.numberOfCommits)
-        XCTAssertThrowsError(try repository.localCommits()) { XCTAssertEqual($0 as? AppError, .repositoryNotSet) }
-        XCTAssertThrowsError(try repository.reset()) { XCTAssertEqual($0 as? AppError, .repositoryNotSet) }
-        XCTAssertThrowsError(try repository.commit(message: "message")) { XCTAssertEqual($0 as? AppError, .repositoryNotSet) }
+        XCTAssertFalse(repository.isOpen)
+        let numberOfCommits = await repository.numberOfCommits
+        XCTAssertNil(numberOfCommits)
+        await assertThrowsError({ try await repository.localCommits() }, check: { XCTAssertEqual($0 as? AppError, .repositoryNotSet) })
+        await assertThrowsError({ try await repository.reset() }, check: { XCTAssertEqual($0 as? AppError, .repositoryNotSet) })
+        await assertThrowsError({ try await repository.save(Data(), at: "a.gpg", message: "message") }, check: { XCTAssertEqual($0 as? AppError, .repositoryNotSet) })
+        XCTAssertFalse(repository.exists)
     }
 
-    func testCloneCommitAndReset() throws {
+    func testCloneCommitAndReset() async throws {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
-        try repository.clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
+        try await clone(into: repository)
         XCTAssertTrue(repository.exists)
-        let commitsAfterClone = try XCTUnwrap(repository.numberOfCommits)
+        let commitsAfterClone = try await numberOfCommits(of: repository)
+
+        try await repository.save(Data("content".utf8), at: "dir/file.gpg", message: "Add file")
 
         let fileURL = storeURL.appendingPathComponent("dir/file.gpg")
-        try repository.createParentDirectories(of: fileURL)
-        try Data("content".utf8).write(to: fileURL)
-        try repository.add(path: "dir/file.gpg")
-        try repository.commit(message: "Add file")
-
-        XCTAssertEqual(repository.numberOfCommits, commitsAfterClone + 1)
-        XCTAssertEqual(try repository.localCommits().count, 1)
-        XCTAssertEqual(try repository.reset(), 1)
-        XCTAssertEqual(try repository.localCommits().count, 0)
+        XCTAssertEqual(try Data(contentsOf: fileURL), Data("content".utf8))
+        let commitsAfterSave = try await numberOfCommits(of: repository)
+        XCTAssertEqual(commitsAfterSave, commitsAfterClone + 1)
+        let localCommits = try await repository.localCommits()
+        XCTAssertEqual(localCommits.map(\.message), ["Add file"])
+        let discardedCommits = try await repository.reset()
+        XCTAssertEqual(discardedCommits, 1)
+        let localCommitsAfterReset = try await repository.localCommits()
+        XCTAssertEqual(localCommitsAfterReset, [])
         XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
-    func testOpensExistingWorkingCopy() throws {
-        try RepositoryService(storeURL: storeURL, settings: settings)
-            .clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
+    func testOpensExistingWorkingCopy() async throws {
+        try await clone(into: RepositoryService(storeURL: storeURL, settings: settings))
 
         let reopened = RepositoryService(storeURL: storeURL, settings: settings)
 
-        XCTAssertNotNil(reopened.gitRepository)
-        XCTAssertNotNil(reopened.numberOfCommits)
+        XCTAssertTrue(reopened.isOpen)
+        let numberOfCommits = await reopened.numberOfCommits
+        XCTAssertNotNil(numberOfCommits)
     }
 
-    func testFailedCloneClosesPreviousRepository() throws {
+    func testFailedCloneClosesPreviousRepository() async throws {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
-        try repository.clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
+        try await clone(into: repository)
         let missingRemoteURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
 
-        XCTAssertThrowsError(
-            try repository.clone(from: missingRemoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
-        )
+        await assertThrowsError({ try await clone(into: repository, from: missingRemoteURL) }, check: { _ in })
 
         XCTAssertFalse(repository.exists)
-        XCTAssertNil(repository.gitRepository)
-        XCTAssertNil(repository.numberOfCommits)
+        XCTAssertFalse(repository.isOpen)
+        let numberOfCommits = await repository.numberOfCommits
+        XCTAssertNil(numberOfCommits)
     }
 
-    func testRemoveWorkingCopy() throws {
+    func testRemoveWorkingCopy() async throws {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
-        try repository.clone(from: Self.remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
+        try await clone(into: repository)
 
         repository.removeWorkingCopy()
 
         XCTAssertFalse(repository.exists)
-        XCTAssertNil(repository.gitRepository)
+        XCTAssertFalse(repository.isOpen)
     }
 
-    func testRemoveEmptyParentDirectoriesStopsAtNonEmptyDirectory() throws {
+    func testDeleteAndMoveRemoveOnlyEmptyParentDirectories() async throws {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
-        let fileURL = storeURL.appendingPathComponent("a/b/c/file.gpg")
-        try repository.createParentDirectories(of: fileURL)
-        try Data().write(to: storeURL.appendingPathComponent("a/keep.gpg"))
+        try await clone(into: repository)
+        for path in ["a/b/c/deleted.gpg", "a/d/moved.gpg", "a/keep.gpg"] {
+            try await repository.save(Data(path.utf8), at: path, message: "Add")
+        }
 
-        try repository.removeEmptyParentDirectories(of: fileURL)
+        try await repository.delete(path: "a/b/c/deleted.gpg", isDirectory: false, message: "Delete")
+        try await repository.move(from: "a/d/moved.gpg", to: "e/f/moved.gpg", message: "Move")
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: storeURL.appendingPathComponent("a/b").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: storeURL.appendingPathComponent("a/d").path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: storeURL.appendingPathComponent("a/keep.gpg").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: storeURL.appendingPathComponent("e/f/moved.gpg").path))
+        let localCommits = try await repository.localCommits()
+        XCTAssertEqual(localCommits.count, 5)
+    }
+
+    func testWorkingCopyIsUntouchedWithoutValidSignature() async throws {
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
+        try await clone(into: repository)
+        try await repository.save(Data("old".utf8), at: "a.gpg", message: "Add")
+        settings.gitSignatureName = "<>"
+        XCTAssertNil(repository.signatureForNow)
+
+        for change in [
+            { try await repository.save(Data("new".utf8), at: "a.gpg", message: "Edit") },
+            { try await repository.move(from: "a.gpg", to: "b.gpg", message: "Move") },
+            { try await repository.delete(path: "a.gpg", isDirectory: false, message: "Delete") },
+        ] {
+            await assertThrowsError(change, check: { XCTAssertEqual($0 as? AppError, .repositoryNotSet) })
+        }
+
+        XCTAssertEqual(try Data(contentsOf: storeURL.appendingPathComponent("a.gpg")), Data("old".utf8))
+    }
+
+    func testConcurrentChangesAreCommittedSeparately() async throws {
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
+        try await clone(into: repository)
+
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for index in 0 ..< 20 {
+                group.addTask { try await repository.save(Data("\(index)".utf8), at: "\(index).gpg", message: "\(index)") }
+            }
+            try await group.waitForAll()
+        }
+
+        let localCommits = try await repository.localCommits()
+        XCTAssertEqual(Set(localCommits.map(\.message)), Set((0 ..< 20).map { "\($0)" }))
+    }
+
+    @MainActor
+    func testGitOperationsRunOffTheMainThread() async throws {
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
+
+        let isMainThread = await Self.isMainThread(on: repository)
+
+        XCTAssertFalse(isMainThread)
+    }
+
+    private static func isMainThread(on _: isolated RepositoryService) -> Bool {
+        Thread.isMainThread
+    }
+
+    private func clone(into repository: RepositoryService, from remoteURL: URL = remoteURL) async throws {
+        try await repository.clone(from: remoteURL, branchName: "main", options: GitCredentialOptions(), transferProgressBlock: { _, _ in }, checkoutProgressBlock: { _ in })
+    }
+
+    private func numberOfCommits(of repository: RepositoryService) async throws -> Int {
+        let numberOfCommits = await repository.numberOfCommits
+        return try XCTUnwrap(numberOfCommits)
     }
 }

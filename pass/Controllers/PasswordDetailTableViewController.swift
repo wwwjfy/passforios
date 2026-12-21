@@ -214,27 +214,24 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
     private func saveEditPassword(password: Password, keyID: String? = nil) {
         progressPresenter.show(status: "Saving".localize())
-        do {
-            passwordEntity = try passwordStore.edit(passwordEntity: passwordEntity!, password: password, keyID: keyID)
-            setTableData()
-            tableView.reloadData()
-            progressPresenter.flashSuccess("Success".localize())
-        } catch let AppError.pgpPublicKeyNotFound(keyID: key) {
-            DispatchQueue.main.async {
+        Task {
+            do {
+                passwordEntity = try await passwordStore.edit(passwordEntity: passwordEntity!, password: password, keyID: keyID)
+                setTableData()
+                tableView.reloadData()
+                progressPresenter.flashSuccess("Success".localize())
+            } catch let AppError.pgpPublicKeyNotFound(keyID: key) {
                 // alert: cancel or select keys
-                self.progressPresenter.dismiss()
+                progressPresenter.dismiss()
                 let alert = UIAlertController(title: "Cannot Edit Password", message: AppError.pgpPublicKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction.cancelAndPopView(controller: self))
-                let selectKey = UIAlertAction.selectKey(controller: self, pgpAgent: self.environment.pgpAgent) { action in
+                let selectKey = UIAlertAction.selectKey(controller: self, pgpAgent: environment.pgpAgent) { action in
                     self.saveEditPassword(password: password, keyID: action.title)
                 }
                 alert.addAction(selectKey)
 
-                self.present(alert, animated: true, completion: nil)
-            }
-            return
-        } catch {
-            DispatchQueue.main.async {
+                present(alert, animated: true, completion: nil)
+            } catch {
                 Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
             }
         }
@@ -242,12 +239,14 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
     @IBAction
     private func deletePassword(segue _: UIStoryboardSegue) {
-        do {
-            try passwordStore.delete(passwordEntity: passwordEntity!)
-        } catch {
-            Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
+        Task {
+            do {
+                try await passwordStore.delete(passwordEntity: passwordEntity!)
+            } catch {
+                Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
+            }
+            _ = navigationController?.popViewController(animated: true)
         }
-        _ = navigationController?.popViewController(animated: true)
     }
 
     private func setTableData() {
@@ -384,11 +383,13 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
         // commit the change of HOTP counter
         if password!.changed != 0 {
-            do {
-                passwordEntity = try passwordStore.edit(passwordEntity: passwordEntity!, password: password!)
-                progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
-            } catch {
-                progressPresenter.flashError(error.localizedDescription)
+            Task {
+                do {
+                    passwordEntity = try await passwordStore.edit(passwordEntity: passwordEntity!, password: password!)
+                    progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
+                } catch {
+                    progressPresenter.flashError(error.localizedDescription)
+                }
             }
         }
     }
@@ -500,8 +501,11 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
             footerLabel.numberOfLines = 0
             footerLabel.font = UIFont.preferredFont(forTextStyle: .footnote)
             footerLabel.textColor = UIColor.gray
-            let dateString = passwordStore.getLatestUpdateInfo(path: password!.path)
-            footerLabel.text = "LastUpdated".localize(dateString)
+            let path = password!.path
+            Task {
+                let dateString = await passwordStore.getLatestUpdateInfo(path: path)
+                footerLabel.text = "LastUpdated".localize(dateString)
+            }
             view.addSubview(footerLabel)
             return view
         }

@@ -18,28 +18,21 @@ func encryptPassword(
     keyID: String? = nil,
     completion: @escaping (() -> Void)
 ) {
-    DispatchQueue.global(qos: .userInitiated).async {
+    Task { @MainActor in
         do {
-            _ = try environment.passwordStore.add(password: password, keyID: keyID)
-            DispatchQueue.main.async {
-                completion()
-            }
+            _ = try await environment.passwordStore.add(password: password, keyID: keyID)
+            completion()
         } catch let AppError.pgpPublicKeyNotFound(keyID: key) {
-            DispatchQueue.main.async {
-                let alert = UIAlertController(title: "Cannot Encrypt Password", message: AppError.pgpPublicKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction.cancelAndPopView(controller: controller))
-                let selectKey = UIAlertAction.selectKey(controller: controller, pgpAgent: environment.pgpAgent) { action in
-                    encryptPassword(in: controller, with: password, environment: environment, keyID: action.title, completion: completion)
-                }
-                alert.addAction(selectKey)
+            let alert = UIAlertController(title: "Cannot Encrypt Password", message: AppError.pgpPublicKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction.cancelAndPopView(controller: controller))
+            let selectKey = UIAlertAction.selectKey(controller: controller, pgpAgent: environment.pgpAgent) { action in
+                encryptPassword(in: controller, with: password, environment: environment, keyID: action.title, completion: completion)
+            }
+            alert.addAction(selectKey)
 
-                controller.present(alert, animated: true)
-            }
-            return
+            controller.present(alert, animated: true)
         } catch {
-            DispatchQueue.main.async {
-                Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: controller, completion: nil)
-            }
+            Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: controller, completion: nil)
         }
     }
 }

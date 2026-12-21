@@ -51,17 +51,18 @@ public final class PasswordIndex {
         await context.perform { [context] in PasswordEntity.fetch(by: path, in: context)?.name }
     }
 
-    public func setAllSynced() {
-        context.performAndWait {
-            _ = PasswordEntity.updateAllToSynced(in: context)
-            persistence.save()
-        }
+    public func contains(_ password: Password) -> Bool {
+        context.performAndWait { PasswordEntity.exists(password: password, in: context) }
     }
 
-    public func markUnsynced(_ entity: PasswordEntity) {
+    /// Returns the entity at `path`, or `nil` if it is not indexed (anymore).
+    @discardableResult
+    public func markUnsynced(path: String) -> PasswordEntity? {
         context.performAndWait {
-            entity.isSynced = false
+            let entity = PasswordEntity.fetch(by: path, in: context)
+            entity?.isSynced = false
             persistence.save()
+            return entity
         }
     }
 
@@ -117,10 +118,12 @@ public final class PasswordIndex {
         }
     }
 
-    /// Deletes `entity` and the ancestors it leaves empty.
-    public func delete(_ entity: PasswordEntity) {
+    /// Deletes the entity at `path` and the ancestors it leaves empty.
+    public func delete(path: String) {
         context.performAndWait {
-            PasswordEntity.deleteRecursively(entity: entity, in: context)
+            if let entity = PasswordEntity.fetch(by: path, in: context) {
+                PasswordEntity.deleteRecursively(entity: entity, in: context)
+            }
             persistence.save()
         }
     }

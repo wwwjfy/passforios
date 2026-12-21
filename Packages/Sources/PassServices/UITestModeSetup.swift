@@ -12,8 +12,8 @@ import PassGit
 import PassStorage
 
 extension UITestMode {
-    /// Wipes the test container, the test defaults suite and `keychain`, and creates an empty repository when
-    /// `environment` has keys to seed. Does nothing unless test mode is enabled. Call it before the store is opened.
+    /// Wipes the test container, the test defaults suite and `keychain`, and creates a repository with
+    /// the passwords from `environment` when it has keys to seed. Does nothing unless test mode is enabled. Call it before the store is opened.
     static func reset(settings: Settings, keychain: KeyStore, environment: [String: String] = ProcessInfo.processInfo.environment) throws {
         #if DEBUG
             guard isEnabled else {
@@ -26,21 +26,23 @@ extension UITestMode {
             UserDefaults.standard.removePersistentDomain(forName: defaultsSuiteName)
             keychain.removeAllContent()
             settings.isHidePasswordImagesOn = true
-            if keys(in: environment) != nil {
+            if let keys = keys(in: environment) {
                 try GitBackend.initializeEmptyRepository(at: Globals.repositoryURL)
+                let passwords = try decodePasswords(environment[EnvironmentKey.passwords])
+                try seedRepository(passwords: passwords, publicKey: keys.publicKey, privateKey: keys.privateKey, armored: settings.encryptInArmored)
             }
         #endif
     }
 
-    /// Seeds keys and passwords from the process `environment` into the store `reset` created. Does nothing unless test
+    /// Seeds the keys from the process `environment` and indexes the passwords `reset` committed. Does nothing unless test
     /// mode is enabled.
     static func seed(_ appEnvironment: AppEnvironment, from environment: [String: String] = ProcessInfo.processInfo.environment) throws {
         #if DEBUG
             guard isEnabled, let keys = keys(in: environment) else {
                 return
             }
-            try seedKeys(publicKey: keys.publicKey, privateKey: keys.privateKey, passphrase: environment[EnvironmentKey.pgpPassphrase], in: appEnvironment)
-            try seedRepository(passwords: decodePasswords(environment[EnvironmentKey.passwords]), in: appEnvironment)
+            seedKeys(publicKey: keys.publicKey, privateKey: keys.privateKey, passphrase: environment[EnvironmentKey.pgpPassphrase], in: appEnvironment)
+            seedIndex(of: appEnvironment)
         #endif
     }
 
@@ -52,7 +54,7 @@ extension UITestMode {
     }
 
     #if DEBUG
-        private static func seedKeys(publicKey: String, privateKey: String, passphrase: String?, in appEnvironment: AppEnvironment) throws {
+        private static func seedKeys(publicKey: String, privateKey: String, passphrase: String?, in appEnvironment: AppEnvironment) {
             let keychain = appEnvironment.keychain
             keychain.add(string: publicKey, for: PGPKey.PUBLIC.getKeychainKey())
             keychain.add(string: privateKey, for: PGPKey.PRIVATE.getKeychainKey())
@@ -61,7 +63,6 @@ extension UITestMode {
                 appEnvironment.settings.isRememberPGPPassphraseOn = true
                 keychain.add(string: passphrase, for: AppKeychain.getPGPKeyPassphraseKey(keyID: ""))
             }
-            try appEnvironment.pgpAgent.initKeys()
         }
 
         static func decodePasswords(_ json: String?) throws -> [String: String] {
@@ -71,15 +72,27 @@ extension UITestMode {
             return try JSONDecoder().decode([String: String].self, from: data)
         }
 
-        private static func seedRepository(passwords: [String: String], in appEnvironment: AppEnvironment) throws {
-            let store = appEnvironment.passwordStore
-            let keyIDs = try appEnvironment.pgpAgent.getKeyID().joined(separator: "\n")
-            try keyIDs.write(to: store.storeURL.appendingPathComponent(".gpg-id"), atomically: true, encoding: .utf8)
-            try store.gitRepository?.add(path: ".gpg-id")
-            for (path, plainText) in passwords.sorted(by: { $0.key < $1.key }) {
-                let name = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
-                _ = try store.add(password: Password(name: name, path: path, plainText: plainText))
+        private static func seedRepository(passwords: [String: String], publicKey: String, privateKey: String, armored: Bool) throws {
+            let storeURL = Globals.repositoryURL
+            let repository = try GitBackend.openRepository(at: storeURL)
+            let pgpInterface = try makePGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey)
+            var files = try passwords.mapValues { try pgpInterface.encrypt(plainData: Data($0.utf8), keyID: nil, armored: armored) }
+            files[".gpg-id"] = Data(pgpInterface.keyID.joined(separator: "\n").utf8)
+            for (path, content) in files.sorted(by: { $0.key < $1.key }) {
+                let url = storeURL.appendingPathComponent(path)
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try content.write(to: url)
+                try repository.add(path: path)
             }
+            _ = try repository.commit(name: Globals.gitSignatureDefaultName, email: Globals.gitSignatureDefaultEmail, message: "Seed")
+        }
+
+        /// The passwords show as not synced, like passwords added in the app.
+        private static func seedIndex(of appEnvironment: AppEnvironment) {
+            let context = appEnvironment.persistence.viewContext()
+            PasswordEntity.initPasswordEntityCoreData(url: appEnvironment.passwordStore.storeURL, in: context)
+            PasswordEntity.fetchAll(in: context).forEach { $0.isSynced = false }
+            appEnvironment.persistence.save()
         }
     #endif
 }

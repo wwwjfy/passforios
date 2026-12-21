@@ -50,21 +50,25 @@ public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling
             completion(SyncRepositoryIntentResponse(code: .noPassphrase, userActivity: nil))
             return
         }
-        do {
-            try passwordStore.pullRepository(options: gitCredential.getCredentialOptions())
-        } catch {
-            completion(SyncRepositoryIntentResponse(code: .pullFailed, userActivity: nil))
-            return
+        Task {
+            await completion(SyncRepositoryIntentResponse(code: syncRepository(), userActivity: nil))
         }
-        if passwordStore.numberOfLocalCommits > 0 {
+    }
+
+    private func syncRepository() async -> SyncRepositoryIntentResponseCode {
+        do {
+            try await passwordStore.pullRepository(options: gitCredential.getCredentialOptions())
+        } catch {
+            return .pullFailed
+        }
+        if await passwordStore.numberOfLocalCommits > 0 {
             do {
-                try passwordStore.pushRepository(options: gitCredential.getCredentialOptions())
+                try await passwordStore.pushRepository(options: gitCredential.getCredentialOptions())
             } catch {
-                completion(SyncRepositoryIntentResponse(code: .pushFailed, userActivity: nil))
-                return
+                return .pushFailed
             }
         }
-        completion(SyncRepositoryIntentResponse(code: .success, userActivity: nil))
+        return .success
     }
 
     private var isPasswordRemembered: Bool {

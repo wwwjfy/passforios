@@ -55,32 +55,27 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
         indicator.startAnimating()
 
         // reload the table
-        DispatchQueue.global(qos: .userInitiated).async {
-            let passwords = self.numberOfPasswordsString()
-            let size = self.sizeOfRepositoryString()
-            let localCommits = String(self.passwordStore.numberOfLocalCommits)
-            let lastSynced = self.lastSyncedTimeString()
-            let commits = self.numberOfCommitsString()
+        Task {
+            let passwords = numberOfPasswordsString()
+            let size = await sizeOfRepositoryString()
+            let localCommits = await String(passwordStore.numberOfLocalCommits)
+            let lastSynced = lastSyncedTimeString()
+            let commits = await numberOfCommitsString()
 
-            DispatchQueue.main.async { [weak self] in
-                guard let strongSelf = self else {
-                    return
-                }
-                let type = UITableViewCell.AccessoryType.none
-                strongSelf.tableData = [
-                    // section 0
-                    [
-                        [.style: CellDataStyle.value1, .accessoryType: type, .title: "Passwords".localize(), .detailText: passwords],
-                        [.style: CellDataStyle.value1, .accessoryType: type, .title: "Size".localize(), .detailText: size],
-                        [.style: CellDataStyle.value1, .accessoryType: type, .title: "LocalCommits".localize(), .detailText: localCommits],
-                        [.style: CellDataStyle.value1, .accessoryType: type, .title: "LastSynced".localize(), .detailText: lastSynced],
-                        [.style: CellDataStyle.value1, .accessoryType: type, .title: "Commits".localize(), .detailText: commits],
-                        [.title: "CommitLogs".localize(), .action: "segue", .link: "showCommitLogsSegue"],
-                    ],
-                ]
-                strongSelf.indicator.stopAnimating()
-                strongSelf.tableView.reloadData()
-            }
+            let type = UITableViewCell.AccessoryType.none
+            tableData = [
+                // section 0
+                [
+                    [.style: CellDataStyle.value1, .accessoryType: type, .title: "Passwords".localize(), .detailText: passwords],
+                    [.style: CellDataStyle.value1, .accessoryType: type, .title: "Size".localize(), .detailText: size],
+                    [.style: CellDataStyle.value1, .accessoryType: type, .title: "LocalCommits".localize(), .detailText: localCommits],
+                    [.style: CellDataStyle.value1, .accessoryType: type, .title: "LastSynced".localize(), .detailText: lastSynced],
+                    [.style: CellDataStyle.value1, .accessoryType: type, .title: "Commits".localize(), .detailText: commits],
+                    [.title: "CommitLogs".localize(), .action: "segue", .link: "showCommitLogsSegue"],
+                ],
+            ]
+            indicator.stopAnimating()
+            tableView.reloadData()
         }
     }
 
@@ -90,8 +85,10 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
         return formatter.string(from: NSNumber(value: passwordStore.numberOfPasswords)) ?? ""
     }
 
-    private func sizeOfRepositoryString() -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(passwordStore.sizeOfRepositoryByteCount), countStyle: ByteCountFormatter.CountStyle.file)
+    private func sizeOfRepositoryString() async -> String {
+        let passwordStore = passwordStore
+        let size = await Task.detached { passwordStore.sizeOfRepositoryByteCount }.value
+        return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: ByteCountFormatter.CountStyle.file)
     }
 
     private func lastSyncedTimeString() -> String {
@@ -104,8 +101,8 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
         return formatter.string(from: date)
     }
 
-    private func numberOfCommitsString() -> String {
-        if let numberOfCommits = passwordStore.numberOfCommits {
+    private func numberOfCommitsString() async -> String {
+        if let numberOfCommits = await passwordStore.numberOfCommits {
             return String(numberOfCommits)
         }
         return Self.VALUE_NOT_AVAILABLE

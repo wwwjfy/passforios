@@ -169,11 +169,9 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
         }
         tabBarItem.scrollEdgeAppearance = tabBarItem.standardAppearance
 
-        let numberOfLocalCommits = passwordStore.numberOfLocalCommits
-        if numberOfLocalCommits != 0 {
-            tabBarItem.badgeValue = "\(numberOfLocalCommits)"
-        } else {
-            tabBarItem.badgeValue = nil
+        Task {
+            let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
+            tabBarItem.badgeValue = numberOfLocalCommits != 0 ? "\(numberOfLocalCommits)" : nil
         }
     }
 
@@ -199,13 +197,14 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
             return
         }
 
-        guard passwordStore.numberOfLocalCommits != 0 else {
-            return
+        Task {
+            guard await passwordStore.numberOfLocalCommits != 0 else {
+                return
+            }
+            let tapNavigationBarGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(didTapNavigationBar))
+            tapNavigationBarGestureRecognizer.cancelsTouchesInView = false
+            navigationBar.addGestureRecognizer(tapNavigationBarGestureRecognizer)
         }
-
-        let tapNavigationBarGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(didTapNavigationBar))
-        tapNavigationBarGestureRecognizer.cancelsTouchesInView = false
-        navigationBar.addGestureRecognizer(tapNavigationBarGestureRecognizer)
     }
 
     private func isRootViewController() -> Bool {
@@ -364,7 +363,7 @@ extension PasswordNavigationViewController {
                 return false
             }
         } else if identifier == "addPasswordSegue" {
-            guard environment.pgpAgent.isPrepared, passwordStore.gitRepository != nil else {
+            guard environment.pgpAgent.isPrepared, passwordStore.isRepositoryOpen else {
                 Utils.alert(title: "CannotAddPassword".localize(), message: "MakeSurePgpAndGitProperlySet.".localize(), controller: self)
                 return false
             }
@@ -525,15 +524,15 @@ extension PasswordNavigationViewController {
         Task { [unowned self] in
             do {
                 try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
-                    try self.passwordStore.pullRepository(options: options) { progress, _ in
+                    try await self.passwordStore.pullRepository(options: options) { progress, _ in
                         DispatchQueue.main.async {
                             progressPresenter.showProgress(progress.receivedFraction, status: "PullingFromRemoteRepository".localize())
                         }
                     }
                 }
-                if passwordStore.numberOfLocalCommits > 0 {
+                if await passwordStore.numberOfLocalCommits > 0 {
                     try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
-                        try self.passwordStore.pushRepository(options: options) { progress, _ in
+                        try await self.passwordStore.pushRepository(options: options) { progress, _ in
                             DispatchQueue.main.async {
                                 progressPresenter.showProgress(progress.fractionCompleted, status: "PushingToRemoteRepository".localize())
                             }

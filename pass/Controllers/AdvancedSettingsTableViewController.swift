@@ -64,11 +64,13 @@ class AdvancedSettingsTableViewController: UITableViewController, EnvironmentRec
         if tableView.cellForRow(at: indexPath) == eraseDataTableViewCell {
             let alert = UIAlertController(title: "ErasePasswordStoreData?".localize(), message: "EraseExplanation.".localize(), preferredStyle: UIAlertController.Style.alert)
             alert.addAction(
-                UIAlertAction(title: "ErasePasswordStoreData".localize(), style: UIAlertAction.Style.destructive) { [unowned self] _ in
+                UIAlertAction(title: "ErasePasswordStoreData".localize(), style: UIAlertAction.Style.destructive) { [self] _ in
                     progressPresenter.show(status: "Erasing...".localize())
-                    passwordStore.erase()
-                    navigationController!.popViewController(animated: true)
-                    progressPresenter.flashSuccess("Done".localize())
+                    Task {
+                        await passwordStore.erase()
+                        navigationController?.popViewController(animated: true)
+                        progressPresenter.flashSuccess("Done".localize())
+                    }
                 }
             )
             alert.addAction(UIAlertAction.dismiss())
@@ -76,14 +78,16 @@ class AdvancedSettingsTableViewController: UITableViewController, EnvironmentRec
         } else if tableView.cellForRow(at: indexPath) == discardChangesTableViewCell {
             let alert = UIAlertController(title: "DiscardAllLocalChanges?".localize(), message: "DiscardExplanation.".localize(), preferredStyle: UIAlertController.Style.alert)
             alert.addAction(
-                UIAlertAction(title: "DiscardAllLocalChanges".localize(), style: UIAlertAction.Style.destructive) { [unowned self] _ in
+                UIAlertAction(title: "DiscardAllLocalChanges".localize(), style: UIAlertAction.Style.destructive) { [self] _ in
                     progressPresenter.show(status: "Resetting...".localize())
-                    do {
-                        let numberDiscarded = try passwordStore.reset()
-                        navigationController!.popViewController(animated: true)
-                        progressPresenter.flashSuccess("DiscardedCommits(%d)".localize(numberDiscarded))
-                    } catch {
-                        Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
+                    Task {
+                        do {
+                            let numberDiscarded = try await passwordStore.reset()
+                            navigationController?.popViewController(animated: true)
+                            progressPresenter.flashSuccess("DiscardedCommits(%d)".localize(numberDiscarded))
+                        } catch {
+                            Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
+                        }
                     }
                 }
             )

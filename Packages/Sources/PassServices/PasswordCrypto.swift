@@ -40,12 +40,13 @@ public struct PasswordCrypto {
         return Password(name: name, path: path, plainText: plainText)
     }
 
-    public func encrypt(password: Password, keyID: String? = nil) throws -> Data {
+    /// Encrypts the content of the password file at `path`.
+    public func encrypt(_ plainData: Data, path: String, keyID: String? = nil) async throws -> Data {
         if settings.isEnableGPGIDOn {
-            let keyID = keyID ?? gpgID(for: password.fileURL(in: storeURL))
-            return try pgpAgent.encrypt(plainData: password.plainData, keyID: keyID)
+            let keyID = keyID ?? gpgID(for: storeURL.appendingPathComponent(path))
+            return try await pgpAgent.encrypt(plainData: plainData, keyID: keyID)
         }
-        return try pgpAgent.encrypt(plainData: password.plainData)
+        return try await pgpAgent.encrypt(plainData: plainData)
     }
 
     /// The content of the nearest `.gpg-id` from `url` up to the store root, or an empty string if there is none.

@@ -65,18 +65,17 @@ public struct GitCredential {
         }
     }
 
-    /// Runs the remote `operation` on a background queue with this credential. The backend asks for credentials
-    /// synchronously, so when a password has to be entered, the operation is stopped, the user is asked through
+    /// Runs the remote `operation` with this credential. The backend asks for credentials synchronously, so when a password has to be entered, the operation is stopped, the user is asked through
     /// `passphraseProvider` and the operation runs again with the answer. If the user cancels, the error of the stopped
     /// operation is thrown.
     public func withCredentialOptions<T>(
         passphraseProvider: PassphraseProvider,
-        operation: @escaping (GitCredentialOptions) throws -> T
+        operation: (GitCredentialOptions) async throws -> T
     ) async throws -> T {
         let session = makeSession()
         while true {
             do {
-                return try await Self.runInBackground { try operation(session.options) }
+                return try await operation(session.options)
             } catch {
                 guard let request = session.takePasswordRequest(),
                       let password = await passphraseProvider.passphrase(for: .git(message: request.message), prefill: request.lastPassword) else {
@@ -98,14 +97,6 @@ public struct GitCredential {
 
     func makeSession() -> GitCredentialSession {
         GitCredentialSession(credentialType: credentialType, keyStore: keyStore)
-    }
-
-    private static func runInBackground<T>(_ body: @escaping () throws -> T) async throws -> T {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(with: Result { try body() })
-            }
-        }
     }
 }
 
