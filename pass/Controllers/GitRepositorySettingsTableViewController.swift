@@ -214,7 +214,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
 
                 let gpgIDFile = self.passwordStore.storeURL.appendingPathComponent(".gpg-id").path
                 guard FileManager.default.fileExists(atPath: gpgIDFile) else {
-                    self.passwordStore.eraseStoreData()
+                    await self.passwordStore.eraseStoreData()
                     self.progressPresenter.dismiss {
                         DispatchQueue.main.async {
                             Utils.alert(title: "Error".localize(), message: "NoProperPassRepo.".localize(), controller: self)
@@ -228,13 +228,13 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
                 }
             } catch {
                 self.progressPresenter.dismiss {
-                    self.passwordStore.eraseStoreData()
                     let error = error as NSError
                     var message = error.localizedDescription
                     if let underlyingError = error.userInfo[NSUnderlyingErrorKey] as? NSError {
                         message = "\(message)\n\("UnderlyingError".localize(underlyingError.localizedDescription))"
                     }
-                    DispatchQueue.main.async {
+                    Task {
+                        await self.passwordStore.eraseStoreData()
                         Utils.alert(title: "Error".localize(), message: message, controller: self)
                     }
                 }

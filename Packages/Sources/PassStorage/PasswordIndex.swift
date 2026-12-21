@@ -11,11 +11,12 @@ import PassCore
 
 /// The Core Data index of the password files, derived from the repository's working tree.
 ///
-/// Every method runs on the queue of the view context, so it can be called from any thread. The returned entities belong
-/// to the view context: read them on the main thread.
+/// Lookups run on the queue of the view context, so they can be called from any thread. The returned entities belong to the
+/// view context: read them on the main thread. Changes wait for a running `rebuild(from:)`, since it replaces all entities.
 public final class PasswordIndex {
     private let persistence: PersistenceController
     let context: NSManagedObjectContext
+    @MainActor private var rebuildTask: Task<Void, Never>?
 
     public init(persistence: PersistenceController) {
         self.persistence = persistence
@@ -51,80 +52,97 @@ public final class PasswordIndex {
         await context.perform { [context] in PasswordEntity.fetch(by: path, in: context)?.name }
     }
 
-    public func contains(_ password: Password) -> Bool {
-        context.performAndWait { PasswordEntity.exists(password: password, in: context) }
+    @MainActor
+    public func contains(_ password: Password) async -> Bool {
+        await waitForRebuild()
+        return PasswordEntity.exists(password: password, in: context)
     }
 
     /// Returns the entity at `path`, or `nil` if it is not indexed (anymore).
+    @MainActor
     @discardableResult
-    public func markUnsynced(path: String) -> PasswordEntity? {
-        context.performAndWait {
-            let entity = PasswordEntity.fetch(by: path, in: context)
-            entity?.isSynced = false
-            persistence.save()
-            return entity
-        }
+    public func markUnsynced(path: String) async -> PasswordEntity? {
+        await waitForRebuild()
+        let entity = PasswordEntity.fetch(by: path, in: context)
+        entity?.isSynced = false
+        persistence.save()
+        return entity
     }
 
-    /// Replaces the index with the password files found in `repositoryURL`.
-    public func rebuild(from repositoryURL: URL) {
-        context.performAndWait {
-            PasswordEntity.deleteAll(in: context)
-            persistence.save()
-            PasswordEntity.initPasswordEntityCoreData(url: repositoryURL, in: context)
-            persistence.save()
+    /// Replaces the index with the password files found in `repositoryURL`, on a background context. Lookups find the
+    /// previous entities until all new ones are saved. Entities fetched before keep their values but are not indexed anymore.
+    @MainActor
+    public func rebuild(from repositoryURL: URL) async {
+        await waitForRebuild()
+        let task = Task { @MainActor in
+            let context = persistence.newBackgroundContext()
+            await context.perform {
+                PasswordEntity.fetchAll(in: context).forEach(context.delete)
+                PasswordEntity.initPasswordEntityCoreData(url: repositoryURL, in: context)
+                PersistenceController.save(context)
+            }
+            rebuildTask = nil
         }
+        rebuildTask = task
+        await task.value
     }
 
-    public func deleteAll() {
-        context.performAndWait {
-            PasswordEntity.deleteAll(in: context)
-            persistence.save()
-        }
+    @MainActor
+    public func deleteAll() async {
+        await waitForRebuild()
+        PasswordEntity.deleteAll(in: context)
+        persistence.save()
     }
 
     /// Inserts `password` and the directories above it that are not indexed yet; marks the existing ones unsynced.
-    public func insert(_ password: Password) throws -> PasswordEntity? {
-        try context.performAndWait {
-            guard !PasswordEntity.exists(password: password, in: context) else {
-                throw AppError.passwordDuplicated
-            }
-
-            var paths: [String] = []
-            var path = password.path
-            while !path.isEmpty {
-                paths.append(path)
-                path = (path as NSString).deletingLastPathComponent
-            }
-
-            var parentPasswordEntity: PasswordEntity?
-            for (index, path) in paths.reversed().enumerated() {
-                if index == paths.count - 1 {
-                    let passwordEntity = PasswordEntity.insert(name: password.name, path: path, isDir: false, into: context)
-                    passwordEntity.parent = parentPasswordEntity
-                    parentPasswordEntity = passwordEntity
-                } else if let passwordEntity = PasswordEntity.fetch(by: path, isDir: true, in: context) {
-                    passwordEntity.isSynced = false
-                    parentPasswordEntity = passwordEntity
-                } else {
-                    let name = (path as NSString).lastPathComponent
-                    let passwordEntity = PasswordEntity.insert(name: name, path: path, isDir: true, into: context)
-                    passwordEntity.parent = parentPasswordEntity
-                    parentPasswordEntity = passwordEntity
-                }
-            }
-            persistence.save()
-            return parentPasswordEntity
+    @MainActor
+    public func insert(_ password: Password) async throws -> PasswordEntity? {
+        await waitForRebuild()
+        guard !PasswordEntity.exists(password: password, in: context) else {
+            throw AppError.passwordDuplicated
         }
+
+        var paths: [String] = []
+        var path = password.path
+        while !path.isEmpty {
+            paths.append(path)
+            path = (path as NSString).deletingLastPathComponent
+        }
+
+        var parentPasswordEntity: PasswordEntity?
+        for (index, path) in paths.reversed().enumerated() {
+            if index == paths.count - 1 {
+                let passwordEntity = PasswordEntity.insert(name: password.name, path: path, isDir: false, into: context)
+                passwordEntity.parent = parentPasswordEntity
+                parentPasswordEntity = passwordEntity
+            } else if let passwordEntity = PasswordEntity.fetch(by: path, isDir: true, in: context) {
+                passwordEntity.isSynced = false
+                parentPasswordEntity = passwordEntity
+            } else {
+                let name = (path as NSString).lastPathComponent
+                let passwordEntity = PasswordEntity.insert(name: name, path: path, isDir: true, into: context)
+                passwordEntity.parent = parentPasswordEntity
+                parentPasswordEntity = passwordEntity
+            }
+        }
+        persistence.save()
+        return parentPasswordEntity
     }
 
     /// Deletes the entity at `path` and the ancestors it leaves empty.
-    public func delete(path: String) {
-        context.performAndWait {
-            if let entity = PasswordEntity.fetch(by: path, in: context) {
-                PasswordEntity.deleteRecursively(entity: entity, in: context)
-            }
-            persistence.save()
+    @MainActor
+    public func delete(path: String) async {
+        await waitForRebuild()
+        if let entity = PasswordEntity.fetch(by: path, in: context) {
+            PasswordEntity.deleteRecursively(entity: entity, in: context)
+        }
+        persistence.save()
+    }
+
+    @MainActor
+    private func waitForRebuild() async {
+        while let rebuildTask {
+            await rebuildTask.value
         }
     }
 }

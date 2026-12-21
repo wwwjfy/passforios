@@ -132,12 +132,12 @@ public class PasswordStore {
             )
         } catch {
             settings.lastSyncedTime = nil
-            index.deleteAll()
+            await index.deleteAll()
             notificationCenter.post(name: .passwordStoreUpdated, object: nil)
             throw error
         }
         settings.lastSyncedTime = Date()
-        index.rebuild(from: storeURL)
+        await index.rebuild(from: storeURL)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
     }
 
@@ -148,7 +148,7 @@ public class PasswordStore {
     ) async throws {
         try await repository.pull(options: options, progressBlock: progressBlock)
         settings.lastSyncedTime = Date()
-        index.rebuild(from: storeURL)
+        await index.rebuild(from: storeURL)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
     }
 
@@ -163,7 +163,7 @@ public class PasswordStore {
     @MainActor
     public func reset() async throws -> Int {
         let localCommitsCount = try await repository.reset()
-        index.rebuild(from: storeURL)
+        await index.rebuild(from: storeURL)
 
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         notificationCenter.post(name: .passwordStoreChangeDiscarded, object: nil)
@@ -199,7 +199,7 @@ public class PasswordStore {
         let path = password.path
         let encryptedData = try await crypto.encrypt(password.plainData, path: path, keyID: keyID)
         try await repository.save(encryptedData, at: path, message: "AddPassword.".localize(path))
-        let newPasswordEntity = try index.insert(password)
+        let newPasswordEntity = try await index.insert(password)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
     }
@@ -212,7 +212,7 @@ public class PasswordStore {
 
         let path = passwordEntity.path
         try await repository.delete(path: path, isDirectory: passwordEntity.isDir, message: "RemovePassword.".localize(path))
-        index.delete(path: path)
+        await index.delete(path: path)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
     }
 
@@ -231,16 +231,22 @@ public class PasswordStore {
         if changes & PasswordChange.content.rawValue != 0 {
             let encryptedData = try await crypto.encrypt(password.plainData, path: newPath, keyID: keyID)
             try await repository.save(encryptedData, at: oldPath, message: "EditPassword.".localize(oldPath))
-            newPasswordEntity = index.markUnsynced(path: oldPath) ?? passwordEntity
+            newPasswordEntity = await index.markUnsynced(path: oldPath) ?? passwordEntity
         }
 
         if changes & PasswordChange.path.rawValue != 0 {
-            guard !index.contains(password) else {
+            guard await !index.contains(password) else {
                 throw AppError.passwordDuplicated
             }
             try await repository.move(from: oldPath, to: newPath, message: "RenamePassword.".localize(oldPath, newPath))
-            newPasswordEntity = try index.insert(password)
-            index.delete(path: oldPath)
+            // A rebuild may already have found the moved file.
+            newPasswordEntity =
+                if let insertedEntity = try? await index.insert(password) {
+                    insertedEntity
+                } else {
+                    await index.markUnsynced(path: newPath)
+                }
+            await index.delete(path: oldPath)
         }
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
@@ -283,9 +289,9 @@ public class PasswordStore {
 
     /// Deletes the working copy and the index.
     @MainActor
-    public func eraseStoreData() {
+    public func eraseStoreData() async {
         repository.removeWorkingCopy()
-        index.deleteAll()
+        await index.deleteAll()
 
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         notificationCenter.post(name: .passwordStoreErased, object: nil)
@@ -294,7 +300,7 @@ public class PasswordStore {
     /// Deletes the store, every secret and all settings.
     @MainActor
     public func erase() async {
-        eraseStoreData()
+        await eraseStoreData()
         secrets.removeAll()
         settings.removeAll()
 

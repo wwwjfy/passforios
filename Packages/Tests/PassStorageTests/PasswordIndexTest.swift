@@ -24,8 +24,9 @@ final class PasswordIndexTest: CoreDataTestCase {
         super.tearDown()
     }
 
-    func testInsertCreatesMissingDirectories() throws {
-        let entity = try XCTUnwrap(index.insert(Password(name: "github.com", path: "work/dev/github.com.gpg", plainText: "")))
+    @MainActor
+    func testInsertCreatesMissingDirectories() async throws {
+        let entity = try await insert(Password(name: "github.com", path: "work/dev/github.com.gpg", plainText: ""))
 
         XCTAssertEqual(entity.name, "github.com")
         XCTAssertFalse(entity.isDir)
@@ -37,13 +38,14 @@ final class PasswordIndexTest: CoreDataTestCase {
         XCTAssertTrue(index.entity(path: "work/dev")!.isDir)
     }
 
-    func testInsertReusesDirectoryAndMarksItUnsynced() throws {
-        _ = try index.insert(Password(name: "a", path: "work/a.gpg", plainText: ""))
+    @MainActor
+    func testInsertReusesDirectoryAndMarksItUnsynced() async throws {
+        _ = try await index.insert(Password(name: "a", path: "work/a.gpg", plainText: ""))
         _ = PasswordEntity.updateAllToSynced(in: controller.viewContext())
         controller.viewContext().refreshAllObjects()
         XCTAssertTrue(index.unsyncedEntities().isEmpty)
 
-        let entity = try XCTUnwrap(index.insert(Password(name: "b", path: "work/b.gpg", plainText: "")))
+        let entity = try await insert(Password(name: "b", path: "work/b.gpg", plainText: ""))
 
         let directory = try XCTUnwrap(index.entity(path: "work"))
         XCTAssertEqual(entity.parent, directory)
@@ -51,20 +53,25 @@ final class PasswordIndexTest: CoreDataTestCase {
         XCTAssertEqual(Set(index.unsyncedEntities().map(\.path)), ["work", "work/b.gpg"])
     }
 
-    func testInsertDuplicateThrows() throws {
+    @MainActor
+    func testInsertDuplicateThrows() async throws {
         let password = Password(name: "a", path: "a.gpg", plainText: "")
-        _ = try index.insert(password)
+        _ = try await index.insert(password)
 
-        XCTAssertThrowsError(try index.insert(password)) { error in
+        do {
+            _ = try await index.insert(password)
+            XCTFail("Expected an error")
+        } catch {
             XCTAssertEqual(error as? AppError, .passwordDuplicated)
         }
     }
 
-    func testDeleteRemovesEmptyAncestors() throws {
-        _ = try index.insert(Password(name: "a", path: "work/dev/a.gpg", plainText: ""))
-        _ = try index.insert(Password(name: "b", path: "work/b.gpg", plainText: ""))
+    @MainActor
+    func testDeleteRemovesEmptyAncestors() async throws {
+        _ = try await index.insert(Password(name: "a", path: "work/dev/a.gpg", plainText: ""))
+        _ = try await index.insert(Password(name: "b", path: "work/b.gpg", plainText: ""))
 
-        index.delete(path: "work/dev/a.gpg")
+        await index.delete(path: "work/dev/a.gpg")
 
         XCTAssertNil(index.entity(path: "work/dev/a.gpg"))
         XCTAssertNil(index.entity(path: "work/dev"))
@@ -72,34 +79,35 @@ final class PasswordIndexTest: CoreDataTestCase {
         XCTAssertEqual(index.numberOfPasswords, 1)
     }
 
-    func testMarkUnsynced() throws {
-        _ = try index.insert(Password(name: "a", path: "a.gpg", plainText: ""))
+    @MainActor
+    func testMarkUnsynced() async throws {
+        _ = try await index.insert(Password(name: "a", path: "a.gpg", plainText: ""))
         _ = PasswordEntity.updateAllToSynced(in: controller.viewContext())
         controller.viewContext().refreshAllObjects()
 
-        let entity = index.markUnsynced(path: "a.gpg")
+        let entity = await index.markUnsynced(path: "a.gpg")
 
         XCTAssertEqual(entity?.path, "a.gpg")
-        XCTAssertNil(index.markUnsynced(path: "missing.gpg"))
+        let missing = await index.markUnsynced(path: "missing.gpg")
+        XCTAssertNil(missing)
 
         XCTAssertEqual(index.unsyncedEntities().map(\.path), ["a.gpg"])
     }
 
-    func testRebuildReplacesIndexWithWorkingTree() throws {
-        let repositoryURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: repositoryURL) }
-        try FileManager.default.createDirectory(at: repositoryURL.appendingPathComponent("dir"), withIntermediateDirectories: true)
-        try Data().write(to: repositoryURL.appendingPathComponent("dir/new.gpg"))
-        _ = try index.insert(Password(name: "old", path: "old.gpg", plainText: ""))
+    @MainActor
+    func testRebuildReplacesIndexWithWorkingTree() async throws {
+        let repositoryURL = try makeWorkingTree(paths: ["dir/new.gpg"])
+        _ = try await index.insert(Password(name: "old", path: "old.gpg", plainText: ""))
 
-        index.rebuild(from: repositoryURL)
+        await index.rebuild(from: repositoryURL)
 
         XCTAssertNil(index.entity(path: "old.gpg"))
         XCTAssertEqual(index.allPasswords().map(\.path), ["dir/new.gpg"])
     }
 
+    @MainActor
     func testNameAndPathLookups() async throws {
-        let entity = try XCTUnwrap(index.insert(Password(name: "a", path: "dir/a.gpg", plainText: "")))
+        let entity = try await insert(Password(name: "a", path: "dir/a.gpg", plainText: ""))
 
         let nameAndPath = await index.nameAndPath(of: entity)
         let name = await index.name(path: "dir/a.gpg")
@@ -111,20 +119,96 @@ final class PasswordIndexTest: CoreDataTestCase {
         XCTAssertNil(missing)
     }
 
-    /// Core Data concurrency assertions are on for tests, so touching the view context off its queue would crash.
-    func testCallableFromBackgroundThread() throws {
-        _ = try index.insert(Password(name: "a", path: "dir/a.gpg", plainText: ""))
-        let done = expectation(description: "background calls")
+    @MainActor
+    func testLookupsFindOldEntitiesUntilRebuildIsSaved() async throws {
+        let repositoryURL = try makeWorkingTree(paths: (0 ..< 300).map { "dir/\($0).gpg" })
+        let oldEntity = try await insert(Password(name: "old", path: "old/old.gpg", plainText: ""))
         let index = index!
+        var isFinished = false
+        var counts: Set<Int> = []
+
+        let rebuild = Task {
+            await index.rebuild(from: repositoryURL)
+            isFinished = true
+        }
+        while !isFinished {
+            counts.insert(index.numberOfPasswords)
+            await Task.yield()
+        }
+        await rebuild.value
+
+        XCTAssertTrue(counts.isSubset(of: [1, 300]), "\(counts)")
+        XCTAssertEqual(index.numberOfPasswords, 300)
+        XCTAssertEqual(index.children(of: nil).map(\.path), ["dir"])
+        XCTAssertEqual(try index.children(of: XCTUnwrap(index.entity(path: "dir"))).count, 300)
+        XCTAssertEqual(oldEntity.path, "old/old.gpg")
+    }
+
+    @MainActor
+    func testChangesWaitForRunningRebuild() async throws {
+        let repositoryURL = try makeWorkingTree(paths: ["dir/new.gpg", "dir/deleted.gpg"])
+        let index = index!
+
+        async let firstRebuild: Void = index.rebuild(from: repositoryURL)
+        async let secondRebuild: Void = index.rebuild(from: repositoryURL)
+        await Task.yield()
+        await index.delete(path: "dir/deleted.gpg")
+        let entity = try await insert(Password(name: "added", path: "dir/added.gpg", plainText: ""))
+        _ = await (firstRebuild, secondRebuild)
+
+        XCTAssertFalse(entity.isSynced)
+        XCTAssertEqual(entity.parent?.path, "dir")
+    }
+
+    @MainActor
+    func testChangesAfterRebuildDoNotConflict() async throws {
+        let repositoryURL = try makeWorkingTree(paths: ["dir/a.gpg"])
+        _ = try await insert(Password(name: "a", path: "dir/a.gpg", plainText: ""))
+
+        await index.rebuild(from: repositoryURL)
+        XCTAssertTrue(index.unsyncedEntities().isEmpty)
+        await index.markUnsynced(path: "dir/a.gpg")
+        XCTAssertEqual(index.unsyncedEntities().map(\.path), ["dir/a.gpg"])
+        await index.delete(path: "dir/a.gpg")
+        await index.deleteAll()
+
+        XCTAssertEqual(index.numberOfPasswords, 0)
+        XCTAssertNil(index.entity(path: "dir"))
+    }
+
+    /// Core Data concurrency assertions are on for tests, so touching the view context off its queue would crash.
+    @MainActor
+    func testCallableFromBackgroundThread() async throws {
+        _ = try await index.insert(Password(name: "a", path: "dir/a.gpg", plainText: ""))
+        let done = expectation(description: "background calls")
+        nonisolated(unsafe) let index = index!
 
         DispatchQueue.global().async {
             XCTAssertEqual(index.numberOfPasswords, 1)
             let isFound = index.entity(path: "dir/a.gpg") != nil
             XCTAssertTrue(isFound)
-            index.markUnsynced(path: "dir/a.gpg")
+            let isEmpty = index.unsyncedEntities().isEmpty
+            XCTAssertFalse(isEmpty)
             done.fulfill()
         }
 
-        wait(for: [done], timeout: 5)
+        await fulfillment(of: [done], timeout: 5)
+    }
+
+    @MainActor
+    private func insert(_ password: Password) async throws -> PasswordEntity {
+        let entity = try await index.insert(password)
+        return try XCTUnwrap(entity)
+    }
+
+    private func makeWorkingTree(paths: [String]) throws -> URL {
+        let repositoryURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: repositoryURL) }
+        for path in paths {
+            let url = repositoryURL.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+        return repositoryURL
     }
 }

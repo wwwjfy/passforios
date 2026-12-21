@@ -82,7 +82,7 @@ final class PasswordStoreTest: XCTestCase {
 
         let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
         let expectation2 = expectation(forNotification: .passwordStoreErased, object: nil)
-        passwordStore.eraseStoreData()
+        await passwordStore.eraseStoreData()
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: localRepoURL.path))
         XCTAssertEqual(passwordStore.numberOfPasswords, 0)

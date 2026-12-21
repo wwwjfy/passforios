@@ -64,9 +64,18 @@ public class PersistenceController {
         }
     }
 
-    public func save() {
-        let context = viewContext()
+    /// A context for work off the main thread. Its changes win over those saved elsewhere in the meantime.
+    func newBackgroundContext() -> NSManagedObjectContext {
+        let context = container.newBackgroundContext()
+        context.mergePolicy = NSMergePolicy(merge: .mergeByPropertyObjectTrumpMergePolicyType)
+        return context
+    }
 
+    public func save() {
+        Self.save(viewContext())
+    }
+
+    static func save(_ context: NSManagedObjectContext) {
         if context.hasChanges {
             do {
                 try context.save()
