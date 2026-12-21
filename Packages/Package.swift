@@ -17,7 +17,6 @@ let package = Package(
         .library(name: "PassTestKeys", targets: ["PassTestKeys"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/krzyzanowskim/ObjectivePGP", from: "0.99.2"),
         .package(url: "https://github.com/Yubico/yubikit-ios.git", from: "4.7.0"),
         .package(url: "https://github.com/kishikawakatsumi/KeychainAccess", from: "4.2.2"),
         .package(url: "https://github.com/sunshinejr/SwiftyUserDefaults", from: "5.3.0"),
@@ -33,13 +32,10 @@ let package = Package(
             dependencies: [
                 "PassCore",
                 "PassStorage",
-                "PassCryptoObjC",
                 "Gopenpgp",
-                "ObjectivePGP",
                 .product(name: "YubiKit", package: "yubikit-ios"),
             ]
         ),
-        .target(name: "PassCryptoObjC"),
         .target(
             name: "PassGit",
             dependencies: ["PassCore", "PassStorage", "Libgit2"],
@@ -77,7 +73,6 @@ let package = Package(
                 "PassTestKeys",
                 "PassTestSupport",
                 "Gopenpgp",
-                "ObjectivePGP",
                 .product(name: "YubiKit", package: "yubikit-ios"),
             ]
         ),

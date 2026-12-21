@@ -22,6 +22,7 @@ public enum AppError: Error, Equatable {
     case gitPushNotSuccessful
     case pgpPublicKeyNotFound(keyID: String)
     case pgpPrivateKeyNotFound(keyID: String)
+    case pgpKeyNotSupported
     case yubiKey(YubiKeyError)
     case passwordFileNotFound(path: String)
     case keyExpiredOrIncompatible

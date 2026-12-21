@@ -1,5 +1,5 @@
 {
-  "originHash" : "c0061a79bdbb186f2e08cd07555002097941d87a36977ea2a446e584cb18f205",
+  "originHash" : "7d5d055f07c5aadb66b63fd7fe9ab64b233aa8fb1755f361d3fdfe8f92774762",
   "pins" : [
     {
       "identity" : "favicon",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "84e546727d66f1adc5439debad16270d0fdd04e7",
         "version" : "4.2.2"
-      }
-    },
-    {
-      "identity" : "objectivepgp",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/krzyzanowskim/ObjectivePGP",
-      "state" : {
-        "revision" : "5629d849ec6c8f8ec733dffa9949c507468ec0b4",
-        "version" : "0.99.4"
       }
     },
     {

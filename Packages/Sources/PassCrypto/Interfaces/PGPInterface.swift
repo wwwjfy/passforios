@@ -22,11 +22,7 @@ public protocol PGPInterface {
     var shortKeyID: [String] { get }
 }
 
-/// Loads the key pair with GopenPGP and falls back to ObjectivePGP for keys GopenPGP rejects.
+/// Throws `AppError.pgpKeyNotSupported` for keys GopenPGP rejects, and `AppError.keyImport` for malformed ones.
 public func makePGPInterface(publicArmoredKey: String, privateArmoredKey: String) throws -> PGPInterface {
-    do {
-        return try GopenPGPInterface(publicArmoredKey: publicArmoredKey, privateArmoredKey: privateArmoredKey)
-    } catch {
-        return try ObjectivePGPInterface(publicArmoredKey: publicArmoredKey, privateArmoredKey: privateArmoredKey)
-    }
+    try GopenPGPInterface(publicArmoredKey: publicArmoredKey, privateArmoredKey: privateArmoredKey)
 }

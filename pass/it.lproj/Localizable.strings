@@ -150,6 +150,7 @@
 "WrongPassphraseError."             = "La password della chiave PGP segreta è errata.";
 "PgpPublicKeyNotFoundError."        = "Impossibile trovare la chiave PGP pubblica (%@).";
 "PgpPrivateKeyNotFoundError."       = "Impossibile trovare la chiave PGP privata (%@).";
+"PgpKeyNotSupportedError."          = "L'app non può leggere questa chiave PGP perché usa un algoritmo obsoleto o non supportato. Esportare di nuovo la chiave con una versione attuale di GnuPG e importarla. Se non basta, rinnovare prima le sue firme: modificare la data di scadenza della chiave e delle sottochiavi con \"gpg --cert-digest-algo SHA512\".";
 "CannotImportFile"                  = "Impossibile importare il file";
 "LoadFromFiles"                     = "Carica da File";
 "FileCannotBeImported."             = "Impossibile importare il file '%@'. Assicurarsi che si abbiano i permessi necessari per leggere la sua posizione.";

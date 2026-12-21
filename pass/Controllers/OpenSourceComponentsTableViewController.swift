@@ -37,11 +37,6 @@ class OpenSourceComponentsTableViewController: BasicStaticTableViewController {
             "https://github.com/libssh2/libssh2/blob/master/COPYING",
         ],
         [
-            "ObjectivePGP",
-            "https://github.com/krzyzanowskim/ObjectivePGP",
-            "https://github.com/krzyzanowskim/ObjectivePGP/blob/master/LICENSE.txt",
-        ],
-        [
             "OpenSSL",
             "https://www.openssl.org",
             "https://github.com/openssl/openssl/blob/master/LICENSE.txt",

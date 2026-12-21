@@ -105,7 +105,7 @@ public actor PGPAgent {
         return passphrase
     }
 
-    /// ObjectivePGP, which used to handle some of the keys GopenPGP reads now, identified keys by the end of their fingerprint.
+    /// Earlier versions read some keys with ObjectivePGP, which identified them by the end of their fingerprint.
     private func passphraseStoredForLongKeyID(of fingerprint: String) -> String? {
         fingerprint.count == 40 ? keyStore.get(for: AppKeychain.getPGPKeyPassphraseKey(keyID: String(fingerprint.suffix(16)))) : nil
     }

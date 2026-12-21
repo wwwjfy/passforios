@@ -151,6 +151,7 @@
 "WrongPassphraseError."             = "Das Passwort für den privaten PGP-Schlüssel ist falsch.";
 "PgpPublicKeyNotFoundError."        = "Öffentlicher PGP-Schlüssel (%@) kann nicht gefunden werden.";
 "PgpPrivateKeyNotFoundError."       = "Privater PGP-Schlüssel (%@) kann nicht gefunden werden.";
+"PgpKeyNotSupportedError."          = "Die App kann diesen PGP-Schlüssel nicht lesen, weil er einen veralteten oder nicht unterstützten Algorithmus verwendet. Exportiere den Schlüssel erneut mit einer aktuellen Version von GnuPG und importiere ihn. Falls das nicht hilft, erneuere zuerst seine Signaturen: Ändere sein Ablaufdatum und das seiner Unterschlüssel mit \"gpg --cert-digest-algo SHA512\".";
 "CannotImportFile"                  = "Fehler beim Importieren";
 "LoadFromFiles"                     = "Aus Datei laden";
 "FileCannotBeImported."             = "Beim Importieren der Datei '%@' trat ein Fehler auf. Stelle bitte sicher, dass ihr Speicherort lesbar ist.";

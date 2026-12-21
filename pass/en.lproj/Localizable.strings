@@ -151,6 +151,7 @@
 "WrongPassphraseError."             = "Passphrase of your PGP secret key is wrong.";
 "PgpPublicKeyNotFoundError."        = "PGP public key (%@) not found.";
 "PgpPrivateKeyNotFoundError."       = "PGP private key (%@) not found.";
+"PgpKeyNotSupportedError."          = "The app cannot read this PGP key because it uses an outdated or unsupported algorithm. Export the key again with a current version of GnuPG and import it. If that does not help, renew its signatures first: change its expiry date and those of its subkeys using \"gpg --cert-digest-algo SHA512\".";
 "CannotImportFile"                  = "Cannot Import File";
 "LoadFromFiles"                     = "Load From File";
 "FileCannotBeImported."             = "An error occurred importing the file '%@'. Please make sure its location is readable.";

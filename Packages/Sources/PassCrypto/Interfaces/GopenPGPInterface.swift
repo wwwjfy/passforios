@@ -27,7 +27,7 @@ struct GopenPGPInterface: PGPInterface {
         let privateBlocks = extractKeysFromArmored(str: privateArmoredKey)
 
         for block in extractKeysFromArmored(str: publicArmoredKey) {
-            let keys = try Self.readKeys(from: block, privateBlocks: privateBlocks) { $0.canEncrypt() }
+            let keys = try Self.readKeys(from: block, privateBlocks: privateBlocks)
             self.usesAllKeys = usesAllKeys || keys.count > 1
             for key in keys {
                 publicKeys[key.getFingerprint().lowercased()] = key
@@ -43,20 +43,17 @@ struct GopenPGPInterface: PGPInterface {
         }
     }
 
-    /// Reads a block GopenPGP rejects as a whole key by key. Fails unless all of them are usable, since the caller then falls
-    /// back to ObjectivePGP, which may support them.
-    private static func readKeys(from block: String, privateBlocks: [String] = [], isUsable: (CryptoKey) -> Bool = { _ in true }) throws -> [CryptoKey] {
-        var error: NSError?
-        if let key = CryptoNewKeyFromArmored(block, &error) {
+    /// Reads a block GopenPGP rejects as a whole key by key. Fails unless all of them are readable.
+    private static func readKeys(from block: String, privateBlocks: [String] = []) throws -> [CryptoKey] {
+        if let key = CryptoNewKeyFromArmored(block, nil) {
             return [key]
         }
-        let readError: Error = error ?? AppError.keyImport
         guard let keys = TransferableKey.read(fromArmored: block) else {
-            throw readError
+            throw AppError.keyImport
         }
         return try keys.map { key in
-            guard let cryptoKey = readKey(key) ?? readPublicKey(key, from: privateBlocks), isUsable(cryptoKey) else {
-                throw readError
+            guard let cryptoKey = readKey(key) ?? readPublicKey(key, from: privateBlocks) else {
+                throw AppError.pgpKeyNotSupported
             }
             return cryptoKey
         }

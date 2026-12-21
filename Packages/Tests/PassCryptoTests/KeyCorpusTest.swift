@@ -6,22 +6,21 @@
 //
 
 import Gopenpgp
-import ObjectivePGP
 import PassCore
 import PassTestKeys
 import XCTest
 
 @testable import PassCrypto
 
-/// Keys GopenPGP rejects as they are: the ones read nevertheless, and the ones left to ObjectivePGP.
+/// Keys GopenPGP rejects as they are: the ones read nevertheless, and the ones which are not supported.
 final class KeyCorpusTest: XCTestCase {
     private let plainData = Data("Hello World!".utf8)
 
     // MARK: Read by GopenPGP
 
     func testSeveralKeysInOneBlock() throws {
-        let publicKey = try joinBlocks(RSA2048_RSA4096.publicKeys, as: .publicKey)
-        let privateKey = try joinBlocks(RSA2048_RSA4096.privateKeys, as: .secretKey)
+        let publicKey = try joinBlocks(RSA2048_RSA4096.publicKeys, as: "PGP PUBLIC KEY BLOCK")
+        let privateKey = try joinBlocks(RSA2048_RSA4096.privateKeys, as: "PGP PRIVATE KEY BLOCK")
         assertRejectedAsIs(publicKey)
         assertRejectedAsIs(privateKey)
 
@@ -37,8 +36,8 @@ final class KeyCorpusTest: XCTestCase {
 
     func testSeveralKeysInOneBlockAreAllRecipients() throws {
         let interface = try makeGopenPGPInterface(
-            joinBlocks(RSA2048_RSA4096.publicKeys, as: .publicKey),
-            joinBlocks(RSA2048_RSA4096.privateKeys, as: .secretKey)
+            joinBlocks(RSA2048_RSA4096.publicKeys, as: "PGP PUBLIC KEY BLOCK"),
+            joinBlocks(RSA2048_RSA4096.privateKeys, as: "PGP PRIVATE KEY BLOCK")
         )
 
         let encrypted = try interface.encrypt(plainData: plainData, keyID: RSA2048.fingerprint, armored: false)
@@ -51,8 +50,8 @@ final class KeyCorpusTest: XCTestCase {
 
     func testSeveralKeysInOneBlockWithDifferentPassphrases() throws {
         let interface = try makeGopenPGPInterface(
-            joinBlocks(ED25519_NISTP384.publicKeys, as: .publicKey),
-            joinBlocks(ED25519_NISTP384.privateKeys, as: .secretKey)
+            joinBlocks(ED25519_NISTP384.publicKeys, as: "PGP PUBLIC KEY BLOCK"),
+            joinBlocks(ED25519_NISTP384.privateKeys, as: "PGP PRIVATE KEY BLOCK")
         )
         let sender = try GopenPGPInterface(publicArmoredKey: NISTP384.publicKey, privateArmoredKey: NISTP384.privateKey)
         let encrypted = try sender.encrypt(plainData: plainData, keyID: nil, armored: false)
@@ -103,14 +102,36 @@ final class KeyCorpusTest: XCTestCase {
         XCTAssertThrowsError(try GopenPGPInterface(publicArmoredKey: NO_USER_ID.publicKey, privateArmoredKey: RSA2048.privateKey))
     }
 
-    // MARK: Left to ObjectivePGP
+    func testExpiredKeyInBlockStillDecrypts() throws {
+        let interface = try makePGPInterface(
+            publicArmoredKey: joinBlocks(ED25519.publicKey + "\n" + EXPIRED.publicKey, as: "PGP PUBLIC KEY BLOCK"),
+            privateArmoredKey: joinBlocks(ED25519.privateKey + "\n" + EXPIRED.privateKey, as: "PGP PRIVATE KEY BLOCK")
+        )
+        let sender = try GopenPGPInterface(publicArmoredKey: ED25519.publicKey, privateArmoredKey: ED25519.privateKey)
+        let encrypted = try sender.encrypt(plainData: plainData, keyID: nil, armored: false)
 
-    func testTwofishProtectedPrivateKeyNeedsFallback() throws {
-        try assertNeedsFallback(TWOFISH_PROTECTED)
+        XCTAssertEqual(try interface.decrypt(encryptedData: encrypted, keyID: nil, passphrase: ED25519.passphrase), plainData)
+        XCTAssertThrowsError(try interface.encrypt(plainData: plainData, keyID: nil, armored: false)) { error in
+            XCTAssertTrue(error.localizedDescription.contains(EXPIRED.fingerprint), error.localizedDescription)
+        }
     }
 
-    func testRIPEMD160SignedKeyNeedsFallback() throws {
-        try assertNeedsFallback(RIPEMD160_SIGNED)
+    // MARK: Not supported
+
+    func testTwofishProtectedPrivateKeyIsNotSupported() {
+        assertNotSupported(publicKey: TWOFISH_PROTECTED.publicKey, privateKey: TWOFISH_PROTECTED.privateKey)
+    }
+
+    func testRIPEMD160SignedKeyIsNotSupported() {
+        assertNotSupported(publicKey: RIPEMD160_SIGNED.publicKey, privateKey: RIPEMD160_SIGNED.privateKey)
+        assertNotSupported(publicKey: RIPEMD160_SIGNED.publicKey, privateKey: "")
+    }
+
+    func testSeveralKeysInOneBlockWithUnsupportedKey() throws {
+        try assertNotSupported(
+            publicKey: joinBlocks(RSA2048_RSA4096.publicKeys + "\n" + RIPEMD160_SIGNED.publicKey, as: "PGP PUBLIC KEY BLOCK"),
+            privateKey: RSA2048_RSA4096.privateKeys
+        )
     }
 
     // MARK: Helpers
@@ -119,10 +140,10 @@ final class KeyCorpusTest: XCTestCase {
         try XCTUnwrap(makePGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey) as? GopenPGPInterface)
     }
 
-    private func assertNeedsFallback(_ key: PGPTestSet, file: StaticString = #filePath, line: UInt = #line) throws {
-        let interface = try makePGPInterface(publicArmoredKey: key.publicKey, privateArmoredKey: key.privateKey)
-        XCTAssertTrue(interface is ObjectivePGPInterface, file: file, line: line)
-        try assertRoundTrip(interface, keyID: key.fingerprint, passphrase: key.passphrase, file: file, line: line)
+    private func assertNotSupported(publicKey: String, privateKey: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertThrowsError(try makePGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey), file: file, line: line) { error in
+            XCTAssertEqual(error as? AppError, .pgpKeyNotSupported, file: file, line: line)
+        }
     }
 
     private func assertRejectedAsIs(_ armoredKey: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -137,11 +158,11 @@ final class KeyCorpusTest: XCTestCase {
     }
 
     /// Joins armored blocks to a single one, like `gpg --armor --export` with several keys.
-    private func joinBlocks(_ blocks: String, as type: PGPArmorType) throws -> String {
+    private func joinBlocks(_ blocks: String, as type: String) throws -> String {
         let data = try blocks.components(separatedBy: "-----BEGIN").dropFirst().reduce(into: Data()) { data, block in
-            try data.append(Armor.readArmored("-----BEGIN" + block))
+            try data.append(XCTUnwrap(ArmorUnarmor("-----BEGIN" + block, nil)))
         }
-        return Armor.armored(data, as: type)
+        return ArmorArmorWithType(data, type, nil)
     }
 
     private func joinLines(_ block: String) -> String {

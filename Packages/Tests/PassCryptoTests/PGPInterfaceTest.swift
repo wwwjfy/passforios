@@ -14,36 +14,18 @@ import XCTest
 final class PGPInterfaceTest: XCTestCase {
     private let plainData = Data("Hello World!".utf8)
 
-    func testMakePGPInterfacePrefersGopenPGP() throws {
-        let interface = try makePGPInterface(publicArmoredKey: RSA2048.publicKey, privateArmoredKey: RSA2048.privateKey)
-
-        XCTAssertTrue(interface is GopenPGPInterface)
-    }
-
     func testMakePGPInterfaceRejectsMalformedKeys() {
         let malformed = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nbm8ga2V5\n-----END PGP PUBLIC KEY BLOCK-----"
 
-        XCTAssertThrowsError(try makePGPInterface(publicArmoredKey: malformed, privateArmoredKey: malformed))
+        XCTAssertThrowsError(try makePGPInterface(publicArmoredKey: malformed, privateArmoredKey: malformed)) { error in
+            XCTAssertEqual(error as? AppError, .keyImport)
+        }
     }
 
     func testGopenPGPRoundTrip() throws {
         let interface = try GopenPGPInterface(publicArmoredKey: RSA2048.publicKey, privateArmoredKey: RSA2048.privateKey)
 
         try assertRoundTrip(interface, keyID: RSA2048.fingerprint, passphrase: RSA2048.passphrase)
-    }
-
-    func testObjectivePGPRoundTrip() throws {
-        let interface = try ObjectivePGPInterface(publicArmoredKey: RSA2048.publicKey, privateArmoredKey: RSA2048.privateKey)
-
-        try assertRoundTrip(interface, keyID: RSA2048.fingerprint, passphrase: RSA2048.passphrase)
-    }
-
-    func testObjectivePGPInterfacesDoNotShareKeys() throws {
-        _ = try ObjectivePGPInterface(publicArmoredKey: RSA4096.publicKey, privateArmoredKey: RSA4096.privateKey)
-
-        let interface = try ObjectivePGPInterface(publicArmoredKey: RSA2048.publicKey, privateArmoredKey: RSA2048.privateKey)
-
-        XCTAssertEqual(interface.shortKeyID, [RSA2048.fingerprint.uppercased()])
     }
 
     func testGopenPGPKeyIDs() throws {

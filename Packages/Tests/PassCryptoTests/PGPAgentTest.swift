@@ -126,14 +126,11 @@ final class PGPAgentTest: XCTestCase {
         try importKeys(RSA2048.publicKey.replacingOccurrences(of: "1", with: ""), RSA2048.privateKey)
         XCTAssert(pgpAgent.isPrepared)
         await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint) }, check: {
-            XCTAssert($0.localizedDescription.contains("Can't read keys. Invalid input."))
+            XCTAssertEqual($0 as? AppError, .keyImport)
         })
     }
 
     func testEmptyArmoredKey() async throws {
-        // Reading an armored block without a body raises an Objective-C exception in ObjectivePGP.
-        // As it cannot be caught in Swift, it used to terminate the app as soon as a key ID was
-        // requested, e.g. when opening the settings screen.
         try importKeys(
             "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n-----END PGP PUBLIC KEY BLOCK-----\n",
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n-----END PGP PRIVATE KEY BLOCK-----\n"
@@ -157,8 +154,28 @@ final class PGPAgentTest: XCTestCase {
         )
         XCTAssert(pgpAgent.isPrepared)
         await assertThrowsError({ try await pgpAgent.getShortKeyID() }, check: {
-            XCTAssert($0.localizedDescription.contains("Can't read keys. Invalid input."))
+            XCTAssertEqual($0 as? AppError, .keyImport)
         })
+    }
+
+    func testUnsupportedStoredKeyIsReportedAndKept() async throws {
+        let key = RIPEMD160_SIGNED
+        try importKeys(key.publicKey, key.privateKey)
+        let provider = TestPassphraseProvider { _ in key.passphrase }
+
+        await assertThrowsError({ try await pgpAgent.initKeys() }, check: {
+            XCTAssertEqual($0 as? AppError, .pgpKeyNotSupported)
+        })
+        await assertThrowsError({ try await pgpAgent.encrypt(plainData: testData) }, check: {
+            XCTAssertEqual($0 as? AppError, .pgpKeyNotSupported)
+        })
+        await assertThrowsError({ try await pgpAgent.decrypt(encryptedData: testData, passphraseProvider: provider) }, check: {
+            XCTAssertEqual($0 as? AppError, .pgpKeyNotSupported)
+        })
+
+        XCTAssertEqual(provider.requests, [])
+        XCTAssertEqual(keychain.get(for: PGPKey.PUBLIC.getKeychainKey()), key.publicKey)
+        XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), key.privateKey)
     }
 
     func testUnsetKeys() async throws {
