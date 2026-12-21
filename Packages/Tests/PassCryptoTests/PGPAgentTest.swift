@@ -209,6 +209,19 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(provider.requests, [])
     }
 
+    func testPassphraseStoredForLongKeyIDIsUsed() async throws {
+        try importKeys(RSA2048.publicKey, RSA2048.privateKey)
+        let keyIDs = try await pgpAgent.getKeyID()
+        let keyID = try XCTUnwrap(keyIDs.first)
+        keychain.add(string: RSA2048.passphrase, for: AppKeychain.getPGPKeyPassphraseKey(keyID: String(keyID.suffix(16))))
+        let provider = TestPassphraseProvider { _ in nil }
+
+        let decrypted = try await basicEncryptDecrypt(using: pgpAgent, keyID: keyID, passphraseProvider: provider)
+
+        XCTAssertEqual(decrypted, testData)
+        XCTAssertEqual(provider.requests, [])
+    }
+
     func testAskedPassphraseIsPrefilledAndRememberedWhenEnabled() async throws {
         try importKeys(RSA2048.publicKey, RSA2048.privateKey)
         let keyIDs = try await pgpAgent.getKeyID()

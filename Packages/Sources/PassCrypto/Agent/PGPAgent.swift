@@ -94,7 +94,7 @@ public actor PGPAgent {
     /// Uses the stored passphrase unless the previous decryption failed; otherwise asks the user, prefilling the stored one.
     private func passphrase(for keyID: String, previousDecryptStatus: Bool, passphraseProvider: PassphraseProvider) async -> String {
         let keychainKey = AppKeychain.getPGPKeyPassphraseKey(keyID: keyID)
-        let storedPassphrase = keyStore.get(for: keychainKey)
+        let storedPassphrase = keyStore.get(for: keychainKey) ?? passphraseStoredForLongKeyID(of: keyID)
         if previousDecryptStatus, let storedPassphrase {
             return storedPassphrase
         }
@@ -103,6 +103,11 @@ public actor PGPAgent {
             keyStore.add(string: passphrase, for: keychainKey)
         }
         return passphrase
+    }
+
+    /// ObjectivePGP, which used to handle some of the keys GopenPGP reads now, identified keys by the end of their fingerprint.
+    private func passphraseStoredForLongKeyID(of fingerprint: String) -> String? {
+        fingerprint.count == 40 ? keyStore.get(for: AppKeychain.getPGPKeyPassphraseKey(keyID: String(fingerprint.suffix(16)))) : nil
     }
 
     private func decrypt(encryptedData: Data, using pgpInterface: PGPInterface, keyID: String?, passphrase: String) throws -> Data? {
