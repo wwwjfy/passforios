@@ -47,8 +47,9 @@ For more, please read the [wiki page](https://github.com/mssun/passforios/wiki).
 
 ## Building Pass for iOS
 
-1. Install Go: `brew install go`.
+1. Install Go and CMake: `brew install go cmake`.
 1. Run `./scripts/gopenpgp_build.sh` to build GopenPGP.
+1. Run `./scripts/libgit2_build.sh` to build libgit2 with libssh2 and OpenSSL.
 1. Open the `pass.xcodeproj` file in Xcode.
 1. Build & Run.
 

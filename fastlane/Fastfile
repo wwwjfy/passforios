@@ -2,6 +2,7 @@ default_platform :ios
 
 lane :prepare do
   sh "./scripts/gopenpgp_build.sh"
+  sh "./scripts/libgit2_build.sh"
 end
 
 lane :reset_build_number do
