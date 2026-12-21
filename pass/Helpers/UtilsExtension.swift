@@ -12,15 +12,16 @@ import PassUI
 import UIKit
 
 extension Utils {
+    /// Hides `PassUI.Utils.alert` in the app, which needs the same signature.
+    @MainActor
     static func alert(
         title: String,
         message: String,
         controller: UIViewController,
         handler: ((UIAlertAction) -> Void)? = nil,
-        completion: (() -> Void)? = nil,
-        progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+        completion: (() -> Void)? = nil
     ) {
-        progressPresenter.dismiss()
+        SVProgressHUDPresenter().dismiss()
         let alert = UIAlertController(title: title, message: message, preferredStyle: UIAlertController.Style.alert)
         alert.addAction(UIAlertAction(title: "Ok".localize(), style: UIAlertAction.Style.default, handler: handler))
         controller.present(alert, animated: true, completion: completion)
