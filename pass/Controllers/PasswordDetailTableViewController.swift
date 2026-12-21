@@ -283,7 +283,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         }
 
         // show additional information
-        let filteredAdditionKeys = password.getFilteredAdditions()
+        let filteredAdditionKeys = password.getFilteredAdditions(hidingUnknown: Defaults.isHideUnknownOn, hidingOTP: Defaults.isHideOTPOn)
         if !filteredAdditionKeys.isEmpty {
             section = TableSection(type: .addition, header: "Additions".localize())
             section.item.append(contentsOf: filteredAdditionKeys)

@@ -83,6 +83,16 @@
                ReferencedContainer = "container:pass.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "PassCoreTests"
+               BuildableName = "PassCoreTests"
+               BlueprintName = "PassCoreTests"
+               ReferencedContainer = "container:Packages">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

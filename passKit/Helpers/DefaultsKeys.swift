@@ -28,7 +28,7 @@ public var Defaults: Settings = UserDefaultsSettings(
 extension KeySource: DefaultsSerializable {}
 extension GitAuthenticationMethod: DefaultsSerializable {}
 extension SearchBarScope: DefaultsSerializable {}
-extension PasswordGenerator: DefaultsSerializable {}
+extension PasswordGenerator: @retroactive DefaultsSerializable {}
 
 extension DefaultsKeys {
     var pgpKeySource: DefaultsKey<KeySource?> { DefaultsKey("pgpKeySource") }
