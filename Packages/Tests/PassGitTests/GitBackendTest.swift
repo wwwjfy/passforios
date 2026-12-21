@@ -31,9 +31,9 @@ final class GitBackendTest: XCTestCase {
         try GitBackend.initializeEmptyRepository(at: url)
 
         let repository = try GitBackend.openRepository(at: url)
-        XCTAssertEqual(repository.numberOfCommits(), 0)
         let commit = try repository.commit(name: "name", email: "email@email.com", message: "first")
         XCTAssertEqual(try repository.getRecentCommits(count: 5), [commit])
+        XCTAssertEqual(repository.numberOfCommits(), 1)
     }
 
     func testCloneHasTheOriginCommitsAndFiles() throws {
