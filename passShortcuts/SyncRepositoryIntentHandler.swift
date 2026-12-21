@@ -7,7 +7,6 @@
 //
 
 import Intents
-import PassGit
 import PassServices
 import PassStorage
 
@@ -21,34 +20,9 @@ public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling
         super.init()
     }
 
-    private var passwordStore: PasswordStore {
-        environment.passwordStore
-    }
-
-    private var keychain: KeyStore {
-        environment.keychain
-    }
-
-    private var gitCredential: GitCredential {
-        GitCredential.from(
-            authenticationMethod: environment.settings.gitAuthenticationMethod,
-            userName: environment.settings.gitUsername,
-            keyStore: keychain,
-            settings: environment.settings
-        )
-    }
-
     public func handle(intent _: SyncRepositoryIntent, completion: @escaping (SyncRepositoryIntentResponse) -> Void) {
         guard Globals.startupError == nil else {
             completion(SyncRepositoryIntentResponse(code: .failure, userActivity: nil))
-            return
-        }
-        guard passwordStore.repositoryExists() else {
-            completion(SyncRepositoryIntentResponse(code: .noRepository, userActivity: nil))
-            return
-        }
-        guard isPasswordRemembered else {
-            completion(SyncRepositoryIntentResponse(code: .noPassphrase, userActivity: nil))
             return
         }
         Task {
@@ -58,23 +32,21 @@ public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling
 
     private func syncRepository() async -> SyncRepositoryIntentResponseCode {
         do {
-            try await passwordStore.pullRepository(options: gitCredential.getCredentialOptions())
+            try await UnattendedSync(environment: environment).run()
+            return .success
         } catch {
-            return .pullFailed
-        }
-        if await passwordStore.numberOfLocalCommits > 0 {
-            do {
-                try await passwordStore.pushRepository(options: gitCredential.getCredentialOptions())
-            } catch {
+            switch error {
+            case .unavailable:
+                return .failure
+            case .noRepository:
+                return .noRepository
+            case .noPassphrase:
+                return .noPassphrase
+            case .pullFailed:
+                return .pullFailed
+            case .pushFailed:
                 return .pushFailed
             }
         }
-        return .success
-    }
-
-    private var isPasswordRemembered: Bool {
-        let authenticationMethod = environment.settings.gitAuthenticationMethod
-        return authenticationMethod == .password && keychain.contains(key: Globals.gitPassword)
-            || authenticationMethod == .key && keychain.contains(key: Globals.gitSSHPrivateKeyPassphrase)
     }
 }
