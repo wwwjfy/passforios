@@ -302,21 +302,30 @@ public class PasswordStore {
     /// Deletes the working copy and the index.
     @MainActor
     public func eraseStoreData() async {
-        repository.removeWorkingCopy()
-        await index.deleteAll()
-
-        eventBroadcaster.send(.updated)
-        eventBroadcaster.send(.erased)
+        await removeStoreData()
+        sendErased()
     }
 
     /// Deletes the store, every secret and all settings.
     @MainActor
     public func erase() async {
-        await eraseStoreData()
+        await removeStoreData()
         secrets.removeAll()
         settings.removeAll()
 
         passcodeLock.delete()
         await pgpAgent.uninitKeys()
+        sendErased()
+    }
+
+    @MainActor
+    private func removeStoreData() async {
+        repository.removeWorkingCopy()
+        await index.deleteAll()
+    }
+
+    private func sendErased() {
+        eventBroadcaster.send(.updated)
+        eventBroadcaster.send(.erased)
     }
 }

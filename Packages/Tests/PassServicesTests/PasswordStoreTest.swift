@@ -115,6 +115,23 @@ final class PasswordStoreTest: XCTestCase {
         await assertEvents([.updated, .erased], in: events)
     }
 
+    func testEraseIsAnnouncedAfterTheKeysAreGone() async throws {
+        try await importSinglePGPKey()
+        let agent = environment.pgpAgent
+        let events = passwordStore.events()
+        let wasInitialized = Task.detached(priority: .high) {
+            for await event in events where event == .erased {
+                return await agent.isInitialized
+            }
+            return true
+        }
+
+        await passwordStore.erase()
+
+        let isInitialized = await wasInitialized.value
+        XCTAssertFalse(isInitialized)
+    }
+
     func testFetchPasswordEntityCoreDataByParent() async throws {
         try await cloneRepository(.withGPGID)
 
