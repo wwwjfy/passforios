@@ -9,9 +9,9 @@
 import Foundation
 import Gopenpgp
 import PassCore
-import YubiKit
+@preconcurrency import YubiKit
 
-public class PasswordYubiKeyDecryptor {
+public final class PasswordYubiKeyDecryptor: Sendable {
     let yubiKeyConnection = YubiKeyConnection()
 
     public init() {}

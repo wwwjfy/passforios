@@ -21,158 +21,105 @@
 //
 
 import Foundation
-import YubiKit
+import os
+@preconcurrency import YubiKit
 
-class YubiKeyConnection: NSObject {
+/// YubiKit reports connections on threads of its own, so the state is kept behind a lock. Callbacks run outside of it.
+final class YubiKeyConnection: NSObject, Sendable {
+    private struct State {
+        var accessoryConnection: YKFAccessoryConnection?
+        var smartCardConnection: YKFSmartCardConnection?
+        var nfcConnection: YKFNFCConnection?
+
+        var connectionCallback: ((_ connection: YKFConnectionProtocol) -> Void)?
+        var disconnectionCallback: ((_ connection: YKFConnectionProtocol?, _ error: Error?) -> Void)?
+
+        var connection: YKFConnectionProtocol? {
+            accessoryConnection ?? smartCardConnection ?? nfcConnection
+        }
+    }
+
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+
     override init() {
         super.init()
         YubiKitManager.shared.delegate = self
     }
 
-    deinit {}
-
-    var connection: YKFConnectionProtocol? {
-        accessoryConnection ?? smartCardConnection ?? nfcConnection
-    }
-
-    private var nfcConnection: YKFNFCConnection?
-    private var smartCardConnection: YKFSmartCardConnection?
-    private var accessoryConnection: YKFAccessoryConnection?
-
-    private var connectionCallback: ((_ connection: YKFConnectionProtocol) -> Void)?
-    private var disconnectionCallback: ((_ connection: YKFConnectionProtocol?, _ error: Error?) -> Void)?
-
-    private var accessoryConnectionCallback: ((_ connection: YKFAccessoryConnection?) -> Void)?
-    private var nfcConnectionCallback: ((_ connection: YKFNFCConnection?) -> Void)?
-    private var smartCardConnectionCallback: ((_ connection: YKFSmartCardConnection?) -> Void)?
-
-    func startConnection(completion: @escaping (_ connection: YKFConnectionProtocol) -> Void) {
-        YubiKitManager.shared.delegate = self
-
-        if let connection = accessoryConnection {
-            completion(connection)
-        } else if let connection = smartCardConnection {
-            completion(connection)
-        } else if let connection = nfcConnection {
-            completion(connection)
-        } else {
-            connectionCallback = completion
-            if YubiKitDeviceCapabilities.supportsISO7816NFCTags {
-                YubiKitManager.shared.startNFCConnection()
-            }
-        }
-    }
-
     func startConnection() async -> YKFConnectionProtocol {
         await withCheckedContinuation { continuation in
-            self.startConnection { connection in
-                continuation.resume(with: Result.success(connection))
-            }
-        }
-    }
-
-    func startWiredConnection(completion: @escaping (_ connection: YKFConnectionProtocol) -> Void) {
-        connectionCallback = completion
-        YubiKitManager.shared.delegate = self
-    }
-
-    func accessoryConnection(handler: @escaping (_ connection: YKFAccessoryConnection?) -> Void) {
-        if let connection = accessoryConnection {
-            handler(connection)
-        } else {
-            accessoryConnectionCallback = handler
-        }
-    }
-
-    func smartCardConnection(handler: @escaping (_ connection: YKFSmartCardConnection?) -> Void) {
-        if let connection = smartCardConnection {
-            handler(connection)
-        } else {
-            smartCardConnectionCallback = handler
-        }
-    }
-
-    func nfcConnection(handler: @escaping (_ connection: YKFNFCConnection?) -> Void) {
-        if let connection = nfcConnection {
-            handler(connection)
-        } else {
-            nfcConnectionCallback = handler
-        }
-    }
-
-    func stop() {
-        smartCardConnection?.stop()
-        accessoryConnection?.stop()
-        nfcConnection?.stop()
-        // stop() returns immediately but closing the connection will take a few cycles so we need to wait to make sure it's closed before restarting.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            if YubiKitDeviceCapabilities.supportsMFIAccessoryKey {
-                YubiKitManager.shared.startAccessoryConnection()
-            }
-            if YubiKitDeviceCapabilities.supportsSmartCardOverUSBC {
-                YubiKitManager.shared.startSmartCardConnection()
+            startConnection { connection in
+                continuation.resume(returning: connection)
             }
         }
     }
 
     func didDisconnect(handler: @escaping (_ connection: YKFConnectionProtocol?, _ error: Error?) -> Void) {
-        disconnectionCallback = handler
+        state.withLockUnchecked { $0.disconnectionCallback = handler }
+    }
+
+    private func startConnection(completion: @escaping (_ connection: YKFConnectionProtocol) -> Void) {
+        YubiKitManager.shared.delegate = self
+
+        let openConnection = state.withLockUnchecked { state in
+            if state.connection == nil {
+                state.connectionCallback = completion
+            }
+            return state.connection
+        }
+        if let openConnection {
+            completion(openConnection)
+        } else if YubiKitDeviceCapabilities.supportsISO7816NFCTags {
+            YubiKitManager.shared.startNFCConnection()
+        }
+    }
+
+    private func connected(_ connection: YKFConnectionProtocol, update: (inout State) -> Void) {
+        let callback = state.withLockUnchecked { state in
+            update(&state)
+            defer { state.connectionCallback = nil }
+            return state.connectionCallback
+        }
+        callback?(connection)
+    }
+
+    private func disconnected(_ connection: YKFConnectionProtocol?, error: Error?, update: (inout State) -> Void = { _ in }) {
+        let callback = state.withLockUnchecked { state in
+            update(&state)
+            state.connectionCallback = nil
+            defer { state.disconnectionCallback = nil }
+            return state.disconnectionCallback
+        }
+        callback?(connection, error)
     }
 }
 
 extension YubiKeyConnection: YKFManagerDelegate {
     func didConnectNFC(_ connection: YKFNFCConnection) {
-        nfcConnection = connection
-        nfcConnectionCallback?(connection)
-        nfcConnectionCallback = nil
-        connectionCallback?(connection)
-        connectionCallback = nil
+        connected(connection) { $0.nfcConnection = connection }
     }
 
     func didDisconnectNFC(_ connection: YKFNFCConnection, error: Error?) {
-        nfcConnection = nil
-        nfcConnectionCallback = nil
-        connectionCallback = nil
-        disconnectionCallback?(connection, error)
-        disconnectionCallback = nil
+        disconnected(connection, error: error) { $0.nfcConnection = nil }
     }
 
     func didFailConnectingNFC(_ error: Error) {
-        nfcConnectionCallback = nil
-        connectionCallback = nil
-        disconnectionCallback?(nil, error)
-        disconnectionCallback = nil
+        disconnected(nil, error: error)
     }
 
     func didConnectAccessory(_ connection: YKFAccessoryConnection) {
-        accessoryConnection = connection
-        accessoryConnectionCallback?(connection)
-        accessoryConnectionCallback = nil
-        connectionCallback?(connection)
-        connectionCallback = nil
+        connected(connection) { $0.accessoryConnection = connection }
     }
 
     func didDisconnectAccessory(_ connection: YKFAccessoryConnection, error: Error?) {
-        accessoryConnection = nil
-        accessoryConnectionCallback = nil
-        connectionCallback = nil
-        disconnectionCallback?(connection, error)
-        disconnectionCallback = nil
+        disconnected(connection, error: error) { $0.accessoryConnection = nil }
     }
 
     func didConnectSmartCard(_ connection: YKFSmartCardConnection) {
-        smartCardConnection = connection
-        smartCardConnectionCallback?(connection)
-        smartCardConnectionCallback = nil
-        connectionCallback?(connection)
-        connectionCallback = nil
+        connected(connection) { $0.smartCardConnection = connection }
     }
 
     func didDisconnectSmartCard(_ connection: YKFSmartCardConnection, error: Error?) {
-        smartCardConnection = nil
-        smartCardConnectionCallback = nil
-        connectionCallback = nil
-        disconnectionCallback?(connection, error)
-        disconnectionCallback = nil
+        disconnected(connection, error: error) { $0.smartCardConnection = nil }
     }
 }
