@@ -12,7 +12,7 @@ import PassCrypto
 import PassGit
 import PassStorage
 
-/// Facade over the password store services: keeps the working copy, the index and the notifications in step.
+/// Facade over the password store services: keeps the working copy, the index and the observers in step.
 public class PasswordStore {
     private static let dateFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
@@ -29,7 +29,7 @@ public class PasswordStore {
     private let settings: Settings
     private let pgpAgent: PGPAgent
     private let passcodeLock: PasscodeLock
-    private let notificationCenter = NotificationCenter.default
+    let eventBroadcaster = EventBroadcaster<PasswordStoreEvent>()
 
     public init(
         url: URL,
@@ -46,6 +46,11 @@ public class PasswordStore {
         self.settings = settings
         self.pgpAgent = pgpAgent
         self.passcodeLock = passcodeLock
+    }
+
+    /// The changes of this store in this process from now on.
+    public func events() -> AsyncStream<PasswordStoreEvent> {
+        eventBroadcaster.stream()
     }
 
     // MARK: - Repository
@@ -133,12 +138,12 @@ public class PasswordStore {
         } catch {
             settings.lastSyncedTime = nil
             await index.deleteAll()
-            notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+            eventBroadcaster.send(.updated)
             throw error
         }
         settings.lastSyncedTime = Date()
         await index.rebuild(from: storeURL)
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+        eventBroadcaster.send(.updated)
     }
 
     @MainActor
@@ -149,7 +154,7 @@ public class PasswordStore {
         try await repository.pull(options: options, progressBlock: progressBlock)
         settings.lastSyncedTime = Date()
         await index.rebuild(from: storeURL)
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+        eventBroadcaster.send(.updated)
     }
 
     public func pushRepository(
@@ -157,6 +162,7 @@ public class PasswordStore {
         transferProgressBlock: @escaping PushProgressHandler = { _, _ in }
     ) async throws {
         try await repository.push(options: options, transferProgressBlock: transferProgressBlock)
+        eventBroadcaster.send(.pushed)
     }
 
     /// Discards the local commits and returns how many there were.
@@ -165,8 +171,8 @@ public class PasswordStore {
         let localCommitsCount = try await repository.reset()
         await index.rebuild(from: storeURL)
 
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
-        notificationCenter.post(name: .passwordStoreChangeDiscarded, object: nil)
+        eventBroadcaster.send(.updated)
+        eventBroadcaster.send(.localChangesDiscarded)
         return localCommitsCount
     }
 
@@ -203,7 +209,7 @@ public class PasswordStore {
         let encryptedData = try await crypto.encrypt(password.plainData, path: path, keyID: keyID)
         try await repository.save(encryptedData, at: path, message: "AddPassword.".localize(path))
         let newPasswordEntity = await indexCommitted(password)
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+        eventBroadcaster.send(.updated)
         return newPasswordEntity
     }
 
@@ -216,7 +222,7 @@ public class PasswordStore {
         let path = passwordEntity.path
         try await repository.delete(path: path, isDirectory: passwordEntity.isDir, message: "RemovePassword.".localize(path))
         await index.delete(path: path)
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+        eventBroadcaster.send(.updated)
     }
 
     @MainActor
@@ -245,7 +251,7 @@ public class PasswordStore {
             newPasswordEntity = await indexCommitted(password)
             await index.delete(path: oldPath)
         }
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
+        eventBroadcaster.send(.updated)
         return newPasswordEntity
     }
 
@@ -299,8 +305,8 @@ public class PasswordStore {
         repository.removeWorkingCopy()
         await index.deleteAll()
 
-        notificationCenter.post(name: .passwordStoreUpdated, object: nil)
-        notificationCenter.post(name: .passwordStoreErased, object: nil)
+        eventBroadcaster.send(.updated)
+        eventBroadcaster.send(.erased)
     }
 
     /// Deletes the store, every secret and all settings.

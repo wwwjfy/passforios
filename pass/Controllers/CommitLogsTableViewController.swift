@@ -6,6 +6,7 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
+import Combine
 import PassCore
 import PassGit
 import PassServices
@@ -16,13 +17,18 @@ class CommitLogsTableViewController: UITableViewController, EnvironmentReceiving
     var environment: AppEnvironment!
 
     var commits: [GitCommit] = []
+    private var storeObservation: AnyCancellable?
     private var passwordStore: PasswordStore {
         environment.passwordStore
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        NotificationCenter.default.addObserver(self, selector: #selector(updateCommitLogs), name: .passwordStoreUpdated, object: nil)
+        storeObservation = passwordStore.observeEvents { [weak self] event in
+            if event == .updated {
+                self?.updateCommitLogs()
+            }
+        }
         updateCommitLogs()
         tableView.estimatedRowHeight = 50
         tableView.rowHeight = UITableView.automaticDimension
@@ -48,8 +54,7 @@ class CommitLogsTableViewController: UITableViewController, EnvironmentReceiving
         return cell
     }
 
-    @objc
-    func updateCommitLogs() {
+    private func updateCommitLogs() {
         Task {
             do {
                 commits = try await passwordStore.getRecentCommits(count: 20)

@@ -6,6 +6,7 @@
 //  Copyright © 2021 Bob Sun. All rights reserved.
 //
 
+import Combine
 import PassCore
 import PassGit
 import PassServices
@@ -38,6 +39,7 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
 
     // preserve parent path so it can be reloaded even if the parentPasswordEntity is deleted during the update process
     private var parentPath: String?
+    private var storeObservation: AnyCancellable?
 
     var viewingUnsyncedPasswords = false
     var tapTabBarTime: TimeInterval = 0
@@ -84,6 +86,7 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
         super.viewDidLoad()
         searchBar.delegate = self
         configureTableView(in: parentPasswordEntity)
+        observeStore()
         configureNotification()
         configureSearchBar()
         configureNavigationBar()
@@ -211,18 +214,28 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
         navigationController?.viewControllers.count == 1
     }
 
+    private func observeStore() {
+        storeObservation = passwordStore.observeEvents { [weak self] event in
+            switch event {
+            case .updated:
+                // Reset the data table if some password (maybe another one) has been updated.
+                self?.actOnPossiblePasswordStoreUpdate()
+            case .pushed:
+                self?.configureTabBarItem()
+            case .erased, .localChangesDiscarded:
+                break
+            }
+        }
+    }
+
     private func configureNotification() {
         let notificationCenter = NotificationCenter.default
-        // Reset the data table if some password (maybe another one) has been updated.
-        notificationCenter.addObserver(self, selector: #selector(actOnPossiblePasswordStoreUpdate), name: .passwordStoreUpdated, object: nil)
         // Reset the data table if the disaply settings have been changed.
         notificationCenter.addObserver(self, selector: #selector(actOnReloadTableViewRelatedNotification), name: .passwordDisplaySettingChanged, object: nil)
         // Search entrypoint for home screen quick action.
         notificationCenter.addObserver(self, selector: #selector(actOnSearchNotification), name: .passwordSearch, object: nil)
         // A Siri shortcut can change the state of the app in the background. Hence, reload when opening the app.
         notificationCenter.addObserver(self, selector: #selector(actOnPossiblePasswordStoreUpdate), name: UIApplication.willEnterForegroundNotification, object: nil)
-        // Sync with remote done.
-        notificationCenter.addObserver(self, selector: #selector(actOnPasswordStoreSyncSucceeded), name: .passwordStoreSyncSucceeded, object: nil)
     }
 
     @objc
@@ -414,13 +427,6 @@ extension PasswordNavigationViewController {
         }
     }
 
-    @objc
-    func actOnPasswordStoreSyncSucceeded() {
-        DispatchQueue.main.async {
-            self.configureTabBarItem()
-        }
-    }
-
     func resetViews() {
         configureTableView(in: parentPasswordEntity)
         if tableView.window != nil {
@@ -539,7 +545,6 @@ extension PasswordNavigationViewController {
                         }
                     }
                 }
-                NotificationCenter.default.post(name: .passwordStoreSyncSucceeded, object: nil)
                 self.progressPresenter.flashSuccess("Done".localize())
             } catch {
                 let error = error as NSError

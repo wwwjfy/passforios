@@ -9,6 +9,7 @@
 import Foundation
 import PassCore
 import PassCrypto
+import PassGit
 import PassStorage
 import PassTestKeys
 import PassTestSupport
@@ -80,14 +81,13 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertGreaterThan(passwordStore.numberOfPasswords, 0)
         XCTAssertTrue(passwordStore.isRepositoryOpen)
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
-        let expectation2 = expectation(forNotification: .passwordStoreErased, object: nil)
+        let events = passwordStore.events()
         await passwordStore.eraseStoreData()
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: localRepoURL.path))
         XCTAssertEqual(passwordStore.numberOfPasswords, 0)
         XCTAssertFalse(passwordStore.isRepositoryOpen)
-        await fulfillment(of: [expectation1, expectation2], timeout: 1)
+        await assertEvents([.updated, .erased], in: events)
     }
 
     func testErase() async throws {
@@ -103,8 +103,7 @@ final class PasswordStoreTest: XCTestCase {
         let isInitializedBefore = await environment.pgpAgent.isInitialized
         XCTAssertTrue(isInitializedBefore)
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
-        let expectation2 = expectation(forNotification: .passwordStoreErased, object: nil)
+        let events = passwordStore.events()
         await passwordStore.erase()
 
         XCTAssertEqual(passwordStore.numberOfPasswords, 0)
@@ -113,7 +112,7 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertFalse(environment.passcodeLock.hasPasscode)
         let isInitializedAfter = await environment.pgpAgent.isInitialized
         XCTAssertFalse(isInitializedAfter)
-        await fulfillment(of: [expectation1, expectation2], timeout: 1)
+        await assertEvents([.updated, .erased], in: events)
     }
 
     func testFetchPasswordEntityCoreDataByParent() async throws {
@@ -153,12 +152,12 @@ final class PasswordStoreTest: XCTestCase {
         let password4 = Password(name: "test4", path: "test4.gpg", plainText: "you are valuable and you matter")
 
         for password in [password1, password2, password3, password4] {
-            let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
+            let events = passwordStore.events()
 
             let savedEntity = try await passwordStore.add(password: password)
 
             XCTAssertEqual(savedEntity!.name, password.name)
-            await fulfillment(of: [expectation1], timeout: 1)
+            await assertEvents([.updated], in: events)
         }
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: localRepoURL.appendingPathComponent("test1.gpg").path))
@@ -238,7 +237,7 @@ final class PasswordStoreTest: XCTestCase {
         let numCommitsBefore = await passwordStore.numberOfCommits!
         let numLocalCommitsBefore = await passwordStore.numberOfLocalCommits
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
+        let events = passwordStore.events()
 
         let entity = passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg")
         try await passwordStore.delete(passwordEntity: entity!)
@@ -250,7 +249,7 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(numberOfCommits!, numCommitsBefore + 1)
         let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
         XCTAssertEqual(numberOfLocalCommits, numLocalCommitsBefore + 1)
-        await fulfillment(of: [expectation1], timeout: 1)
+        await assertEvents([.updated], in: events)
     }
 
     func testDeletePasswordKeepsFileSystemFolderIfNotEmpty() async throws {
@@ -271,7 +270,7 @@ final class PasswordStoreTest: XCTestCase {
         let numCommitsBefore = await passwordStore.numberOfCommits!
         let numLocalCommitsBefore = await passwordStore.numberOfLocalCommits
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
+        let events = passwordStore.events()
 
         // Note: the directory isn't truely empty since Git doesn't track empty directories,
         // but it should be treated as empty by the app since it contains only hidden files
@@ -285,7 +284,7 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(numberOfCommits!, numCommitsBefore + 1)
         let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
         XCTAssertEqual(numberOfLocalCommits, numLocalCommitsBefore + 1)
-        await fulfillment(of: [expectation1], timeout: 1)
+        await assertEvents([.updated], in: events)
     }
 
     func testDeleteNonEmptyDirectoryFails() async throws {
@@ -293,8 +292,7 @@ final class PasswordStoreTest: XCTestCase {
         let numCommitsBefore = await passwordStore.numberOfCommits!
         let numLocalCommitsBefore = await passwordStore.numberOfLocalCommits
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
-        expectation1.isInverted = true
+        let events = passwordStore.events()
 
         let entity = passwordStore.fetchPasswordEntity(with: "personal")
         await assertThrowsError({ try await passwordStore.delete(passwordEntity: entity!) }, check: { error in
@@ -308,7 +306,7 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(numberOfCommits!, numCommitsBefore)
         let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
         XCTAssertEqual(numberOfLocalCommits, numLocalCommitsBefore)
-        await fulfillment(of: [expectation1], timeout: 0.1)
+        await assertEvents([], in: events)
     }
 
     func testEditPasswordValue() async throws {
@@ -318,7 +316,7 @@ final class PasswordStoreTest: XCTestCase {
         let numLocalCommitsBefore = await passwordStore.numberOfLocalCommits
         let entity = passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg")!
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
+        let events = passwordStore.events()
 
         let editedPassword = Password(name: entity.name, path: entity.path, plainText: "editedpassword")
         editedPassword.changed = PasswordChange.content.rawValue
@@ -333,7 +331,7 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(numberOfCommits!, numCommitsBefore + 1)
         let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
         XCTAssertEqual(numberOfLocalCommits, numLocalCommitsBefore + 1)
-        await fulfillment(of: [expectation1], timeout: 1)
+        await assertEvents([.updated], in: events)
     }
 
     func testMovePassword() async throws {
@@ -343,7 +341,7 @@ final class PasswordStoreTest: XCTestCase {
         let numLocalCommitsBefore = await passwordStore.numberOfLocalCommits
         let entity = passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg")!
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
+        let events = passwordStore.events()
 
         let editedPassword = Password(name: "new name", path: "new name.gpg", plainText: "passwordforpersonal\n")
         editedPassword.changed = PasswordChange.path.rawValue
@@ -358,7 +356,7 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(numberOfCommits!, numCommitsBefore + 1)
         let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
         XCTAssertEqual(numberOfLocalCommits, numLocalCommitsBefore + 1)
-        await fulfillment(of: [expectation1], timeout: 1)
+        await assertEvents([.updated], in: events)
     }
 
     func testEditValueAndMovePassword() async throws {
@@ -406,7 +404,7 @@ final class PasswordStoreTest: XCTestCase {
         _ = try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "foobar"))
         try await passwordStore.delete(passwordEntity: passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg")!)
 
-        let expectation1 = expectation(forNotification: .passwordStoreUpdated, object: nil)
+        let events = passwordStore.events()
         let numDroppedCommits = try await passwordStore.reset()
 
         XCTAssertEqual(numDroppedCommits, 2)
@@ -416,7 +414,25 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(numberOfCommits!, numCommitsBefore)
         let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
         XCTAssertEqual(numberOfLocalCommits, numLocalCommitsBefore)
-        await fulfillment(of: [expectation1], timeout: 1)
+        await assertEvents([.updated, .localChangesDiscarded], in: events)
+    }
+
+    func testPush() async throws {
+        let remoteURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).git")
+        try FileManager.default.copyItem(at: RemoteRepo.empty.url, to: remoteURL)
+        defer { try? FileManager.default.removeItem(at: remoteURL) }
+        // empty in the fixture, so not kept by git
+        try FileManager.default.createDirectory(at: remoteURL.appendingPathComponent("objects/pack"), withIntermediateDirectories: true)
+        try await passwordStore.cloneRepository(remoteRepoURL: remoteURL, branchName: RemoteRepo.empty.branchName)
+        try await importSinglePGPKey()
+        _ = try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "foobar"))
+
+        let events = passwordStore.events()
+        try await passwordStore.pushRepository(options: GitCredentialOptions())
+
+        let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
+        XCTAssertEqual(numberOfLocalCommits, 0)
+        await assertEvents([.pushed], in: events)
     }
 
     // MARK: - .gpg-id support
@@ -493,12 +509,19 @@ final class PasswordStoreTest: XCTestCase {
     }
 
     private func cloneRepository(_ remote: RemoteRepo) async throws {
-        let expectation1 = expectation(for: NSPredicate { _, _ in FileManager.default.fileExists(atPath: self.localRepoURL.path) }, evaluatedWith: nil)
-        let expectation2 = expectation(forNotification: .passwordStoreUpdated, object: nil)
+        let events = passwordStore.events()
 
         try await passwordStore.cloneRepository(remoteRepoURL: remote.url, branchName: remote.branchName)
 
-        await fulfillment(of: [expectation1, expectation2], timeout: 3)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: localRepoURL.path))
+        await assertEvents([.updated], in: events)
+    }
+
+    /// Compares with everything sent to `events` so far.
+    private func assertEvents(_ expected: [PasswordStoreEvent], in events: AsyncStream<PasswordStoreEvent>, line: UInt = #line) async {
+        passwordStore.eventBroadcaster.finish()
+        let received = await events.reduce(into: []) { $0.append($1) }
+        XCTAssertEqual(received, expected, line: line)
     }
 
     private func importSinglePGPKey() async throws {

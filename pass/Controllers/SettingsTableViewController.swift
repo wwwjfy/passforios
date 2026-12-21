@@ -6,7 +6,7 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import CoreData
+import Combine
 import PassCore
 import PassCrypto
 import PassGit
@@ -22,6 +22,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
     var setPasscodeLockAlert: UIAlertController?
 
     var environment: AppEnvironment!
+    private var storeObservation: AnyCancellable?
 
     private var keychain: KeyStore {
         environment.keychain
@@ -76,7 +77,11 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        NotificationCenter.default.addObserver(self, selector: #selector(actOnPasswordStoreErasedNotification), name: .passwordStoreErased, object: nil)
+        storeObservation = environment.passwordStore.observeEvents { [weak self] event in
+            if event == .erased {
+                self?.showErasedSettings()
+            }
+        }
         passwordRepositoryTableViewCell.detailTextLabel?.text = Defaults.gitURL.host
         setPGPKeyTableViewCellDetailText()
         setPasscodeLockCell()
@@ -124,8 +129,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
         passwordRepositoryTableViewCell.detailTextLabel?.text = host
     }
 
-    @objc
-    func actOnPasswordStoreErasedNotification() {
+    private func showErasedSettings() {
         setPGPKeyTableViewCellDetailText()
         setPasswordRepositoryTableViewCellDetailText()
         setPasscodeLockCell()

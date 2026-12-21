@@ -6,6 +6,7 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
+import Combine
 import PassCore
 import PassGit
 import PassServices
@@ -18,6 +19,7 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
     private static let VALUE_NOT_AVAILABLE = "ValueNotAvailable".localize()
 
     private var needRefresh = false
+    private var storeObservation: AnyCancellable?
     private var indicator = UIActivityIndicatorView(style: .medium)
 
     private var passwordStore: PasswordStore {
@@ -37,7 +39,11 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
         setTableData()
 
         // all password store updates (including erase, discard) will trigger the refresh
-        NotificationCenter.default.addObserver(self, selector: #selector(setNeedRefresh), name: .passwordStoreUpdated, object: nil)
+        storeObservation = passwordStore.observeEvents { [weak self] event in
+            if event == .updated {
+                self?.needRefresh = true
+            }
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -106,10 +112,5 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
             return String(numberOfCommits)
         }
         return Self.VALUE_NOT_AVAILABLE
-    }
-
-    @objc
-    func setNeedRefresh() {
-        needRefresh = true
     }
 }

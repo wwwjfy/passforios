@@ -6,6 +6,7 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
+import Combine
 import FavIcon
 import passAutoFillExtension
 import PassCore
@@ -29,6 +30,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     private var passwordImage: UIImage?
     private var oneTimePasswordIndexPath: IndexPath?
     private var shouldPopCurrentView = false
+    private var storeObservation: AnyCancellable?
     private var passwordStore: PasswordStore {
         environment.passwordStore
     }
@@ -87,7 +89,11 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         setupOneTimePasswordAutoRefresh()
 
         // pop the current view because this password might be "discarded"
-        NotificationCenter.default.addObserver(self, selector: #selector(setShouldPopCurrentView), name: .passwordStoreChangeDiscarded, object: nil)
+        storeObservation = passwordStore.observeEvents { [weak self] event in
+            if event == .localChangesDiscarded {
+                self?.shouldPopCurrentView = true
+            }
+        }
 
         // reset the data table if the disaply settings have been changed
         NotificationCenter.default.addObserver(self, selector: #selector(decryptThenShowPasswordSelector), name: .passwordDetailDisplaySettingChanged, object: nil)
@@ -195,11 +201,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     @objc
     private func pressEdit(_: Any?) {
         performSegue(withIdentifier: "editPasswordSegue", sender: self)
-    }
-
-    @objc
-    private func setShouldPopCurrentView() {
-        shouldPopCurrentView = true
     }
 
     @IBAction
