@@ -93,7 +93,8 @@ let package = Package(
         ),
         .testTarget(
             name: "PassStorageTests",
-            dependencies: ["PassStorage", "PassCore"]
+            dependencies: ["PassStorage", "PassCore"],
+            resources: [.copy("Fixtures")]
         ),
     ],
     swiftLanguageModes: [.v6]
