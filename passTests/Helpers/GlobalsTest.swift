@@ -1,13 +1,12 @@
 //
 //  GlobalsTest.swift
-//  passKitTests
+//  passTests
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import PassStorage
 import XCTest
-
-@testable import passKit
 
 final class GlobalsTest: XCTestCase {
     func testSharedContainerIsAvailableInTests() {

@@ -7,7 +7,7 @@
 //
 
 import Intents
-import passKit
+import PassServices
 
 class IntentHandler: INExtension {
     /// The composition root of the extension: one per process, built only after checking `Globals.startupError`.

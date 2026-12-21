@@ -3,7 +3,9 @@
 //  passAutoFillExtensionTests
 //
 
-import passKit
+import PassServices
+import PassStorage
+import PassUI
 import UIKit
 import XCTest
 

@@ -5,7 +5,7 @@
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassServices
 import UIKit
 
 /// A view controller built by the storyboard that needs the app's services. Whoever shows it passes the environment on

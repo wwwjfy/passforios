@@ -6,7 +6,8 @@
 //  Copyright © 2017 Yishi Lin. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassStorage
 import UIKit
 
 class SliderTableViewCell: UITableViewCell {
@@ -34,7 +35,7 @@ class SliderTableViewCell: UITableViewCell {
     }
 
     override func layoutMarginsDidChange() {
-        layoutMargins.left = passKit.Globals.passwordGeneratorLeftLayoutMargin
+        layoutMargins.left = Globals.passwordGeneratorLeftLayoutMargin
     }
 
     func set(title: String) -> SliderTableViewCell {

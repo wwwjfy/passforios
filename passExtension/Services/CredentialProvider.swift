@@ -7,7 +7,9 @@
 //
 
 import MobileCoreServices
-import passKit
+import PassCore
+import PassServices
+import PassUI
 import UIKit
 
 class CredentialProvider {

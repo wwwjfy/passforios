@@ -8,9 +8,13 @@
 
 import FavIcon
 import passAutoFillExtension
-import passKit
+import PassCore
+import PassCrypto
+import PassGit
+import PassServices
+import PassStorage
+import PassUI
 import UIKit
-import YubiKit
 
 class PasswordDetailTableViewController: UITableViewController, UIGestureRecognizerDelegate, AlertPresenting, EnvironmentReceiving {
     var environment: AppEnvironment!
@@ -107,7 +111,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     }
 
     private func decryptThenShowPassword() {
-        if Defaults.isYubiKeyEnabled, YubiKitDeviceCapabilities.supportsISO7816NFCTags {
+        if Defaults.isYubiKeyEnabled, YubiKeyCapabilities.supportsNFC {
             decryptThenShowPasswordYubiKey()
         } else {
             decryptThenShowPasswordLocalKey()

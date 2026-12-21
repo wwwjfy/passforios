@@ -6,7 +6,10 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassGit
+import PassStorage
+import PassUI
 import SafariServices
 import UIKit
 
@@ -83,7 +86,7 @@ class PasswordEditorTableViewController: UITableViewController {
         passwordFlavorCell = UITableViewCell(style: .default, reuseIdentifier: "default")
         passwordFlavorCell?.textLabel?.text = "PasswordGeneratorFlavor".localize()
         passwordFlavorCell?.textLabel?.font = .preferredFont(forTextStyle: .footnote)
-        passwordFlavorCell!.layoutMargins.left = passKit.Globals.passwordGeneratorLeftLayoutMargin
+        passwordFlavorCell!.layoutMargins.left = Globals.passwordGeneratorLeftLayoutMargin
         passwordFlavorCell?.selectionStyle = .none
 
         let passwordFlavorSelector = UISegmentedControl(items: PasswordGeneratorFlavor.allCases.map(\.localized))

@@ -5,7 +5,9 @@
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassServices
+import PassStorage
 import UIKit
 import XCTest
 

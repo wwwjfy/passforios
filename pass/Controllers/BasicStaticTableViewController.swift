@@ -7,7 +7,9 @@
 //
 
 import MessageUI
-import passKit
+import PassCore
+import PassGit
+import PassUI
 import SafariServices
 import UIKit
 

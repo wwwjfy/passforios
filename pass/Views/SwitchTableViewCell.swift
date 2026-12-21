@@ -6,7 +6,7 @@
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassStorage
 import UIKit
 
 class SwitchTableViewCell: UITableViewCell {
@@ -29,7 +29,7 @@ class SwitchTableViewCell: UITableViewCell {
     }
 
     override func layoutMarginsDidChange() {
-        layoutMargins.left = passKit.Globals.passwordGeneratorLeftLayoutMargin
+        layoutMargins.left = Globals.passwordGeneratorLeftLayoutMargin
     }
 
     func set(initialValue: Bool) -> SwitchTableViewCell {

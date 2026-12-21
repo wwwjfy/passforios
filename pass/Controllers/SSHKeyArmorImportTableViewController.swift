@@ -6,7 +6,10 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassServices
+import PassStorage
+import PassUI
 import UIKit
 
 class SSHKeyArmorImportTableViewController: AutoCellHeightUITableViewController, UITextViewDelegate, QRScannerControllerDelegate, EnvironmentReceiving {

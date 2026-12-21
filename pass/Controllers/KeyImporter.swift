@@ -6,7 +6,7 @@
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassStorage
 
 protocol KeyImporter {
     static var keySource: KeySource { get }

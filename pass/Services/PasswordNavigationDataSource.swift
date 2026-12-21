@@ -6,7 +6,9 @@
 //  Copyright © 2021 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassServices
+import PassStorage
+import PassUI
 import UIKit
 
 struct Section {

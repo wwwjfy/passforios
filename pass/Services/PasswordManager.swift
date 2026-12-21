@@ -6,7 +6,9 @@
 //  Copyright © 2021 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassServices
+import PassUI
 import UIKit
 
 class PasswordManager {

@@ -4,8 +4,8 @@
 //
 
 import CoreData
-
-@testable import passKit
+import PassServices
+import PassStorage
 
 final class PasswordEntryFactory {
     private let controller = PersistenceController.forUnitTests()

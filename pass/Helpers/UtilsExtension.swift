@@ -7,7 +7,9 @@
 //
 
 import Foundation
-import passKit
+import PassCore
+import PassUI
+import UIKit
 
 extension Utils {
     static func alert(

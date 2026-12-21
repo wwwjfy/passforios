@@ -6,7 +6,8 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassStorage
+import PassUI
 import UIKit
 
 protocol FillPasswordTableViewCellDelegate: AnyObject {

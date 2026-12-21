@@ -6,7 +6,7 @@
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
 import UIKit
 
 class UILocalizedLabel: UILabel {

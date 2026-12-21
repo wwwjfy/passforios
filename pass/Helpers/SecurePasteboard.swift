@@ -6,7 +6,7 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassServices
 import UIKit
 
 /// Asks for background time so that the pasteboard is also cleared when the app is suspended.

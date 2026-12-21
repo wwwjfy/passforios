@@ -7,7 +7,12 @@
 //
 
 import AuthenticationServices
-import passKit
+import PassCore
+import PassGit
+import PassServices
+import PassStorage
+import PassUI
+import UIKit
 
 class CredentialProviderViewController: ASCredentialProviderViewController {
     /// The composition root of the extension: one per process, built only after checking `Globals.startupError`.

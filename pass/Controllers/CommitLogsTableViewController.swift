@@ -6,7 +6,10 @@
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassGit
+import PassServices
+import PassUI
 import UIKit
 
 class CommitLogsTableViewController: UITableViewController, EnvironmentReceiving {

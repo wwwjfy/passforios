@@ -7,7 +7,8 @@
 //
 
 import AVFoundation
-import passKit
+import PassCore
+import PassUI
 import UIKit
 
 protocol QRScannerControllerDelegate: AnyObject {

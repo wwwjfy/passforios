@@ -6,7 +6,11 @@
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassServices
+import PassStorage
+import PassUI
+import UIKit
 import UniformTypeIdentifiers
 
 class SSHKeyFileImportTableViewController: AutoCellHeightUITableViewController, EnvironmentReceiving {

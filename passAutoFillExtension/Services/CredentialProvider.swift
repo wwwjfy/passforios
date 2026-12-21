@@ -7,7 +7,9 @@
 //
 
 import AuthenticationServices
-import passKit
+import PassCore
+import PassServices
+import UIKit
 
 typealias PasswordDecrypting = (_ controller: UIViewController, _ passwordPath: String, _ completion: @escaping (Password) -> Void) -> Void
 

@@ -7,7 +7,9 @@
 //
 
 import Intents
-import passKit
+import PassGit
+import PassServices
+import PassStorage
 
 public class SyncRepositoryIntentHandler: NSObject, SyncRepositoryIntentHandling {
     private let makeEnvironment: () -> AppEnvironment

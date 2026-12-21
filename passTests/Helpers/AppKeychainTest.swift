@@ -1,14 +1,14 @@
 //
 //  AppKeychainTest.swift
-//  passKitTests
+//  passTests
 //
 //  Created by Lysann Tranvouez on 9/3/26.
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import PassServices
+import PassStorage
 import XCTest
-
-@testable import passKit
 
 final class AppKeychainTest: XCTestCase {
     private let keychain = AppKeychain()

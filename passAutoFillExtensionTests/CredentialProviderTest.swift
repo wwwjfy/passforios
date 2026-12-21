@@ -4,7 +4,10 @@
 //
 
 import AuthenticationServices
-import passKit
+import PassCore
+import PassGit
+import PassServices
+import PassStorage
 import UIKit
 import XCTest
 

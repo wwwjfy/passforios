@@ -3,7 +3,8 @@
 //  passTests
 //
 
-import passKit
+import PassCore
+import PassStorage
 import UIKit
 import XCTest
 

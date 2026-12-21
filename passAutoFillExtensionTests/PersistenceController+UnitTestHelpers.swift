@@ -6,7 +6,8 @@
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
-@testable import passKit
+import Foundation
+import PassStorage
 
 extension PersistenceController {
     static func forUnitTests() -> PersistenceController {

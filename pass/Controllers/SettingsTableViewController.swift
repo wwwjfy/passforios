@@ -7,9 +7,13 @@
 //
 
 import CoreData
-import passKit
+import PassCore
+import PassCrypto
+import PassGit
+import PassServices
+import PassStorage
+import PassUI
 import UIKit
-import YubiKit
 
 class SettingsTableViewController: UITableViewController, UITabBarControllerDelegate, EnvironmentReceiving {
     @IBOutlet var pgpKeyTableViewCell: UITableViewCell!
@@ -199,7 +203,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
             )
         }
 
-        if YubiKitDeviceCapabilities.supportsISO7816NFCTags {
+        if YubiKeyCapabilities.supportsNFC {
             optionMenu.addAction(
                 UIAlertAction(title: Defaults.isYubiKeyEnabled ? "✓ YubiKey" : "YubiKey", style: .default) { _ in
                     Defaults.isYubiKeyEnabled.toggle()
