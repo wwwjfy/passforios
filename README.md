@@ -53,6 +53,15 @@ For more, please read the [wiki page](https://github.com/mssun/passforios/wiki).
 1. Open the `pass.xcodeproj` file in Xcode.
 1. Build & Run.
 
+The tests of the SSH and HTTPS transports need local git servers and are skipped without them:
+
+```sh
+./scripts/git_servers.sh start
+set -a; source .git-servers/env; set +a
+bundle exec fastlane test
+./scripts/git_servers.sh stop
+```
+
 ## License
 
 MIT
