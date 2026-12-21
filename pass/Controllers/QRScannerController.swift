@@ -11,6 +11,7 @@ import PassCore
 import PassUI
 import UIKit
 
+@MainActor
 protocol QRScannerControllerDelegate: AnyObject {
     func checkScannedOutput(line: String) -> (accepted: Bool, message: String)
     func handleScannedOutput(line: String)
@@ -121,10 +122,8 @@ class QRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDeleg
         }
         captureSession?.stopRunning()
         delegate?.handleScannedOutput(line: scanned)
-        DispatchQueue.main.async {
-            self.progressPresenter.flashSuccess("Done".localize())
-            self.navigationController?.popViewController(animated: true)
-        }
+        progressPresenter.flashSuccess("Done".localize())
+        navigationController?.popViewController(animated: true)
     }
 
     private func setNotDetected() {

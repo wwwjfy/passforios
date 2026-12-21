@@ -194,11 +194,15 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         Task {
             do {
                 let transferProgressBlock: TransferProgressHandler = { progress, _ in
-                    progressPresenter.showProgress(progress.receivedFraction, status: "Cloning Remote Repository")
+                    Task { @MainActor in
+                        progressPresenter.showProgress(progress.receivedFraction, status: "Cloning Remote Repository")
+                    }
                 }
 
                 let checkoutProgressBlock: CheckoutProgressHandler = { progress in
-                    progressPresenter.showProgress(progress.fractionCompleted, status: "CheckingOutBranch".localize(branch))
+                    Task { @MainActor in
+                        progressPresenter.showProgress(progress.fractionCompleted, status: "CheckingOutBranch".localize(branch))
+                    }
                 }
 
                 let passwordStore = self.passwordStore
@@ -216,9 +220,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
                 guard FileManager.default.fileExists(atPath: gpgIDFile) else {
                     await self.passwordStore.eraseStoreData()
                     self.progressPresenter.dismiss {
-                        DispatchQueue.main.async {
-                            Utils.alert(title: "Error".localize(), message: "NoProperPassRepo.".localize(), controller: self)
-                        }
+                        Utils.alert(title: "Error".localize(), message: "NoProperPassRepo.".localize(), controller: self)
                     }
                     return
                 }
@@ -262,9 +264,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
                 self.performSegue(withIdentifier: "saveGitServerSettingSegue", sender: self)
             }
         )
-        DispatchQueue.main.async {
-            self.present(savePassphraseAlert, animated: true)
-        }
+        present(savePassphraseAlert, animated: true)
     }
 
     @IBAction
@@ -276,19 +276,15 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
     }
 
     private func importSSHKey(using keyImporter: KeyImporter) {
-        DispatchQueue.global(qos: .userInitiated).async { [unowned self] in
+        Task {
             do {
-                try keyImporter.importKeys()
-                DispatchQueue.main.async {
-                    self.progressPresenter.flashSuccess("Imported".localize())
-                    Defaults.gitSSHKeySource = type(of: keyImporter).keySource
-                    self.gitAuthenticationMethod = .key
-                    self.sshLabel?.isEnabled = true
-                }
+                try await keyImporter.importKeys()
+                progressPresenter.flashSuccess("Imported".localize())
+                Defaults.gitSSHKeySource = type(of: keyImporter).keySource
+                gitAuthenticationMethod = .key
+                sshLabel?.isEnabled = true
             } catch {
-                DispatchQueue.main.async {
-                    Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self)
-                }
+                Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self)
             }
         }
     }

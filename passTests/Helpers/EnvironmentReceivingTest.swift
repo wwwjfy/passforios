@@ -13,6 +13,7 @@ import XCTest
 
 @testable import Pass
 
+@MainActor
 final class EnvironmentReceivingTest: XCTestCase {
     private var environment: AppEnvironment {
         (UIApplication.shared.delegate as! AppDelegate).environment

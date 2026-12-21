@@ -10,13 +10,15 @@ import PassServices
 import PassStorage
 import UIKit
 
+@MainActor
 enum SearchShortcut {
     static func matches(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
         shortcutItem.type == Globals.bundleIdentifier + ".search"
     }
 
-    static func postSearchNotification(afterDelay delay: TimeInterval = 0.4) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+    static func postSearchNotification(afterDelay delay: Duration = .milliseconds(400)) {
+        Task {
+            try? await Task.sleep(for: delay)
             NotificationCenter.default.post(name: .passwordSearch, object: nil)
         }
     }

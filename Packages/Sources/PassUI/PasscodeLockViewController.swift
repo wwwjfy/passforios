@@ -150,9 +150,7 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
 
     private func dismissPasscodeLock(completionHandler: (() -> Void)? = nil) {
         // clean up the textfield
-        DispatchQueue.main.async {
-            self.passcodeTextField?.text = ""
-        }
+        passcodeTextField?.text = ""
 
         completionHandler?()
 
@@ -186,12 +184,9 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
         let myLocalizedReasonString = "AuthenticationNeeded.".localize()
         var authError: NSError?
         if myContext.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &authError) {
-            myContext.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: myLocalizedReasonString) { success, _ in
-                if success {
-                    DispatchQueue.main.async {
-                        // user authenticated successfully, take appropriate action
-                        self.passcodeLockDidSucceed()
-                    }
+            Task {
+                if await (try? myContext.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: myLocalizedReasonString)) == true {
+                    passcodeLockDidSucceed()
                 }
             }
         }
@@ -209,16 +204,13 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
                     return
                 }
                 // If the device passcode is set, authentication is required.
-                myContext.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "ErasePasswordStoreData".localize()) { success, error in
-                    if success {
-                        DispatchQueue.main.async {
-                            // User authenticated successfully, take appropriate action
+                Task {
+                    do {
+                        if try await myContext.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "ErasePasswordStoreData".localize()) {
                             self.eraseAndUnlock()
                         }
-                    } else {
-                        DispatchQueue.main.async {
-                            Utils.alert(title: "Error".localize(), message: error?.localizedDescription ?? "", controller: self)
-                        }
+                    } catch {
+                        Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self)
                     }
                 }
             }

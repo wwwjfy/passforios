@@ -10,6 +10,7 @@ import PassServices
 import PassStorage
 import UIKit
 
+@MainActor
 public class PasscodeExtensionDisplay {
     private let passcodeLockVC: PasscodeLockViewControllerForExtension
     private let passcodeLock: PasscodeLock

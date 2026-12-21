@@ -47,6 +47,7 @@ private final class RecordingProgressPresenter: ProgressPresenting {
     }
 }
 
+@MainActor
 final class ProgressPresentingTest: XCTestCase {
     private let presenter = RecordingProgressPresenter()
 

@@ -47,15 +47,15 @@ extension PGPKeyURLImportTableViewController: PGPKeyImporter {
             && (Defaults.isYubiKeyEnabled || validate(pgpKeyURLText: pgpPrivateKeyURLTextField.text ?? "") != nil)
     }
 
-    func importKeys() throws {
+    func importKeys() async throws {
         if let pgpPrivateKeyURL {
             Defaults.pgpPrivateKeyURL = pgpPrivateKeyURL
-            try environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: pgpPrivateKeyURL)
+            try await environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: pgpPrivateKeyURL)
         }
 
         if let pgpPublicKeyURL {
             Defaults.pgpPublicKeyURL = pgpPublicKeyURL
-            try environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: pgpPublicKeyURL)
+            try await environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: pgpPublicKeyURL)
         }
     }
 

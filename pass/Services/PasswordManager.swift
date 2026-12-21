@@ -11,6 +11,7 @@ import PassServices
 import PassUI
 import UIKit
 
+@MainActor
 class PasswordManager {
     private let viewController: UIViewController
     private let environment: AppEnvironment

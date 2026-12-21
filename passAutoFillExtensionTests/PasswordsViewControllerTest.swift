@@ -8,6 +8,7 @@ import PassUI
 import UIKit
 import XCTest
 
+@MainActor
 final class PasswordsViewControllerTest: XCTestCase {
     private final class SelectionSpy: PasswordSelectionDelegate {
         var selected: [PasswordTableEntry] = []

@@ -8,6 +8,7 @@
 
 import PassStorage
 
+@MainActor
 protocol KeyImporter {
     static var keySource: KeySource { get }
 
@@ -19,7 +20,7 @@ protocol KeyImporter {
 
     func isReadyToUse() -> Bool
 
-    func importKeys() throws
+    func importKeys() async throws
 }
 
 extension KeyImporter {

@@ -35,8 +35,10 @@ public class KeyFileManager {
         keyHandler(string, keyType.getKeychainKey())
     }
 
-    public func importKey(from url: URL) throws {
-        try importKey(from: String(contentsOf: url, encoding: .ascii))
+    /// Downloads the key in the background.
+    public func importKey(from url: URL) async throws {
+        let key = try await Task.detached(priority: .userInitiated) { try String(contentsOf: url, encoding: .ascii) }.value
+        try importKey(from: key)
     }
 
     public func doesKeyFileExist() -> Bool {

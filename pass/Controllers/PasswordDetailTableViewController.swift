@@ -161,17 +161,11 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     }
 
     private func showPassword() {
-        DispatchQueue.main.async { [weak self] in
-            self?.setTableData()
-            self?.tableView.reloadData()
-            self?.editUIBarButtonItem.isEnabled = true
-            if !Defaults.isHidePasswordImagesOn {
-                if let urlString = self?.password?.urlString {
-                    if self?.passwordEntity?.image == nil {
-                        self?.updatePasswordImage(urlString: urlString)
-                    }
-                }
-            }
+        setTableData()
+        tableView.reloadData()
+        editUIBarButtonItem.isEnabled = true
+        if !Defaults.isHidePasswordImagesOn, let urlString = password?.urlString, passwordEntity?.image == nil {
+            updatePasswordImage(urlString: urlString)
         }
     }
 
@@ -371,9 +365,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
     func getNextHOTP() {
         guard password != nil, passwordEntity != nil, password?.otpType == .hotp else {
-            DispatchQueue.main.async {
-                Utils.alert(title: "Error".localize(), message: "GetNextPasswordOfNonHotp.".localize(), controller: self, completion: nil)
-            }
+            Utils.alert(title: "Error".localize(), message: "GetNextPasswordOfNonHotp.".localize(), controller: self, completion: nil)
             return
         }
 
@@ -397,9 +389,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
     func openLink(to address: String?) {
         guard address != nil, let url = URL(string: formActualWebAddress(from: address!)) else {
-            DispatchQueue.main.async {
-                Utils.alert(title: "Error".localize(), message: "CannotFindValidUrl".localize(), controller: self, completion: nil)
-            }
+            Utils.alert(title: "Error".localize(), message: "CannotFindValidUrl".localize(), controller: self, completion: nil)
             return
         }
         environment.pasteboard.copy(textToCopy: password?.password)
@@ -547,22 +537,21 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 extension PasswordDetailTableViewController {
     @objc
     func actOnPossiblePasswordStoreUpdate() {
-        DispatchQueue.main.async {
-            if let path = self.passwordPath {
-                // reload PasswordEntity because all PasswordEntities are re-created on PasswordStore update
-                self.passwordEntity = self.passwordStore.fetchPasswordEntity(with: path)
+        guard let path = passwordPath else {
+            return
+        }
+        // reload PasswordEntity because all PasswordEntities are re-created on PasswordStore update
+        passwordEntity = passwordStore.fetchPasswordEntity(with: path)
 
-                // dismiss if the PasswordEntity does not exist anymore
-                if self.passwordEntity == nil {
-                    self.navigationController?.popToRootViewController(animated: true)
-                } else {
-                    self.decryptThenShowPassword()
-                }
-            }
+        // dismiss if the PasswordEntity does not exist anymore
+        if passwordEntity == nil {
+            navigationController?.popToRootViewController(animated: true)
+        } else {
+            decryptThenShowPassword()
         }
     }
 
-    private func requestYubiKeyPIN(completion: @escaping (String) -> Void) {
+    private func requestYubiKeyPIN(completion: @escaping @MainActor (String) -> Void) {
         let alert = UIAlertController(title: "YubiKey PIN", message: "Verify YubiKey OpenPGP PIN.", preferredStyle: .alert)
         alert.addAction(
             UIAlertAction.cancel { _ in
@@ -582,8 +571,9 @@ extension PasswordDetailTableViewController {
     }
 
     private func handleError(error: AppError) {
-        DispatchQueue.main.async {
-            self.presentFailureAlert(message: error.localizedDescription) { _ in
+        // not immediately, because the view may still be loading
+        Task {
+            presentFailureAlert(message: error.localizedDescription) { _ in
                 self.navigationController?.popViewController(animated: true)
             }
         }
@@ -608,8 +598,7 @@ extension PasswordDetailTableViewController {
                         throw AppError.yubiKey(.decipher(message: "Failed to convert plaintext to string."))
                     }
                     password = Password(name: passwordEntity.name, path: passwordEntity.path, plainText: decryptedDataString)
-                    self.password = password
-                    self.showPassword()
+                    showPassword()
                 } catch let error as AppError {
                     handleError(error: error)
                 } catch {

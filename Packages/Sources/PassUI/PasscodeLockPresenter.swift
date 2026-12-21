@@ -12,6 +12,7 @@ import PassServices
 import PassStorage
 import UIKit
 
+@MainActor
 open class PasscodeLockPresenter {
     private var mainWindow: UIWindow?
     private var passcodeLockWindow: UIWindow?

@@ -11,6 +11,7 @@ import PassStorage
 import UIKit
 import XCTest
 
+@MainActor
 final class CredentialProviderTest: XCTestCase {
     private final class RequestSpy: CredentialRequestCompleting {
         var credentials: [ASPasswordCredential] = []

@@ -10,12 +10,14 @@ import UIKit
 
 /// A view controller built by the storyboard that needs the app's services. Whoever shows it passes the environment on
 /// with `AppEnvironment.inject(into:)`, usually from `prepare(for:sender:)`.
+@MainActor
 protocol EnvironmentReceiving: AnyObject {
     var environment: AppEnvironment! { get set }
 }
 
 extension AppEnvironment {
     /// Hands the environment to `viewController` and to every view controller it contains.
+    @MainActor
     func inject(into viewController: UIViewController) {
         (viewController as? EnvironmentReceiving)?.environment = self
         viewController.children.forEach(inject(into:))

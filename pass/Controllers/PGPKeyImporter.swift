@@ -8,6 +8,7 @@
 
 import PassStorage
 
+@MainActor
 protocol PGPKeyImporter: KeyImporter {
     func doAfterImport()
 }

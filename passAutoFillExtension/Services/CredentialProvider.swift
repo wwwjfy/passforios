@@ -11,7 +11,7 @@ import PassCore
 import PassServices
 import UIKit
 
-typealias PasswordDecrypting = (_ controller: UIViewController, _ passwordPath: String, _ completion: @escaping (Password) -> Void) -> Void
+typealias PasswordDecrypting = @MainActor (_ controller: UIViewController, _ passwordPath: String, _ completion: @escaping @MainActor (Password) -> Void) -> Void
 
 protocol CredentialRequestCompleting: AnyObject {
     func completeRequest(withSelectedCredential credential: ASPasswordCredential, completionHandler: ((Bool) -> Void)?)
@@ -35,6 +35,7 @@ struct SystemCredentialIdentityStore: CredentialIdentityStoring {
     }
 }
 
+@MainActor
 class CredentialProvider {
     private let viewController: UIViewController
     private let extensionContext: CredentialRequestCompleting

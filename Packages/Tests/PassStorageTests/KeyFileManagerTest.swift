@@ -36,14 +36,14 @@ final class KeyFileManagerTest: XCTestCase {
         XCTAssertThrowsError(try Self.keyFileManager.importKeyFromFileSharing())
     }
 
-    func testImportKeyFromURL() throws {
+    func testImportKeyFromURL() async throws {
         let fileContent = "content".data(using: .ascii)
         let url = URL(fileURLWithPath: Self.filePath)
         var storage: [String: String] = [:]
         let keyFileManager = KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Self.filePath) { storage[$1] = $0 }
 
         FileManager.default.createFile(atPath: Self.filePath, contents: fileContent, attributes: nil)
-        try keyFileManager.importKey(from: url)
+        try await keyFileManager.importKey(from: url)
 
         XCTAssertEqual(storage[PGPKey.PRIVATE.getKeychainKey()], "content")
     }

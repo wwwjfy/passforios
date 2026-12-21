@@ -9,6 +9,7 @@ import UIKit
 
 public typealias AlertAction = (UIAlertAction) -> Void
 
+@MainActor
 public protocol AlertPresenting {
     func presentAlert(title: String, message: String)
     func presentFailureAlert(title: String?, message: String, action: AlertAction?)

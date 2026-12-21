@@ -12,6 +12,7 @@ import PassServices
 import PassUI
 import UIKit
 
+@MainActor
 class CredentialProvider {
     private let viewController: UIViewController
     private let extensionContext: NSExtensionContext

@@ -94,11 +94,12 @@ class AdvancedSettingsTableViewController: UITableViewController, EnvironmentRec
             alert.addAction(UIAlertAction.dismiss())
             present(alert, animated: true, completion: nil)
         } else if tableView.cellForRow(at: indexPath) == clearSuggestionsTableViewCell {
-            ASCredentialIdentityStore.shared.removeAllCredentialIdentities { [progressPresenter] _, error in
-                if let error {
-                    progressPresenter.flashError("FailedToClearQuickTypeSuggestions".localize(error))
-                } else {
+            Task {
+                do {
+                    _ = try await ASCredentialIdentityStore.shared.removeAllCredentialIdentities()
                     progressPresenter.flashSuccess("Done".localize())
+                } catch {
+                    progressPresenter.flashError("FailedToClearQuickTypeSuggestions".localize(error))
                 }
             }
         }

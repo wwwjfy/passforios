@@ -54,7 +54,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
             do {
                 // Remove exiting passphrase
                 keychain.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
-                try await Task.detached(priority: .userInitiated) { try keyImporter.importKeys() }.value
+                try await keyImporter.importKeys()
                 try await environment.pgpAgent.initKeys()
                 setPGPKeyTableViewCellDetailText()
                 progressPresenter.flashSuccess("Success".localize())

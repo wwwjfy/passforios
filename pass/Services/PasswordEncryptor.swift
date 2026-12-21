@@ -11,14 +11,15 @@ import PassServices
 import PassUI
 import UIKit
 
+@MainActor
 func encryptPassword(
     in controller: UIViewController,
     with password: Password,
     environment: AppEnvironment,
     keyID: String? = nil,
-    completion: @escaping (() -> Void)
+    completion: @escaping @MainActor () -> Void
 ) {
-    Task { @MainActor in
+    Task {
         do {
             _ = try await environment.passwordStore.add(password: password, keyID: keyID)
             completion()

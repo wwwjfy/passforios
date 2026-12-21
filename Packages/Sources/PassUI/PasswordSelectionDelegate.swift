@@ -8,6 +8,7 @@
 
 import PassServices
 
+@MainActor
 public protocol PasswordSelectionDelegate: AnyObject {
     func selected(password: PasswordTableEntry)
 }

@@ -65,8 +65,8 @@ extension SSHKeyURLImportTableViewController: KeyImporter {
         return true
     }
 
-    func importKeys() throws {
+    func importKeys() async throws {
         Defaults.gitSSHPrivateKeyURL = sshPrivateKeyURL
-        try environment.keyFileManager(for: SSHKey.PRIVATE).importKey(from: Defaults.gitSSHPrivateKeyURL!)
+        try await environment.keyFileManager(for: SSHKey.PRIVATE).importKey(from: Defaults.gitSSHPrivateKeyURL!)
     }
 }

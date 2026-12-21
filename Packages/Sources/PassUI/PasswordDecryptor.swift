@@ -11,23 +11,25 @@ import PassServices
 import PassStorage
 import UIKit
 
+@MainActor
 public func decryptPassword(
     in controller: UIViewController,
     with passwordPath: String,
     environment: AppEnvironment,
     using keyID: String? = nil,
-    completion: @escaping ((Password) -> Void)
+    completion: @escaping @MainActor (Password) -> Void
 ) {
     // YubiKey is not supported in extension
     if Defaults.isYubiKeyEnabled {
-        DispatchQueue.main.async {
+        // not immediately, because the controller may still be appearing
+        Task {
             let alert = UIAlertController(title: "Error", message: "YubiKey is not supported in extension, please use the Pass app instead.", preferredStyle: .alert)
             alert.addAction(UIAlertAction.ok())
             controller.present(alert, animated: true)
         }
         return
     }
-    Task { @MainActor in
+    Task {
         do {
             let passphraseProvider = AlertPassphraseProvider(controller: controller)
             let decryptedPassword = try await environment.passwordStore.decrypt(path: passwordPath, passphraseProvider: passphraseProvider, keyID: keyID)

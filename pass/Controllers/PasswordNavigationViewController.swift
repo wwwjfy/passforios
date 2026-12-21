@@ -133,7 +133,7 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if let text = searchText, !text.isEmpty {
-            DispatchQueue.main.async {
+            Task {
                 self.searchBar.text = text
                 self.searchController.isActive = true
                 self.searchBar.becomeFirstResponder()
@@ -311,8 +311,8 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
     @objc
     func handleRefreshControl() {
         syncPasswords()
-        DispatchQueue.main.async {
-            self.refreshControl.endRefreshing()
+        Task {
+            refreshControl.endRefreshing()
         }
     }
 }
@@ -415,27 +415,23 @@ extension PasswordNavigationViewController {
 extension PasswordNavigationViewController {
     @objc
     func actOnReloadTableViewRelatedNotification() {
-        DispatchQueue.main.async {
-            self.navigationController?.popToRootViewController(animated: true)
-            self.resetViews()
-        }
+        navigationController?.popToRootViewController(animated: true)
+        resetViews()
     }
 
     @objc
     func actOnPossiblePasswordStoreUpdate() {
-        DispatchQueue.main.async {
-            if let path = self.parentPath {
-                // reload parent because all PasswordEntities are re-created on PasswordStore update
-                self.parentPasswordEntity = self.passwordStore.fetchPasswordEntity(with: path)
+        if let path = parentPath {
+            // reload parent because all PasswordEntities are re-created on PasswordStore update
+            parentPasswordEntity = passwordStore.fetchPasswordEntity(with: path)
 
-                // pop to the root controller if the parent does not exist anymore
-                if self.parentPasswordEntity == nil {
-                    self.navigationController?.popToRootViewController(animated: true)
-                }
+            // pop to the root controller if the parent does not exist anymore
+            if parentPasswordEntity == nil {
+                navigationController?.popToRootViewController(animated: true)
             }
-
-            self.resetViews()
         }
+
+        resetViews()
     }
 
     func resetViews() {
@@ -519,9 +515,13 @@ extension PasswordNavigationViewController: UITabBarControllerDelegate {
 }
 
 extension PasswordNavigationViewController {
+    /// Leaves time for the progress overlay and the refresh control to disappear.
+    private static let errorAlertDelay = Duration.milliseconds(800)
+
     private func syncPasswords() {
         guard passwordStore.repositoryExists() else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(800)) {
+            Task {
+                try? await Task.sleep(for: Self.errorAlertDelay)
                 Utils.alert(title: "Error".localize(), message: "NoPasswordStore.".localize(), controller: self, completion: nil)
             }
             return
@@ -538,11 +538,11 @@ extension PasswordNavigationViewController {
         }
         let progressPresenter = progressPresenter
         let passphraseProvider = AlertPassphraseProvider(controller: self) { progressPresenter.dismiss() }
-        Task { [unowned self] in
+        Task {
             do {
                 try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
                     try await self.passwordStore.pullRepository(options: options) { progress, _ in
-                        DispatchQueue.main.async {
+                        Task { @MainActor in
                             progressPresenter.showProgress(progress.receivedFraction, status: "PullingFromRemoteRepository".localize())
                         }
                     }
@@ -550,7 +550,7 @@ extension PasswordNavigationViewController {
                 if await passwordStore.numberOfLocalCommits > 0 {
                     try await gitCredential.withCredentialOptions(passphraseProvider: passphraseProvider) { options in
                         try await self.passwordStore.pushRepository(options: options) { progress, _ in
-                            DispatchQueue.main.async {
+                            Task { @MainActor in
                                 progressPresenter.showProgress(progress.fractionCompleted, status: "PushingToRemoteRepository".localize())
                             }
                         }
@@ -560,23 +560,20 @@ extension PasswordNavigationViewController {
             } catch {
                 let error = error as NSError
                 gitCredential.delete()
-                DispatchQueue.main.async {
-                    self.progressPresenter.dismiss()
-                    var message = error.localizedDescription
-                    if let underlyingError = error.userInfo[NSUnderlyingErrorKey] as? NSError {
-                        message = message | "UnderlyingError".localize(underlyingError.localizedDescription)
-                        if underlyingError.localizedDescription.contains("WrongPassphrase".localize()) {
-                            message = message | "RecoverySuggestion.".localize()
-                        }
-                    }
-                    if let mergeConflictFiles = error.gitMergeConflictedFiles {
-                        let mergeConflictFilesString = mergeConflictFiles.joined(separator: ", ")
-                        message = message | "MergeConflictError".localize(mergeConflictFilesString)
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(800)) {
-                        Utils.alert(title: "Error".localize(), message: message, controller: self, completion: nil)
+                progressPresenter.dismiss()
+                var message = error.localizedDescription
+                if let underlyingError = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+                    message = message | "UnderlyingError".localize(underlyingError.localizedDescription)
+                    if underlyingError.localizedDescription.contains("WrongPassphrase".localize()) {
+                        message = message | "RecoverySuggestion.".localize()
                     }
                 }
+                if let mergeConflictFiles = error.gitMergeConflictedFiles {
+                    let mergeConflictFilesString = mergeConflictFiles.joined(separator: ", ")
+                    message = message | "MergeConflictError".localize(mergeConflictFilesString)
+                }
+                try? await Task.sleep(for: Self.errorAlertDelay)
+                Utils.alert(title: "Error".localize(), message: message, controller: self, completion: nil)
             }
         }
     }
