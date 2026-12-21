@@ -44,7 +44,7 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
     var viewingUnsyncedPasswords = false
     var tapTabBarTime: TimeInterval = 0
     var searchText: String?
-    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
     lazy var passwordManager = PasswordManager(viewController: self, environment: environment)
 

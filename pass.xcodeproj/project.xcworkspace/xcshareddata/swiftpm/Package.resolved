@@ -1,5 +1,5 @@
 {
-  "originHash" : "7d5d055f07c5aadb66b63fd7fe9ab64b233aa8fb1755f361d3fdfe8f92774762",
+  "originHash" : "e29de25bdfb9714c6e129b7f32e70ea82b744babcb0398dbba34fd8ccfe21ce7",
   "pins" : [
     {
       "identity" : "favicon",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "84e546727d66f1adc5439debad16270d0fdd04e7",
         "version" : "4.2.2"
-      }
-    },
-    {
-      "identity" : "svprogresshud",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SVProgressHUD/SVProgressHUD",
-      "state" : {
-        "revision" : "c33f7c775ba7feea6047a1fc3257f2e5863b44f7",
-        "version" : "2.3.1"
       }
     },
     {

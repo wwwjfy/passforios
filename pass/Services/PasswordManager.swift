@@ -15,7 +15,7 @@ import UIKit
 class PasswordManager {
     private let viewController: UIViewController
     private let environment: AppEnvironment
-    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
     init(viewController: UIViewController, environment: AppEnvironment) {
         self.viewController = viewController

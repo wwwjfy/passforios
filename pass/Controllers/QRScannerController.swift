@@ -27,7 +27,7 @@ class QRScannerController: UIViewController, @MainActor AVCaptureMetadataOutputO
     let supportedCodeTypes = [AVMetadataObject.ObjectType.qr]
 
     weak var delegate: QRScannerControllerDelegate?
-    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
     override func viewDidLoad() {
         super.viewDidLoad()

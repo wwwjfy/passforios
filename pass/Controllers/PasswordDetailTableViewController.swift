@@ -35,7 +35,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         environment.passwordStore
     }
 
-    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
     // preserve path so it can be reloaded even if the passwordEntity is deleted during the update process
     private var passwordPath: String?

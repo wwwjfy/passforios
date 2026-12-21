@@ -36,7 +36,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         environment.keychain
     }
 
-    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
     private var gitCredential: GitCredential {
         GitCredential.from(
             authenticationMethod: Defaults.gitAuthenticationMethod,

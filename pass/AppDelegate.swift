@@ -19,7 +19,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private let notificationCenterDispatcher = NotificationCenterDispatcher()
 
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        SVProgressHUDPresenter.configureDefaults()
         UNUserNotificationCenter.current().delegate = notificationCenterDispatcher
         return true
     }

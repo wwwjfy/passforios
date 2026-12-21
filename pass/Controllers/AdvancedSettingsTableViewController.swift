@@ -26,7 +26,7 @@ class AdvancedSettingsTableViewController: UITableViewController, EnvironmentRec
         environment.passwordStore
     }
 
-    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
     private lazy var encryptInASCIIArmoredSwitch: UISwitch = {
         let uiSwitch = UISwitch()

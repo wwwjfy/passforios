@@ -32,7 +32,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
         environment.passcodeLock
     }
 
-    var progressPresenter: ProgressPresenting = SVProgressHUDPresenter()
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
     func tabBarController(_: UITabBarController, didSelect _: UIViewController) {
         navigationController?.popViewController(animated: true)
