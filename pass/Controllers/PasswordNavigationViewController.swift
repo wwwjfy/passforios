@@ -559,7 +559,6 @@ extension PasswordNavigationViewController {
                 }
                 self.progressPresenter.flashSuccess("Done".localize())
             } catch {
-                gitCredential.delete()
                 progressPresenter.dismiss()
                 var message = error.localizedDescription
                 if error.isWrongSSHKeyPassphrase {

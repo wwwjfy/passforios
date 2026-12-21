@@ -160,6 +160,49 @@ final class GitCredentialTest: XCTestCase {
         XCTAssertEqual(remote.triedPasswords, ["password", "otherPassword", "otherPassword", "otherPassword"])
         XCTAssertEqual(provider.requests.count, 3)
     }
+
+    func testRejectedPasswordIsDeletedWhenTheRequestIsCancelled() async {
+        await assertFails(FakeRemote(acceptedPassword: "otherPassword"), answer: nil)
+        XCTAssertFalse(keyStore.contains(key: Globals.gitPassword))
+        XCTAssertTrue(keyStore.contains(key: Globals.gitSSHPrivateKeyPassphrase))
+    }
+
+    func testRejectedPasswordIsDeletedAfterAllowedAttempts() async {
+        settings.isRememberGitCredentialPassphraseOn = true
+        await assertFails(FakeRemote(acceptedPassword: "never entered"), answer: "otherPassword")
+        XCTAssertFalse(keyStore.contains(key: Globals.gitPassword))
+    }
+
+    func testPasswordIsKeptWhenTheRemoteIsNotReached() async {
+        let credential = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore, settings: settings)
+        let provider = TestPassphraseProvider { _ in nil }
+        do {
+            try await credential.withCredentialOptions(passphraseProvider: provider) { _ in throw URLError(.notConnectedToInternet) }
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertTrue(error is URLError)
+        }
+        XCTAssertEqual(keyStore.get(for: Globals.gitPassword), "password")
+    }
+
+    func testAcceptedPasswordIsKeptWhenTheOperationFails() async {
+        await assertFails(FakeRemote(acceptedPassword: "password", errorAfterAuthentication: GitMergeConflictError(paths: ["file"])), answer: nil)
+        XCTAssertEqual(keyStore.get(for: Globals.gitPassword), "password")
+    }
+
+    func testEnteredPasswordIsKeptWhenTheOperationFails() async {
+        settings.isRememberGitCredentialPassphraseOn = true
+        await assertFails(FakeRemote(acceptedPassword: "otherPassword", errorAfterAuthentication: GitMergeConflictError(paths: ["file"])), answer: "otherPassword")
+        XCTAssertEqual(keyStore.get(for: Globals.gitPassword), "otherPassword")
+    }
+
+    private func assertFails(_ remote: FakeRemote, answer: String?) async {
+        let credential = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore, settings: settings)
+        do {
+            _ = try await credential.withCredentialOptions(passphraseProvider: TestPassphraseProvider { _ in answer }, operation: remote.run)
+            XCTFail("Expected an error")
+        } catch {}
+    }
 }
 
 /// Behaves like the git backend: asks for credentials until one is accepted and fails when it gets `nil`.
@@ -167,13 +210,15 @@ private final class FakeRemote {
     struct AuthenticationError: Error, Equatable {}
 
     private let acceptedPassword: String
+    private let errorAfterAuthentication: Error?
     private let lock = NSLock()
     private var recordedRuns = 0
     private var recordedPasswords: [String] = []
     private var recordedMainThread = true
 
-    init(acceptedPassword: String) {
+    init(acceptedPassword: String, errorAfterAuthentication: Error? = nil) {
         self.acceptedPassword = acceptedPassword
+        self.errorAfterAuthentication = errorAfterAuthentication
     }
 
     var runs: Int { lock.withLock { recordedRuns } }
@@ -191,6 +236,9 @@ private final class FakeRemote {
             }
             lock.withLock { recordedPasswords.append(password) }
             if password == acceptedPassword {
+                if let errorAfterAuthentication {
+                    throw errorAfterAuthentication
+                }
                 return "authenticated"
             }
         }

@@ -76,7 +76,7 @@ public struct GitCredential: Sendable {
 
     /// Runs the remote `operation` with this credential. The backend asks for credentials synchronously, so when a password has to be entered, the operation is stopped, the user is asked through
     /// `passphraseProvider` and the operation runs again with the answer. If the user cancels, the error of the stopped
-    /// operation is thrown.
+    /// operation is thrown. The stored password is deleted when the operation fails because of it.
     public nonisolated(nonsending) func withCredentialOptions<T>(
         passphraseProvider: PassphraseProvider,
         operation: (GitCredentialOptions) async throws -> T
@@ -86,8 +86,12 @@ public struct GitCredential: Sendable {
             do {
                 return try await operation(session.options)
             } catch {
+                let isRejected = session.isCredentialRejected || error.isWrongSSHKeyPassphrase
                 guard let request = session.takePasswordRequest(),
                       let password = await passphraseProvider.passphrase(for: .git(message: request.message), prefill: request.lastPassword) else {
+                    if isRejected {
+                        delete()
+                    }
                     throw error
                 }
                 session.use(enteredPassword: password)
@@ -122,6 +126,8 @@ final class GitCredentialSession: Sendable {
         var attempts = 1
         var passwordRequest: PasswordRequest?
         var enteredPassword: String?
+        var isResultPending = false
+        var isCredentialRejected = false
     }
 
     private let credentialType: GitCredential.CredentialType
@@ -139,8 +145,17 @@ final class GitCredentialSession: Sendable {
         GitCredentialOptions(credentialProvider: GitCredentialProvider(userName: credentialType.userName) { [self] in nextCredential() })
     }
 
+    /// Whether the remote did not accept the last credential, which it shows by asking for another one.
+    var isCredentialRejected: Bool {
+        state.withLock(\.isCredentialRejected)
+    }
+
     func nextCredential() -> GitCredentialSpec? {
         state.withLock { state in
+            if state.isResultPending {
+                state.isResultPending = false
+                state.isCredentialRejected = true
+            }
             if state.attempts > credentialType.allowedAttempts {
                 return nil
             }
@@ -148,6 +163,8 @@ final class GitCredentialSession: Sendable {
                 return nil
             }
             state.attempts += 1
+            state.isResultPending = true
+            state.isCredentialRejected = false
             return credentialType.createCredential(password: password)
         }
     }
