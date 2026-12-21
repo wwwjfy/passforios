@@ -60,6 +60,68 @@ final class PGPInterfaceTest: XCTestCase {
         }
     }
 
+    func testEncryptsToFirstPublicKeyWithoutKeyID() throws {
+        for (first, second) in [(ED25519, NISTP384), (NISTP384, ED25519)] {
+            for _ in 0 ..< 10 {
+                let interface = try makeInterface(publicKeys: [first, second], privateKeys: [second, first])
+                XCTAssertEqual(interface.shortKeyID, [first, second].map { $0.fingerprint.uppercased() })
+
+                let encrypted = try interface.encrypt(plainData: plainData, keyID: nil, armored: false)
+
+                XCTAssertEqual(try makeInterface(first).decrypt(encryptedData: encrypted, keyID: nil, passphrase: first.passphrase), plainData)
+                XCTAssertThrowsError(try makeInterface(second).decrypt(encryptedData: encrypted, keyID: nil, passphrase: second.passphrase)) { error in
+                    XCTAssertEqual(error as? AppError, .keyExpiredOrIncompatible)
+                }
+            }
+        }
+    }
+
+    func testDecryptsWithAnyPrivateKeyWithoutKeyID() throws {
+        let keys = [RSA2048, RSA4096]
+        let interface = try makeInterface(publicKeys: keys, privateKeys: keys)
+
+        for key in keys {
+            let encrypted = try makeInterface(key).encrypt(plainData: plainData, keyID: nil, armored: false)
+            XCTAssertEqual(try interface.decrypt(encryptedData: encrypted, keyID: nil, passphrase: key.passphrase), plainData)
+        }
+    }
+
+    func testDecryptsWithAnyPrivateKeyWithDifferentPassphrases() throws {
+        let keys = [ED25519, NISTP384, RSA3072_NO_PASSPHRASE]
+        let interface = try makeInterface(publicKeys: keys, privateKeys: keys)
+
+        for key in keys {
+            let encrypted = try makeInterface(key).encrypt(plainData: plainData, keyID: nil, armored: false)
+            XCTAssertEqual(try interface.decrypt(encryptedData: encrypted, keyID: nil, passphrase: key.passphrase), plainData)
+        }
+        let encrypted = try makeInterface(NISTP384).encrypt(plainData: plainData, keyID: nil, armored: false)
+        for passphrase in [ED25519.passphrase, "wrong"] {
+            XCTAssertThrowsError(try interface.decrypt(encryptedData: encrypted, keyID: nil, passphrase: passphrase)) { error in
+                XCTAssertEqual(error as? AppError, .wrongPassphrase)
+            }
+        }
+    }
+
+    func testCardStubDoesNotPreventDecryptionWithOtherKey() throws {
+        for stub in [CARD_STUB, CARD_STUB_OFFLINE_PRIMARY] {
+            let interface = try makeInterface(publicKeys: [stub, ED25519], privateKeys: [stub, ED25519])
+            let encrypted = try makeInterface(ED25519).encrypt(plainData: plainData, keyID: nil, armored: false)
+
+            XCTAssertEqual(try interface.decrypt(encryptedData: encrypted, keyID: nil, passphrase: ED25519.passphrase), plainData)
+        }
+    }
+
+    func testDecryptsOnlyWithKeyOfKeyID() throws {
+        let keys = [RSA2048, RSA4096]
+        let interface = try makeInterface(publicKeys: keys, privateKeys: keys)
+        let encrypted = try interface.encrypt(plainData: plainData, keyID: RSA4096.fingerprint, armored: false)
+
+        XCTAssertEqual(try interface.decrypt(encryptedData: encrypted, keyID: RSA4096.fingerprint, passphrase: RSA4096.passphrase), plainData)
+        XCTAssertThrowsError(try interface.decrypt(encryptedData: encrypted, keyID: RSA2048.fingerprint, passphrase: RSA2048.passphrase)) { error in
+            XCTAssertEqual(error as? AppError, .keyExpiredOrIncompatible)
+        }
+    }
+
     func testExtractKeysFromArmored() throws {
         let interface = try GopenPGPInterface(publicArmoredKey: RSA2048.publicKey, privateArmoredKey: RSA2048.privateKey)
 
@@ -80,6 +142,17 @@ final class PGPInterfaceTest: XCTestCase {
 
         XCTAssertFalse(try XCTUnwrap(fromArmored.getBinary()).isEmpty)
         XCTAssertEqual(fromBinary.getBinary(), binary)
+    }
+
+    private func makeInterface(_ key: PGPTestSet) throws -> GopenPGPInterface {
+        try makeInterface(publicKeys: [key], privateKeys: [key])
+    }
+
+    private func makeInterface(publicKeys: [PGPTestSet], privateKeys: [PGPTestSet]) throws -> GopenPGPInterface {
+        try GopenPGPInterface(
+            publicArmoredKey: publicKeys.map(\.publicKey).joined(separator: "\n"),
+            privateArmoredKey: privateKeys.map(\.privateKey).joined(separator: "\n")
+        )
     }
 
     private func assertRoundTrip(_ interface: PGPInterface, keyID: String, passphrase: String, file: StaticString = #filePath, line: UInt = #line) throws {

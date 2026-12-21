@@ -16,8 +16,11 @@ struct GopenPGPInterface: PGPInterface {
         "gopenpgp: error in reading message: openpgp: incorrect key": AppError.keyExpiredOrIncompatible,
     ]
 
-    private var publicKeys: [String: CryptoKey] = [:]
-    private var privateKeys: [String: CryptoKey] = [:]
+    private typealias KeyEntry = (fingerprint: String, key: CryptoKey)
+
+    /// In the order of the imported text.
+    private var publicKeys: [KeyEntry] = []
+    private var privateKeys: [KeyEntry] = []
 
     /// Set when several keys were exported into one armored block. Messages are then encrypted to all keys, and any private
     /// key may decrypt them.
@@ -30,7 +33,7 @@ struct GopenPGPInterface: PGPInterface {
             let keys = try Self.readKeys(from: block, privateBlocks: privateBlocks)
             self.usesAllKeys = usesAllKeys || keys.count > 1
             for key in keys {
-                publicKeys[key.getFingerprint().lowercased()] = key
+                Self.add(key, to: &publicKeys)
             }
         }
 
@@ -38,8 +41,17 @@ struct GopenPGPInterface: PGPInterface {
             let keys = try Self.readKeys(from: block)
             self.usesAllKeys = usesAllKeys || keys.count > 1
             for key in keys {
-                privateKeys[key.getFingerprint().lowercased()] = key
+                Self.add(key, to: &privateKeys)
             }
+        }
+    }
+
+    private static func add(_ key: CryptoKey, to entries: inout [KeyEntry]) {
+        let fingerprint = key.getFingerprint().lowercased()
+        if let index = entries.firstIndex(where: { $0.fingerprint == fingerprint }) {
+            entries[index].key = key
+        } else {
+            entries.append((fingerprint, key))
         }
     }
 
@@ -94,15 +106,15 @@ struct GopenPGPInterface: PGPInterface {
     }
 
     func containsPublicKey(with keyID: String) -> Bool {
-        publicKeys.keys.contains { key in key.hasSuffix(keyID.lowercased()) }
+        Self.firstKey(in: publicKeys, matching: keyID) != nil
     }
 
     func containsPrivateKey(with keyID: String) -> Bool {
-        privateKeys.keys.contains { key in key.hasSuffix(keyID.lowercased()) }
+        Self.firstKey(in: privateKeys, matching: keyID) != nil
     }
 
     func decrypt(encryptedData: Data, keyID: String?, passphrase: String) throws -> Data? {
-        let keys = selectKeys(from: privateKeys, keyID: keyID)
+        let keys = decryptionKeys(for: keyID)
         guard !keys.isEmpty else {
             throw AppError.decryption
         }
@@ -140,7 +152,7 @@ struct GopenPGPInterface: PGPInterface {
     }
 
     func encrypt(plainData: Data, keyID: String?, armored: Bool) throws -> Data {
-        let keys = selectKeys(from: publicKeys, keyID: keyID)
+        let keys = encryptionKeys(for: keyID)
         guard !keys.isEmpty else {
             throw AppError.encryption
         }
@@ -158,14 +170,27 @@ struct GopenPGPInterface: PGPInterface {
         return encryptedData.getBinary()!
     }
 
-    private func selectKeys(from keys: [String: CryptoKey], keyID: String?) -> [CryptoKey] {
+    /// Without a key ID, the first imported key is used.
+    private func encryptionKeys(for keyID: String?) -> [CryptoKey] {
         if usesAllKeys {
-            return Array(keys.values)
+            return publicKeys.map(\.key)
         }
-        if let keyID {
-            return keys.first { key, _ in key.hasSuffix(keyID.lowercased()) }.map { [$0.value] } ?? []
+        guard let keyID else {
+            return publicKeys.prefix(1).map(\.key)
         }
-        return keys.first.map { [$0.value] } ?? []
+        return Self.firstKey(in: publicKeys, matching: keyID).map { [$0] } ?? []
+    }
+
+    /// Without a key ID, any key may match: the message may have been encrypted to another key than the first one.
+    private func decryptionKeys(for keyID: String?) -> [CryptoKey] {
+        guard let keyID, !usesAllKeys else {
+            return privateKeys.map(\.key)
+        }
+        return Self.firstKey(in: privateKeys, matching: keyID).map { [$0] } ?? []
+    }
+
+    private static func firstKey(in entries: [KeyEntry], matching keyID: String) -> CryptoKey? {
+        entries.first { $0.fingerprint.hasSuffix(keyID.lowercased()) }?.key
     }
 
     private func makeKeyRing(_ keys: [CryptoKey], orThrow appError: AppError) throws -> CryptoKeyRing {
@@ -180,11 +205,11 @@ struct GopenPGPInterface: PGPInterface {
     }
 
     var keyID: [String] {
-        publicKeys.keys.map { $0.uppercased() }
+        publicKeys.map { $0.fingerprint.uppercased() }
     }
 
     var shortKeyID: [String] {
-        publicKeys.keys.map { $0.suffix(8).uppercased() }
+        publicKeys.map { $0.fingerprint.suffix(8).uppercased() }
     }
 }
 
