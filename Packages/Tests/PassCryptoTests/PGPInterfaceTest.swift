@@ -38,6 +38,14 @@ final class PGPInterfaceTest: XCTestCase {
         try assertRoundTrip(interface, keyID: RSA2048.fingerprint, passphrase: RSA2048.passphrase)
     }
 
+    func testObjectivePGPInterfacesDoNotShareKeys() throws {
+        _ = try ObjectivePGPInterface(publicArmoredKey: RSA4096.publicKey, privateArmoredKey: RSA4096.privateKey)
+
+        let interface = try ObjectivePGPInterface(publicArmoredKey: RSA2048.publicKey, privateArmoredKey: RSA2048.privateKey)
+
+        XCTAssertEqual(interface.shortKeyID, [RSA2048.fingerprint.uppercased()])
+    }
+
     func testGopenPGPKeyIDs() throws {
         let interface = try GopenPGPInterface(publicArmoredKey: RSA2048_RSA4096.publicKeys, privateArmoredKey: RSA2048_RSA4096.privateKeys)
 

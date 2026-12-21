@@ -12,7 +12,7 @@ import PassCore
 import PassCryptoObjC
 
 struct ObjectivePGPInterface: PGPInterface {
-    private let keyring = ObjectivePGP.defaultKeyring
+    private let keyring = Keyring()
 
     init(publicArmoredKey: String, privateArmoredKey: String) throws {
         guard let publicKeyData = publicArmoredKey.data(using: .ascii), let privateKeyData = privateArmoredKey.data(using: .ascii) else {
