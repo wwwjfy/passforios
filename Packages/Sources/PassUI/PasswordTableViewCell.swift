@@ -1,15 +1,16 @@
 //
 //  PasswordTableViewCell.swift
-//  pass
+//  PassUI
 //
 //  Created by Sun, Mingshen on 12/31/20.
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassServices
+import UIKit
 
-class PasswordTableViewCell: UITableViewCell {
-    func configure(with entry: PasswordTableEntry) {
+public class PasswordTableViewCell: UITableViewCell {
+    public func configure(with entry: PasswordTableEntry) {
         textLabel?.font = UIFont.preferredFont(forTextStyle: .body)
         textLabel?.text = entry.passwordEntity.isSynced ? entry.title : "↻ \(entry.title)"
         textLabel?.adjustsFontForContentSizeCategory = true

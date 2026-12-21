@@ -1,15 +1,17 @@
 //
 //  PasswordDecryptor.swift
-//  pass
+//  PassUI
 //
 //  Created by Sun, Mingshen on 1/17/21.
 //  Copyright © 2021 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
+import PassServices
+import PassStorage
 import UIKit
 
-func decryptPassword(
+public func decryptPassword(
     in controller: UIViewController,
     with passwordPath: String,
     environment: AppEnvironment,

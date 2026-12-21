@@ -1,18 +1,20 @@
 //
 //  PasscodeExtensionDisplay.swift
-//  passAutoFillExtension
+//  PassUI
 //
 //  Created by Yishi Lin on 14/6/17.
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassServices
+import PassStorage
+import UIKit
 
-class PasscodeExtensionDisplay {
+public class PasscodeExtensionDisplay {
     private let passcodeLockVC: PasscodeLockViewControllerForExtension
     private let passcodeLock: PasscodeLock
 
-    init(extensionContext: NSExtensionContext, environment: AppEnvironment) {
+    public init(extensionContext: NSExtensionContext, environment: AppEnvironment) {
         self.passcodeLock = environment.passcodeLock
         self.passcodeLockVC = PasscodeLockViewControllerForExtension(
             extensionContext: extensionContext,
@@ -23,7 +25,7 @@ class PasscodeExtensionDisplay {
     }
 
     // present the passcode lock view if passcode is set and the view controller is not presented
-    func presentPasscodeLockIfNeeded(_ sender: UIViewController, before: (() -> Void)? = nil, after: (() -> Void)? = nil) {
+    public func presentPasscodeLockIfNeeded(_ sender: UIViewController, before: (() -> Void)? = nil, after: (() -> Void)? = nil) {
         if passcodeLock.hasPasscode {
             before?()
             passcodeLockVC.successCallback = after

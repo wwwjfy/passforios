@@ -1,38 +1,38 @@
 //
 //  PasswordsTableDataSource.swift
-//  passAutoFillExtension
+//  PassUI
 //
 //  Created by Sun, Mingshen on 12/31/20.
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassServices
 import UIKit
 
-class PasswordsTableDataSource: NSObject, UITableViewDataSource {
-    var passwordTableEntries: [PasswordTableEntry]
-    var filteredPasswordsTableEntries: [PasswordTableEntry]
-    var suggestedPasswordsTableEntries: [PasswordTableEntry]
-    var otherPasswordsTableEntries: [PasswordTableEntry]
+public class PasswordsTableDataSource: NSObject, UITableViewDataSource {
+    public var passwordTableEntries: [PasswordTableEntry]
+    public var filteredPasswordsTableEntries: [PasswordTableEntry]
+    public var suggestedPasswordsTableEntries: [PasswordTableEntry]
+    public var otherPasswordsTableEntries: [PasswordTableEntry]
 
-    var showSuggestion = false
+    public var showSuggestion = false
 
-    init(entries: [PasswordTableEntry] = []) {
+    public init(entries: [PasswordTableEntry] = []) {
         self.passwordTableEntries = entries
         self.filteredPasswordsTableEntries = passwordTableEntries
         self.suggestedPasswordsTableEntries = []
         self.otherPasswordsTableEntries = []
     }
 
-    func numberOfSections(in _: UITableView) -> Int {
+    public func numberOfSections(in _: UITableView) -> Int {
         !showSuggestion ? 1 : 2
     }
 
-    func tableView(_: UITableView, numberOfRowsInSection section: Int) -> Int {
+    public func tableView(_: UITableView, numberOfRowsInSection section: Int) -> Int {
         tableEntries(at: section).count
     }
 
-    func tableView(_: UITableView, titleForHeaderInSection section: Int) -> String? {
+    public func tableView(_: UITableView, titleForHeaderInSection section: Int) -> String? {
         if suggestedPasswordsTableEntries.isEmpty {
             return nil
         }
@@ -45,7 +45,7 @@ class PasswordsTableDataSource: NSObject, UITableViewDataSource {
         return "Other Passwords"
     }
 
-    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "passwordTableViewCell", for: indexPath) as! PasswordTableViewCell
 
         let entry = tableEntry(at: indexPath)
@@ -54,7 +54,7 @@ class PasswordsTableDataSource: NSObject, UITableViewDataSource {
         return cell
     }
 
-    func showTableEntries(matching text: String) {
+    public func showTableEntries(matching text: String) {
         guard !text.isEmpty else {
             filteredPasswordsTableEntries = passwordTableEntries
             showSuggestion = !suggestedPasswordsTableEntries.isEmpty
@@ -65,7 +65,7 @@ class PasswordsTableDataSource: NSObject, UITableViewDataSource {
         showSuggestion = false
     }
 
-    func showTableEntriesWithSuggestion(matching text: String) {
+    public func showTableEntriesWithSuggestion(matching text: String) {
         guard !text.isEmpty else {
             filteredPasswordsTableEntries = passwordTableEntries
             showSuggestion = false
@@ -86,11 +86,11 @@ class PasswordsTableDataSource: NSObject, UITableViewDataSource {
         showSuggestion = !suggestedPasswordsTableEntries.isEmpty
     }
 
-    func tableEntry(at indexPath: IndexPath) -> PasswordTableEntry {
+    public func tableEntry(at indexPath: IndexPath) -> PasswordTableEntry {
         tableEntries(at: indexPath.section)[indexPath.row]
     }
 
-    func tableEntries(at section: Int) -> [PasswordTableEntry] {
+    public func tableEntries(at section: Int) -> [PasswordTableEntry] {
         if showSuggestion {
             if section == 0 {
                 return suggestedPasswordsTableEntries

@@ -1,25 +1,25 @@
 //
 //  AlertPassphraseProvider.swift
-//  pass
+//  PassUI
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
-import passKit
+import PassCore
 import UIKit
 
 /// Asks for passphrases with a secure-text alert presented on `controller`.
-struct AlertPassphraseProvider: PassphraseProvider {
+public struct AlertPassphraseProvider: PassphraseProvider {
     private weak var controller: UIViewController?
     private let willPresent: @MainActor () -> Void
 
     /// `willPresent` runs on the main thread right before each alert, e.g. to dismiss a progress HUD.
-    init(controller: UIViewController, willPresent: @escaping @MainActor () -> Void = {}) {
+    public init(controller: UIViewController, willPresent: @escaping @MainActor () -> Void = {}) {
         self.controller = controller
         self.willPresent = willPresent
     }
 
-    func passphrase(for request: PassphraseRequest, prefill: String?) async -> String? {
+    public func passphrase(for request: PassphraseRequest, prefill: String?) async -> String? {
         await present(request, prefill: prefill)
     }
 
@@ -51,7 +51,7 @@ struct AlertPassphraseProvider: PassphraseProvider {
         }
     }
 
-    static func title(for request: PassphraseRequest) -> String {
+    public static func title(for request: PassphraseRequest) -> String {
         switch request {
         case let .pgpKey(keyID) where keyID.isEmpty:
             return "Passphrase".localize()
@@ -62,7 +62,7 @@ struct AlertPassphraseProvider: PassphraseProvider {
         }
     }
 
-    static func message(for request: PassphraseRequest) -> String {
+    public static func message(for request: PassphraseRequest) -> String {
         switch request {
         case .pgpKey:
             return "FillInPgpPassphrase.".localize()
