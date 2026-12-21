@@ -7,6 +7,7 @@
 //
 
 import ObjectiveGit
+import os
 import PassCore
 import XCTest
 @testable import PassGit
@@ -177,8 +178,8 @@ final class GitRepositoryTest: XCTestCase {
     }
 
     func testCredentialOptionsShareOneProvider() throws {
-        var specs: [GitCredentialSpec?] = [.userPassPlaintext(userName: "user", password: "password"), nil]
-        let options = GitCredentialOptions(credentialProvider: GitCredentialProvider { specs.removeFirst() }).objectiveGitOptions
+        let specs = OSAllocatedUnfairLock<[GitCredentialSpec?]>(initialState: [.userPassPlaintext(userName: "user", password: "password"), nil])
+        let options = GitCredentialOptions(credentialProvider: GitCredentialProvider { specs.withLock { $0.removeFirst() } }).objectiveGitOptions
 
         XCTAssertEqual(options.count, 2)
         let cloneProvider = try XCTUnwrap(options[GTRepositoryCloneOptionsCredentialProvider] as? GTCredentialProvider)

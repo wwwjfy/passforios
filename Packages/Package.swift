@@ -100,5 +100,5 @@ let package = Package(
             dependencies: ["PassStorage", "PassCore"]
         ),
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

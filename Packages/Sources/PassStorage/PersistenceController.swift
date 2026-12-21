@@ -8,7 +8,7 @@
 
 import CoreData
 
-public class PersistenceController {
+public final class PersistenceController: Sendable {
     static let modelName = "pass"
 
     public func viewContext() -> NSManagedObjectContext {
@@ -89,7 +89,8 @@ public class PersistenceController {
 }
 
 extension NSManagedObjectModel {
-    public static let sharedModel = passModel(in: .module)
+    /// Never changed after loading, so every context may use it.
+    public nonisolated(unsafe) static let sharedModel = passModel(in: .module)
 
     static func passModel(in bundle: Bundle?) -> NSManagedObjectModel? {
         guard let url = bundle?.url(forResource: PersistenceController.modelName, withExtension: "momd") else {

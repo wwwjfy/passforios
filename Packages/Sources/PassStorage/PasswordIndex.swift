@@ -13,7 +13,7 @@ import PassCore
 ///
 /// Lookups run on the queue of the view context, so they can be called from any thread. The returned entities belong to the
 /// view context: read them on the main thread. Changes wait for a running `rebuild(from:)`, since it replaces all entities.
-public final class PasswordIndex {
+public final class PasswordIndex: Sendable {
     private let persistence: PersistenceController
     let context: NSManagedObjectContext
     @MainActor private var rebuildTask: Task<Void, Never>?
@@ -28,7 +28,8 @@ public final class PasswordIndex {
     }
 
     public func children(of parent: PasswordEntity?) -> [PasswordEntity] {
-        context.performAndWait { PasswordEntity.fetch(by: parent, in: context) }
+        nonisolated(unsafe) let parent = parent
+        return context.performAndWait { PasswordEntity.fetch(by: parent, in: context) }
     }
 
     public func allPasswords() -> [PasswordEntity] {
@@ -43,7 +44,7 @@ public final class PasswordIndex {
         context.performAndWait { PasswordEntity.fetch(by: path, in: context) }
     }
 
-    public func nameAndPath(of entity: PasswordEntity) async -> (name: String, path: String) {
+    public nonisolated(nonsending) func nameAndPath(of entity: PasswordEntity) async -> (name: String, path: String) {
         nonisolated(unsafe) let entity = entity
         return await context.perform { (entity.name, entity.path) }
     }

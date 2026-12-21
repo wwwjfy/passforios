@@ -8,7 +8,7 @@
 
 import PassCore
 
-public enum SearchBarScope: Int {
+public enum SearchBarScope: Int, Sendable {
     case current
     case all
 

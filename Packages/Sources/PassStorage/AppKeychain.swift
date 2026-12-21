@@ -8,9 +8,11 @@
 
 import Foundation
 import KeychainAccess
+import Synchronization
 
-public class AppKeychain: KeyStore {
-    private let keychain = Keychain(service: Globals.bundleIdentifier, accessGroup: Globals.groupIdentifier)
+public final class AppKeychain: KeyStore {
+    /// `Keychain` is immutable and the keychain itself can be used from any thread.
+    private nonisolated(unsafe) let keychain = Keychain(service: Globals.bundleIdentifier, accessGroup: Globals.groupIdentifier)
         .accessibility(.whenUnlockedThisDeviceOnly)
         .synchronizable(false)
 
@@ -48,31 +50,32 @@ public class AppKeychain: KeyStore {
 }
 
 /// A `KeyStore` kept in memory, used in UI test mode and unit tests so that they never touch keychain items.
-public final class InMemoryAppKeychain: AppKeychain {
-    private let lock = NSLock()
-    private var items: [String: String] = [:]
+public final class InMemoryAppKeychain: KeyStore {
+    private let items = Mutex<[String: String]>([:])
 
-    override public func add(string: String?, for key: String) {
-        lock.withLock { items[key] = string }
+    public init() {}
+
+    public func add(string: String?, for key: String) {
+        items.withLock { $0[key] = string }
     }
 
-    override public func contains(key: String) -> Bool {
-        lock.withLock { items[key] != nil }
+    public func contains(key: String) -> Bool {
+        items.withLock { $0[key] != nil }
     }
 
-    override public func get(for key: String) -> String? {
-        lock.withLock { items[key] }
+    public func get(for key: String) -> String? {
+        items.withLock { $0[key] }
     }
 
-    override public func removeContent(for key: String) {
-        lock.withLock { items[key] = nil }
+    public func removeContent(for key: String) {
+        items.withLock { $0[key] = nil }
     }
 
-    override public func removeAllContent() {
-        lock.withLock { items.removeAll() }
+    public func removeAllContent() {
+        items.withLock { $0.removeAll() }
     }
 
-    override public func removeAllContent(withPrefix prefix: String) {
-        lock.withLock { items = items.filter { !$0.key.hasPrefix(prefix) } }
+    public func removeAllContent(withPrefix prefix: String) {
+        items.withLock { $0 = $0.filter { !$0.key.hasPrefix(prefix) } }
     }
 }

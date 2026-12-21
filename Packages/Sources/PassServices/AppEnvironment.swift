@@ -11,7 +11,7 @@ import PassStorage
 
 /// The shared services of one process. The composition root (the app delegate, or an extension's principal class)
 /// builds it once and hands it to the objects that need it.
-public final class AppEnvironment {
+public final class AppEnvironment: Sendable {
     public let settings: Settings
     public let keychain: KeyStore
     public let persistence: PersistenceController
@@ -64,7 +64,7 @@ public final class AppEnvironment {
         return environment
     }
 
-    static func liveKeychain() -> AppKeychain {
+    static func liveKeychain() -> KeyStore {
         UITestMode.isEnabled ? InMemoryAppKeychain() : AppKeychain()
     }
 

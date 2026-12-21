@@ -25,13 +25,13 @@ public class NotificationCenterDispatcher: NSObject, UNUserNotificationCenterDel
         guard let otp = password.currentOtp else {
             return
         }
-        let notificationCenter = UNUserNotificationCenter.current()
-        notificationCenter.getNotificationSettings { state in
+        let (name, namePath) = (password.name, password.namePath)
+        UNUserNotificationCenter.current().getNotificationSettings { state in
             guard state.authorizationStatus == .authorized else {
                 return
             }
             let content = UNMutableNotificationContent()
-            content.title = "OTPForPassword".localize(password.name)
+            content.title = "OTPForPassword".localize(name)
             if Defaults.autoCopyOTP {
                 content.body = "OTPHasBeenCopied".localize()
                 UIPasteboard.general.string = otp
@@ -39,13 +39,13 @@ public class NotificationCenterDispatcher: NSObject, UNUserNotificationCenterDel
                 content.body = otp
                 content.categoryIdentifier = Globals.otpNotificationCategory
                 content.userInfo = [
-                    "path": password.namePath,
+                    "path": namePath,
                     "otp": otp,
                 ]
             }
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
             let request = UNNotificationRequest(identifier: Globals.otpNotification, content: content, trigger: trigger)
-            notificationCenter.add(request)
+            UNUserNotificationCenter.current().add(request)
         }
     }
 }

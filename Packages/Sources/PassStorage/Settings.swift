@@ -6,17 +6,17 @@
 import Foundation
 import PassCore
 
-public enum KeySource: String {
+public enum KeySource: String, Sendable {
     case url, armor, file, itunes
 }
 
-public enum GitAuthenticationMethod: String {
+public enum GitAuthenticationMethod: String, Sendable {
     case password, key
 }
 
 /// User preferences and app state persisted between launches and shared with the extensions.
 /// Setting an optional value to `nil` removes it.
-public protocol Settings: AnyObject {
+public protocol Settings: AnyObject, Sendable {
     var pgpKeySource: KeySource? { get set }
     var pgpPublicKeyURL: URL? { get set }
     var pgpPrivateKeyURL: URL? { get set }

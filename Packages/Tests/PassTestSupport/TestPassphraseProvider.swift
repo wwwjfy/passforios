@@ -8,6 +8,7 @@
 import Foundation
 import PassCore
 import PassTestKeys
+import Synchronization
 
 /// Answers passphrase requests with `answer` and records them.
 public final class TestPassphraseProvider: PassphraseProvider {
@@ -21,11 +22,10 @@ public final class TestPassphraseProvider: PassphraseProvider {
         }
     }
 
-    private let lock = NSLock()
-    private let answer: (PassphraseRequest) -> String?
-    private var recordedRequests: [Request] = []
+    private let answer: @Sendable (PassphraseRequest) -> String?
+    private let recordedRequests = Mutex<[Request]>([])
 
-    public init(answer: @escaping (PassphraseRequest) -> String?) {
+    public init(answer: @escaping @Sendable (PassphraseRequest) -> String?) {
         self.answer = answer
     }
 
@@ -40,12 +40,12 @@ public final class TestPassphraseProvider: PassphraseProvider {
     }
 
     public var requests: [Request] {
-        lock.withLock { recordedRequests }
+        recordedRequests.withLock { $0 }
     }
 
     public func passphrase(for request: PassphraseRequest, prefill: String?) -> String? {
-        lock.withLock {
-            recordedRequests.append(Request(request: request, prefill: prefill))
+        recordedRequests.withLock {
+            $0.append(Request(request: request, prefill: prefill))
         }
         return answer(request)
     }

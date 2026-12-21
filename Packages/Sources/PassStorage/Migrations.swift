@@ -8,9 +8,9 @@
 import Foundation
 
 /// A one-time data migration. Versions only grow; never renumber or remove a shipped migration.
-struct Migration {
+struct Migration: Sendable {
     let version: Int
-    let run: (Settings, KeyStore) -> Void
+    let run: @Sendable (Settings, KeyStore) -> Void
 }
 
 /// Runs the migrations newer than `Settings.migrationVersion` in version order and records each one as done.

@@ -8,7 +8,7 @@
 
 import Foundation
 
-public protocol KeyStore {
+public protocol KeyStore: Sendable {
     func add(string: String?, for key: String)
     func contains(key: String) -> Bool
     func get(for key: String) -> String?

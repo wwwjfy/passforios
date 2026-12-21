@@ -8,7 +8,7 @@
 
 public typealias LengthLimits = (min: Int, max: Int)
 
-public enum PasswordGeneratorFlavor: String {
+public enum PasswordGeneratorFlavor: String, Sendable {
     case random = "Random"
     case xkcd = "XKCD"
 

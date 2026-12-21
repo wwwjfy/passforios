@@ -6,7 +6,7 @@
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
-public protocol CryptographicKey {
+public protocol CryptographicKey: Sendable {
     func getKeychainKey() -> String
     func getFileSharingPath() -> String
 }

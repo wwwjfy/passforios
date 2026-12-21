@@ -9,13 +9,14 @@
 import Foundation
 import PassCore
 import PassStorage
+import Synchronization
 
-public struct GitCredential {
+public struct GitCredential: Sendable {
     private let credentialType: CredentialType
     private let keyStore: KeyStore
     private let settings: Settings
 
-    enum CredentialType {
+    enum CredentialType: Sendable {
         case http(userName: String)
         case ssh(userName: String, privateKey: String)
 
@@ -69,7 +70,7 @@ public struct GitCredential {
     /// Runs the remote `operation` with this credential. The backend asks for credentials synchronously, so when a password has to be entered, the operation is stopped, the user is asked through
     /// `passphraseProvider` and the operation runs again with the answer. If the user cancels, the error of the stopped
     /// operation is thrown.
-    public func withCredentialOptions<T>(
+    public nonisolated(nonsending) func withCredentialOptions<T>(
         passphraseProvider: PassphraseProvider,
         operation: (GitCredentialOptions) async throws -> T
     ) async throws -> T {
@@ -104,19 +105,22 @@ public struct GitCredential {
 /// Answers the backend's credential requests across the runs of one remote operation, never waiting for the user.
 /// The stored password is used first. When a password has to be entered instead, the request is recorded and `nil`
 /// returned, which fails the run; the entered password is then handed out in the next run.
-final class GitCredentialSession {
+final class GitCredentialSession: Sendable {
     struct PasswordRequest: Equatable {
         let message: String
         let lastPassword: String?
     }
 
+    private struct State {
+        var attempts = 1
+        var passwordRequest: PasswordRequest?
+        var enteredPassword: String?
+    }
+
     private let credentialType: GitCredential.CredentialType
     private let keyStore: KeyStore
     private let settings: Settings
-    private let lock = NSLock()
-    private var attempts = 1
-    private var passwordRequest: PasswordRequest?
-    private var enteredPassword: String?
+    private let state = Mutex(State())
 
     init(credentialType: GitCredential.CredentialType, keyStore: KeyStore, settings: Settings) {
         self.credentialType = credentialType
@@ -129,42 +133,42 @@ final class GitCredentialSession {
     }
 
     func nextCredential() -> GitCredentialSpec? {
-        lock.withLock {
-            if attempts > credentialType.allowedAttempts {
+        state.withLock { state in
+            if state.attempts > credentialType.allowedAttempts {
                 return nil
             }
-            guard let password = passwordLocked() else {
+            guard let password = nextPassword(&state) else {
                 return nil
             }
-            attempts += 1
+            state.attempts += 1
             return credentialType.createCredential(password: password)
         }
     }
 
     func takePasswordRequest() -> PasswordRequest? {
-        lock.withLock {
-            defer { passwordRequest = nil }
-            return passwordRequest
+        state.withLock { state in
+            defer { state.passwordRequest = nil }
+            return state.passwordRequest
         }
     }
 
     func use(enteredPassword password: String) {
-        lock.withLock {
-            enteredPassword = password
+        state.withLock { state in
+            state.enteredPassword = password
         }
     }
 
-    private func passwordLocked() -> String? {
-        if let password = enteredPassword {
-            enteredPassword = nil
+    private func nextPassword(_ state: inout State) -> String? {
+        if let password = state.enteredPassword {
+            state.enteredPassword = nil
             if settings.isRememberGitCredentialPassphraseOn {
                 keyStore.add(string: password, for: credentialType.keyStoreKey)
             }
             return password
         }
         let lastPassword: String? = keyStore.get(for: credentialType.keyStoreKey)
-        if lastPassword == nil || attempts != 1 {
-            passwordRequest = PasswordRequest(message: credentialType.requestPassphraseMessage, lastPassword: lastPassword)
+        if lastPassword == nil || state.attempts != 1 {
+            state.passwordRequest = PasswordRequest(message: credentialType.requestPassphraseMessage, lastPassword: lastPassword)
             return nil
         }
         return lastPassword

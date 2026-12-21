@@ -8,7 +8,7 @@
 
 import Foundation
 
-public struct PasswordGenerator: Codable {
+public struct PasswordGenerator: Codable, Sendable {
     private static let digits = "0123456789"
     private static let letters = "abcdefghijklmnopqrstuvwxyz"
     private static let capitalLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

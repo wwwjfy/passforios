@@ -72,7 +72,8 @@ extension DefaultsKeys {
 
 /// `Settings` stored in a `UserDefaults` suite through SwiftyUserDefaults.
 public final class UserDefaultsSettings: Settings {
-    private let adapter: DefaultsAdapter<DefaultsKeys>
+    /// Only refers to the `UserDefaults`, which can be used from any thread.
+    private nonisolated(unsafe) let adapter: DefaultsAdapter<DefaultsKeys>
 
     public init(defaults: UserDefaults) {
         self.adapter = DefaultsAdapter(defaults: defaults, keyStore: DefaultsKeys())

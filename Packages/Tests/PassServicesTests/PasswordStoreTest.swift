@@ -216,17 +216,17 @@ final class PasswordStoreTest: XCTestCase {
         try await cloneRepository(.empty)
         try await importSinglePGPKey()
         let addedEntity = try await passwordStore.add(password: Password(name: "test", path: "dir/test.gpg", plainText: "foobar"))
-        let savedEntity = try XCTUnwrap(addedEntity)
+        nonisolated(unsafe) let savedEntity = try XCTUnwrap(addedEntity)
 
-        let (byPath, byEntity) = try await Task.detached { [passwordStore] in
+        let (plainText, name, path) = try await Task.detached { [passwordStore] in
             let provider = TestPassphraseProvider.testKeys
             let byPath = try await passwordStore!.decrypt(path: "dir/test.gpg", passphraseProvider: provider)
             let byEntity = try await passwordStore!.decrypt(passwordEntity: savedEntity, passphraseProvider: provider)
-            return (byPath, byEntity)
+            return (byPath.plainText, byPath.name, byEntity.path)
         }.value
-        XCTAssertEqual(byPath.plainText, "foobar")
-        XCTAssertEqual(byPath.name, "test")
-        XCTAssertEqual(byEntity.path, "dir/test.gpg")
+        XCTAssertEqual(plainText, "foobar")
+        XCTAssertEqual(name, "test")
+        XCTAssertEqual(path, "dir/test.gpg")
     }
 
     func testDecryptAsksForPassphraseAndRemembersIt() async throws {
@@ -533,7 +533,7 @@ final class PasswordStoreTest: XCTestCase {
     /// Compares with everything sent to `events` so far.
     private func assertEvents(_ expected: [PasswordStoreEvent], in events: AsyncStream<PasswordStoreEvent>, line: UInt = #line) async {
         passwordStore.eventBroadcaster.finish()
-        let received = await events.reduce(into: []) { $0.append($1) }
+        let received = await events.reduce(into: []) { @Sendable in $0.append($1) }
         XCTAssertEqual(received, expected, line: line)
     }
 

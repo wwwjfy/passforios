@@ -12,7 +12,7 @@ import PassStorage
 
 /// Encrypts and decrypts password files of the store at `storeURL`, with the keys listed in `.gpg-id` files when
 /// `Settings.isEnableGPGIDOn` is set.
-public struct PasswordCrypto {
+public struct PasswordCrypto: Sendable {
     public let storeURL: URL
     private let pgpAgent: PGPAgent
     private let settings: Settings
@@ -23,7 +23,7 @@ public struct PasswordCrypto {
         self.settings = settings
     }
 
-    public func decrypt(name: String, path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
+    public func decrypt(name: String, path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> sending Password {
         let url = storeURL.appendingPathComponent(path)
         let encryptedData = try Data(contentsOf: url)
         let data: Data?

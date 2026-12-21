@@ -8,7 +8,7 @@
 
 import UIKit
 
-private var kAssociationKeyNextField: UInt8 = 0
+@MainActor private var kAssociationKeyNextField: UInt8 = 0
 
 extension UITextField {
     @IBOutlet var nextField: UITextField? {

@@ -6,7 +6,7 @@
 //  Copyright © 2018 Bob Sun. All rights reserved.
 //
 
-public enum OTPType: String {
+public enum OTPType: String, Sendable {
     case totp = "TimeBased"
     case hotp = "HmacBased"
     case none = "None"

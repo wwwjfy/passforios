@@ -13,7 +13,7 @@ import PassGit
 import PassStorage
 
 /// Facade over the password store services: keeps the working copy, the index and the observers in step.
-public class PasswordStore {
+public final class PasswordStore: Sendable {
     private static let dateFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
         dateFormatter.dateStyle = .short
@@ -265,13 +265,13 @@ public class PasswordStore {
     }
 
     /// Safe to call from any context: entity attributes are read on the context's queue.
-    public func decrypt(passwordEntity: PasswordEntity, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
+    public nonisolated(nonsending) func decrypt(passwordEntity: PasswordEntity, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> sending Password {
         let (name, path) = await index.nameAndPath(of: passwordEntity)
         return try await crypto.decrypt(name: name, path: path, passphraseProvider: passphraseProvider, keyID: keyID)
     }
 
     /// Safe to call from any context, like `decrypt(passwordEntity:passphraseProvider:keyID:)`.
-    public func decrypt(path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> Password {
+    public func decrypt(path: String, passphraseProvider: PassphraseProvider, keyID: String? = nil) async throws -> sending Password {
         let name = await index.name(path: path)
         guard let name else {
             throw AppError.decryption

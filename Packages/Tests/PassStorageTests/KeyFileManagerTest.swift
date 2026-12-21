@@ -22,14 +22,14 @@ final class KeyFileManagerTest: XCTestCase {
 
     func testImportKeyFromFileSharing() throws {
         let fileContent = "content".data(using: .ascii)
-        var storage: [String: String] = [:]
-        let keyFileManager = KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Self.filePath) { storage[$1] = $0 }
+        let keychain = InMemoryAppKeychain()
+        let keyFileManager = KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Self.filePath, keyHandler: keychain.add)
 
         FileManager.default.createFile(atPath: Self.filePath, contents: fileContent, attributes: nil)
         try keyFileManager.importKeyFromFileSharing()
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: Self.filePath))
-        XCTAssertEqual(storage[PGPKey.PRIVATE.getKeychainKey()], "content")
+        XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), "content")
     }
 
     func testErrorReadingFile() throws {
@@ -39,23 +39,23 @@ final class KeyFileManagerTest: XCTestCase {
     func testImportKeyFromURL() async throws {
         let fileContent = "content".data(using: .ascii)
         let url = URL(fileURLWithPath: Self.filePath)
-        var storage: [String: String] = [:]
-        let keyFileManager = KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Self.filePath) { storage[$1] = $0 }
+        let keychain = InMemoryAppKeychain()
+        let keyFileManager = KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Self.filePath, keyHandler: keychain.add)
 
         FileManager.default.createFile(atPath: Self.filePath, contents: fileContent, attributes: nil)
         try await keyFileManager.importKey(from: url)
 
-        XCTAssertEqual(storage[PGPKey.PRIVATE.getKeychainKey()], "content")
+        XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), "content")
     }
 
     func testImportKeyFromString() throws {
         let string = "content"
-        var storage: [String: String] = [:]
-        let keyFileManager = KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Self.filePath) { storage[$1] = $0 }
+        let keychain = InMemoryAppKeychain()
+        let keyFileManager = KeyFileManager(keyType: PGPKey.PRIVATE, keyPath: Self.filePath, keyHandler: keychain.add)
 
         try keyFileManager.importKey(from: string)
 
-        XCTAssertEqual(storage[PGPKey.PRIVATE.getKeychainKey()], string)
+        XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), string)
     }
 
     func testImportKeyFromNonAsciiString() throws {

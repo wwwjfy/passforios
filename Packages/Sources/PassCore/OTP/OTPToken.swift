@@ -7,7 +7,7 @@ import Foundation
 
 /// A named OTP generator, read from and written to `otpauth://` URLs
 /// ([Key URI Format](https://github.com/google/google-authenticator/wiki/Key-URI-Format)).
-public struct OTPToken: Equatable {
+public struct OTPToken: Equatable, Sendable {
     let name: String
     let issuer: String
     let generator: OTPGenerator

@@ -39,8 +39,8 @@ final class PasswordStoreEventTest: XCTestCase {
         broadcaster.send(2)
         broadcaster.finish()
 
-        let firstEvents = await first.reduce(into: []) { $0.append($1) }
-        let secondEvents = await second.reduce(into: []) { $0.append($1) }
+        let firstEvents = await first.reduce(into: []) { @Sendable in $0.append($1) }
+        let secondEvents = await second.reduce(into: []) { @Sendable in $0.append($1) }
         XCTAssertEqual(firstEvents, [1, 2])
         XCTAssertEqual(secondEvents, [2])
     }
@@ -50,7 +50,7 @@ final class PasswordStoreEventTest: XCTestCase {
         let stream = broadcaster!.stream()
         broadcaster = nil
 
-        let events = await stream.reduce(into: []) { $0.append($1) }
+        let events = await stream.reduce(into: []) { @Sendable in $0.append($1) }
         XCTAssertEqual(events, [])
     }
 

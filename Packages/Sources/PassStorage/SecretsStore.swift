@@ -9,7 +9,7 @@ import Foundation
 import PassCore
 
 /// Git credentials and other secrets kept in the keychain.
-public final class SecretsStore {
+public final class SecretsStore: Sendable {
     private let keyStore: KeyStore
 
     public init(keyStore: KeyStore) {

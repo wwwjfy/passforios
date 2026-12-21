@@ -9,7 +9,7 @@ import Foundation
 
 // Backend-agnostic value types of the `GitRepository` surface. Nothing here may refer to a git backend.
 
-public struct GitSignature: Equatable {
+public struct GitSignature: Equatable, Sendable {
     public let name: String
     public let email: String
     public let time: Date
@@ -22,7 +22,7 @@ public struct GitSignature: Equatable {
 }
 
 /// A commit, detached from the repository it was read from.
-public struct GitCommit: Equatable {
+public struct GitCommit: Equatable, Sendable {
     public let sha: String
     public let message: String?
     public let date: Date
@@ -37,7 +37,7 @@ public struct GitCommit: Equatable {
 }
 
 /// Progress of a fetch or clone, reported while objects are received.
-public struct GitTransferProgress: Equatable {
+public struct GitTransferProgress: Equatable, Sendable {
     public let receivedObjects: UInt32
     public let indexedObjects: UInt32
     public let totalObjects: UInt32
@@ -57,7 +57,7 @@ public struct GitTransferProgress: Equatable {
 }
 
 /// Progress of a push, reported while objects are sent.
-public struct GitPushProgress: Equatable {
+public struct GitPushProgress: Equatable, Sendable {
     public let current: UInt32
     public let total: UInt32
     public let bytes: Int
@@ -75,7 +75,7 @@ public struct GitPushProgress: Equatable {
 }
 
 /// Progress of a checkout, reported per checked out path.
-public struct GitCheckoutProgress: Equatable {
+public struct GitCheckoutProgress: Equatable, Sendable {
     public let path: String?
     public let completedSteps: UInt
     public let totalSteps: UInt
@@ -93,6 +93,6 @@ public struct GitCheckoutProgress: Equatable {
 }
 
 /// Set `stop` to `true` to abort the running operation.
-public typealias TransferProgressHandler = (GitTransferProgress, inout Bool) -> Void
-public typealias PushProgressHandler = (GitPushProgress, inout Bool) -> Void
-public typealias CheckoutProgressHandler = (GitCheckoutProgress) -> Void
+public typealias TransferProgressHandler = @Sendable (GitTransferProgress, inout Bool) -> Void
+public typealias PushProgressHandler = @Sendable (GitPushProgress, inout Bool) -> Void
+public typealias CheckoutProgressHandler = @Sendable (GitCheckoutProgress) -> Void

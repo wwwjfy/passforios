@@ -6,8 +6,10 @@
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
-public struct PGPTestSet {
-    fileprivate static var ALL_TEST_SETS: [String: Self] = [:] // swiftlint:disable:this strict_fileprivate
+import Synchronization
+
+public struct PGPTestSet: Sendable {
+    fileprivate static let ALL_TEST_SETS = Mutex<[String: Self]>([:]) // swiftlint:disable:this strict_fileprivate
 
     public let publicKey: String
     public let privateKey: String
@@ -15,12 +17,12 @@ public struct PGPTestSet {
     public let passphrase: String
 
     fileprivate func collect() -> Self { // swiftlint:disable:this strict_fileprivate
-        Self.ALL_TEST_SETS[fingerprint] = self
+        Self.ALL_TEST_SETS.withLock { $0[fingerprint] = self }
         return self
     }
 }
 
-public struct MultiKeyPGPTestSet {
+public struct MultiKeyPGPTestSet: Sendable {
     public let publicKeys: String
     public let privateKeys: String
     public let fingerprints: [String]
@@ -99,7 +101,7 @@ public let ED25519_NISTP384 = MultiKeyPGPTestSet(
 
 public func requestPGPKeyPassphrase(keyID: String) -> String {
     let id = keyID.suffix(8).lowercased()
-    return PGPTestSet.ALL_TEST_SETS[id]?.passphrase ?? "passforios"
+    return PGPTestSet.ALL_TEST_SETS.withLock { $0[id] }?.passphrase ?? "passforios"
 }
 
 public let PGP_RSA2048_PRIVATE_SUBKEY = """

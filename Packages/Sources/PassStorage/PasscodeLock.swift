@@ -6,7 +6,7 @@
 //  Copyright © 2017 Yishi Lin. All rights reserved.
 //
 
-public class PasscodeLock {
+public final class PasscodeLock: Sendable {
     public static let identifier = Globals.bundleIdentifier + "passcode"
 
     private let keyStore: KeyStore

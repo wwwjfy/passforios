@@ -6,7 +6,7 @@
 //  Copyright © 2018 Bob Sun. All rights reserved.
 //
 
-public struct AdditionField: Hashable {
+public struct AdditionField: Hashable, Sendable {
     public let title: String, content: String
 
     public init(title: String = "", content: String = "") {

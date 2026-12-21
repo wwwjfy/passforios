@@ -5,6 +5,7 @@
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import os
 import XCTest
 
 @testable import PassStorage
@@ -12,19 +13,18 @@ import XCTest
 final class MigrationsTest: XCTestCase {
     private var settings: InMemorySettings!
     private var keychain: InMemoryAppKeychain!
-    private var ran: [Int]!
+    private let ran = OSAllocatedUnfairLock<[Int]>(initialState: [])
 
     override func setUp() {
         super.setUp()
         settings = InMemorySettings()
         keychain = InMemoryAppKeychain()
-        ran = []
     }
 
     func testRunsPendingMigrationsInOrderAndRecordsVersion() {
         Migrations(settings: settings, keyStore: keychain, migrations: [migration(2), migration(1)]).run()
 
-        XCTAssertEqual(ran, [1, 2])
+        XCTAssertEqual(ran.withLock { $0 }, [1, 2])
         XCTAssertEqual(settings.migrationVersion, 2)
     }
 
@@ -33,7 +33,7 @@ final class MigrationsTest: XCTestCase {
         Migrations(settings: settings, keyStore: keychain, migrations: [migration(1), migration(2)]).run()
         Migrations(settings: settings, keyStore: keychain, migrations: [migration(1), migration(2)]).run()
 
-        XCTAssertEqual(ran, [1, 2])
+        XCTAssertEqual(ran.withLock { $0 }, [1, 2])
         XCTAssertEqual(settings.migrationVersion, 2)
     }
 
@@ -42,7 +42,7 @@ final class MigrationsTest: XCTestCase {
 
         Migrations(settings: settings, keyStore: keychain, migrations: [migration(1), migration(2), migration(3)]).run()
 
-        XCTAssertEqual(ran, [3])
+        XCTAssertEqual(ran.withLock { $0 }, [3])
         XCTAssertEqual(settings.migrationVersion, 3)
     }
 
@@ -78,7 +78,7 @@ final class MigrationsTest: XCTestCase {
     }
 
     private func migration(_ version: Int) -> Migration {
-        Migration(version: version) { [unowned self] _, _ in ran.append(version) }
+        Migration(version: version) { [ran] _, _ in ran.withLock { $0.append(version) } }
     }
 
     func testImportLegacyPasscode() {

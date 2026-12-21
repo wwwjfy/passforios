@@ -9,8 +9,8 @@
 import Foundation
 import PassCore
 
-public class KeyFileManager {
-    public typealias KeyHandler = (String, String) -> Void
+public final class KeyFileManager: Sendable {
+    public typealias KeyHandler = @Sendable (String, String) -> Void
 
     private let keyType: CryptographicKey
     private let keyPath: String
