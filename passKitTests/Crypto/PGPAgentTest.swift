@@ -6,6 +6,7 @@
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
+import PassTestKeys
 import XCTest
 
 @testable import passKit

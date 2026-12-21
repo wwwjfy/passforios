@@ -1,26 +1,28 @@
 //
 //  YKFSmartCardInterfaceExtension.swift
-//  pass
+//  PassCrypto
 //
 //  Created by Mingshen Sun on 12/15/24.
 //  Copyright © 2024 Bob Sun. All rights reserved.
 //
 
 import CryptoTokenKit
+import Foundation
 import Gopenpgp
+import PassCore
 import YubiKit
 
-public enum Algorithm {
+enum Algorithm {
     case rsa
     case others
 }
 
-public struct ApplicationRelatedData {
-    public let isCommandChaining: Bool
-    public let decryptionAlgorithm: Algorithm
+struct ApplicationRelatedData {
+    let isCommandChaining: Bool
+    let decryptionAlgorithm: Algorithm
 }
 
-public extension YKFSmartCardInterface {
+extension YKFSmartCardInterface {
     func selectOpenPGPApplication() async throws {
         try await selectApplication(YubiKeyAPDU.selectOpenPGPApplication())
     }

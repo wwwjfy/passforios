@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import PassTestKeys
 
 @testable import passKit
 

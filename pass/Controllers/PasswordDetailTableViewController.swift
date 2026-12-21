@@ -7,7 +7,6 @@
 //
 
 import FavIcon
-import Gopenpgp
 import passAutoFillExtension
 import passKit
 import UIKit

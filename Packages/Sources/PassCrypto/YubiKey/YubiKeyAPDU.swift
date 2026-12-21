@@ -1,27 +1,27 @@
 //
 //  YubiKeyAPDU.swift
-//  passKit
+//  PassCrypto
 //
 //  Copyright © 2022 Bob Sun. All rights reserved.
 //
 
 import YubiKit
 
-public enum YubiKeyAPDU {
-    public static func selectOpenPGPApplication() -> YKFSelectApplicationAPDU {
+enum YubiKeyAPDU {
+    static func selectOpenPGPApplication() -> YKFSelectApplicationAPDU {
         YKFSelectApplicationAPDU(data: Data([0xD2, 0x76, 0x00, 0x01, 0x24, 0x01]))!
     }
 
-    public static func verify(password: String) -> YKFAPDU {
+    static func verify(password: String) -> YKFAPDU {
         YKFAPDU(cla: 0x00, ins: 0x20, p1: 0x00, p2: 0x82, data: Data(password.utf8), type: .extended)!
     }
 
-    public static func decipherExtended(data: Data) -> [YKFAPDU] {
+    static func decipherExtended(data: Data) -> [YKFAPDU] {
         let apdu = YKFAPDU(cla: 0x00, ins: 0x2A, p1: 0x80, p2: 0x86, data: data, type: .extended)!
         return [apdu]
     }
 
-    public static func decipherChained(data: Data) -> [YKFAPDU] {
+    static func decipherChained(data: Data) -> [YKFAPDU] {
         var result: [YKFAPDU] = []
         let chunks = chunk(data: data)
 
@@ -45,7 +45,7 @@ public enum YubiKeyAPDU {
         return result
     }
 
-    public static func getApplicationRelatedData() -> YKFAPDU {
+    static func getApplicationRelatedData() -> YKFAPDU {
         YKFAPDU(cla: 0x00, ins: 0xCA, p1: 0x00, p2: 0x6E, data: Data(), type: .short)!
     }
 

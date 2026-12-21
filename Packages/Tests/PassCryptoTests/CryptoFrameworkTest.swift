@@ -1,17 +1,16 @@
 //
 //  CryptoFrameworkTest.swift
-//  passKitTests
+//  PassCryptoTests
 //
 //  Created by Danny Moesch on 22.08.19.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
+import Gopenpgp
+import PassTestKeys
 import XCTest
 
-@testable import Gopenpgp
-
-// swiftformat:disable:next sortedImports
-@testable import passKit
+@testable import PassCrypto
 
 final class CryptoFrameworkTest: XCTestCase {
     private typealias MessageConverter = (CryptoPGPMessage, NSErrorPointer) -> CryptoPGPMessage?

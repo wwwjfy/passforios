@@ -1,6 +1,6 @@
 //
 //  ObjectiveCExceptionCatcher.h
-//  passKit
+//  PassCryptoObjC
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //

@@ -4,3 +4,4 @@
 //
 
 @_exported import PassCore
+@_exported import PassCrypto

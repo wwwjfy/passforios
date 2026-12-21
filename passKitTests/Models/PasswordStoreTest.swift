@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import PassTestKeys
 import XCTest
 
 @testable import passKit

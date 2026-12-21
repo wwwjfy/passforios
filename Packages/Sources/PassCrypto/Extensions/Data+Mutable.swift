@@ -1,10 +1,12 @@
 //
 //  Data+Mutable.swift
-//  passKit
+//  PassCrypto
 //
 //  Created by Danny Moesch on 08.09.19.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
+
+import Foundation
 
 extension Data {
     /// This computed value is only needed because of [this](https://github.com/golang/go/issues/33745) issue in the

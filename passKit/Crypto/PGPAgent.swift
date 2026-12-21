@@ -76,7 +76,7 @@ public class PGPAgent {
                     throw AppError.pgpPublicKeyNotFound(keyID: keyID)
                 }
             }
-            return try pgpInterface.encrypt(plainData: plainData, keyID: keyID)
+            return try pgpInterface.encrypt(plainData: plainData, keyID: keyID, armored: Defaults.encryptInArmored)
         }
     }
 
@@ -91,7 +91,7 @@ public class PGPAgent {
 
     public func encrypt(plainData: Data) throws -> Data {
         try lock.withLock {
-            try checkAndInitLocked(orThrow: .encryption).encrypt(plainData: plainData, keyID: nil)
+            try checkAndInitLocked(orThrow: .encryption).encrypt(plainData: plainData, keyID: nil, armored: Defaults.encryptInArmored)
         }
     }
 
@@ -137,11 +137,7 @@ public class PGPAgent {
             pgpInterface = nil
             throw AppError.keyImport
         }
-        do {
-            pgpInterface = try GopenPGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey)
-        } catch {
-            pgpInterface = try ObjectivePGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey)
-        }
+        pgpInterface = try makePGPInterface(publicArmoredKey: publicKey, privateArmoredKey: privateKey)
     }
 
     private func checkAndInitLocked(orThrow error: AppError = .keyImport) throws -> PGPInterface {

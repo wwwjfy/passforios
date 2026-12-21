@@ -1,22 +1,18 @@
 //
 //  TestPGPKeys.swift
-//  passKitTests
+//  PassTestKeys
 //
 //  Created by Yishi Lin on 2019/7/17.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
-import XCTest
-
-@testable import passKit
-
-struct PGPTestSet {
+public struct PGPTestSet {
     fileprivate static var ALL_TEST_SETS: [String: Self] = [:] // swiftlint:disable:this strict_fileprivate
 
-    let publicKey: String
-    let privateKey: String
-    let fingerprint: String
-    let passphrase: String
+    public let publicKey: String
+    public let privateKey: String
+    public let fingerprint: String
+    public let passphrase: String
 
     fileprivate func collect() -> Self { // swiftlint:disable:this strict_fileprivate
         Self.ALL_TEST_SETS[fingerprint] = self
@@ -24,89 +20,89 @@ struct PGPTestSet {
     }
 }
 
-struct MultiKeyPGPTestSet {
-    let publicKeys: String
-    let privateKeys: String
-    let fingerprints: [String]
-    let passphrases: [String]
+public struct MultiKeyPGPTestSet {
+    public let publicKeys: String
+    public let privateKeys: String
+    public let fingerprints: [String]
+    public let passphrases: [String]
 }
 
-let RSA2048 = PGPTestSet(
+public let RSA2048 = PGPTestSet(
     publicKey: PGP_RSA2048_PUBLIC_KEY,
     privateKey: PGP_RSA2048_PRIVATE_KEY,
     fingerprint: "a1024dae",
     passphrase: "passforios"
 ).collect()
 
-let RSA2048_SUB = PGPTestSet(
+public let RSA2048_SUB = PGPTestSet(
     publicKey: PGP_RSA2048_PUBLIC_KEY,
     privateKey: PGP_RSA2048_PRIVATE_SUBKEY,
     fingerprint: "a1024dae",
     passphrase: "passforios"
 )
 
-let RSA3072_NO_PASSPHRASE = PGPTestSet(
+public let RSA3072_NO_PASSPHRASE = PGPTestSet(
     publicKey: PGP_RSA3072_PUBLIC_KEY_NO_PASSPHRASE,
     privateKey: PGP_RSA3072_PRIVATE_KEY_NO_PASSPHRASE,
     fingerprint: "be0f9402",
     passphrase: ""
 )
 
-let RSA4096 = PGPTestSet(
+public let RSA4096 = PGPTestSet(
     publicKey: PGP_RSA4096_PUBLIC_KEY,
     privateKey: PGP_RSA4096_PRIVATE_KEY,
     fingerprint: "d862027e",
     passphrase: "passforios"
 ).collect()
 
-let RSA4096_SUB = PGPTestSet(
+public let RSA4096_SUB = PGPTestSet(
     publicKey: PGP_RSA4096_PUBLIC_KEY,
     privateKey: PGP_RSA4096_PRIVATE_SUBKEY,
     fingerprint: "d862027e",
     passphrase: "passforios"
 )
 
-let ED25519 = PGPTestSet(
+public let ED25519 = PGPTestSet(
     publicKey: PGP_ED25519_PUBLIC_KEY,
     privateKey: PGP_ED25519_PRIVATE_KEY,
     fingerprint: "e9444483",
     passphrase: "passforios"
 ).collect()
 
-let ED25519_SUB = PGPTestSet(
+public let ED25519_SUB = PGPTestSet(
     publicKey: PGP_ED25519_PUBLIC_KEY,
     privateKey: PGP_ED25519_PRIVATE_SUBKEY,
     fingerprint: "e9444483",
     passphrase: "passforios"
 )
 
-let NISTP384 = PGPTestSet(
+public let NISTP384 = PGPTestSet(
     publicKey: PGP_NISTP384_PUBLIC_KEY,
     privateKey: PGP_NISTP384_PRIVATE_KEY,
     fingerprint: "5af3c085",
     passphrase: "soirofssap"
 ).collect()
 
-let RSA2048_RSA4096 = MultiKeyPGPTestSet(
-    publicKeys: PGP_RSA2048_PUBLIC_KEY | PGP_RSA4096_PUBLIC_KEY,
-    privateKeys: PGP_RSA2048_PRIVATE_KEY | PGP_RSA4096_PRIVATE_KEY,
+public let RSA2048_RSA4096 = MultiKeyPGPTestSet(
+    publicKeys: PGP_RSA2048_PUBLIC_KEY + "\n" + PGP_RSA4096_PUBLIC_KEY,
+    privateKeys: PGP_RSA2048_PRIVATE_KEY + "\n" + PGP_RSA4096_PRIVATE_KEY,
     fingerprints: ["a1024dae", "d862027e"],
     passphrases: ["passforios", "passforios"]
 )
 
-let ED25519_NISTP384 = MultiKeyPGPTestSet(
-    publicKeys: PGP_ED25519_PUBLIC_KEY | PGP_NISTP384_PUBLIC_KEY,
-    privateKeys: PGP_ED25519_PRIVATE_KEY | PGP_NISTP384_PRIVATE_KEY,
+public let ED25519_NISTP384 = MultiKeyPGPTestSet(
+    publicKeys: PGP_ED25519_PUBLIC_KEY + "\n" + PGP_NISTP384_PUBLIC_KEY,
+    privateKeys: PGP_ED25519_PRIVATE_KEY + "\n" + PGP_NISTP384_PRIVATE_KEY,
     fingerprints: ["e9444483", "5af3c085"],
     passphrases: ["passforios", "soirofssap"]
 )
 
-func requestPGPKeyPassphrase(keyID: String) -> String {
+public func requestPGPKeyPassphrase(keyID: String) -> String {
     let id = keyID.suffix(8).lowercased()
     return PGPTestSet.ALL_TEST_SETS[id]?.passphrase ?? "passforios"
 }
 
-let PGP_RSA2048_PRIVATE_SUBKEY = """
+public let PGP_RSA2048_PRIVATE_SUBKEY = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lQEVBF0uBLkBCADGYAW5yJQ/lLHmHdb/l0bhYyLnhuyWTaOWIEHGiDnpjO71vBPD
@@ -154,7 +150,7 @@ ifyWx5/0YvfeT8H1GWI1xkSiJLnW4zc=
 -----END PGP PRIVATE KEY BLOCK-----
 """
 
-let PGP_RSA3072_PUBLIC_KEY_NO_PASSPHRASE = """
+public let PGP_RSA3072_PUBLIC_KEY_NO_PASSPHRASE = """
 -----BEGIN PGP PUBLIC KEY BLOCK-----
 
 mQGNBF/7glwBDADT/Dg/3qnxErfF5ecGPx2knW2EUuD/dPSKNyo3ln3p0MnUuo+L
@@ -198,7 +194,7 @@ dsDN96T3b3dNsR/uHBUhQKv54B58lQ==
 -----END PGP PUBLIC KEY BLOCK-----
 """
 
-let PGP_RSA3072_PRIVATE_KEY_NO_PASSPHRASE = """
+public let PGP_RSA3072_PRIVATE_KEY_NO_PASSPHRASE = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lQVYBF/7glwBDADT/Dg/3qnxErfF5ecGPx2knW2EUuD/dPSKNyo3ln3p0MnUuo+L
@@ -282,7 +278,7 @@ YHzWfGKfLaCyHJ6rWg4EwweOgvx88HbAzfek9293TbEf7hwVIUCr+eAefJU=
 -----END PGP PRIVATE KEY BLOCK-----
 """
 
-let PGP_RSA4096_PUBLIC_KEY = """
+public let PGP_RSA4096_PUBLIC_KEY = """
 -----BEGIN PGP PUBLIC KEY BLOCK-----
 
 mQINBF6SL3wBEACw85Gzn3qbldFHEfAD8W0jYTOMJ8D4Fy0Q3o/FYMU50Qllaiwa
@@ -337,7 +333,7 @@ ERIDrUdG
 -----END PGP PUBLIC KEY BLOCK-----
 """
 
-let PGP_RSA4096_PRIVATE_KEY = """
+public let PGP_RSA4096_PRIVATE_KEY = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lQdGBF6SL3wBEACw85Gzn3qbldFHEfAD8W0jYTOMJ8D4Fy0Q3o/FYMU50Qllaiwa
@@ -447,7 +443,7 @@ VFOhGxQwNgv9665cH9/3W6STnUiM7V9RkG93OALOLxdTghESA61HRg==
 -----END PGP PRIVATE KEY BLOCK-----
 """
 
-let PGP_RSA4096_PRIVATE_SUBKEY = """
+public let PGP_RSA4096_PRIVATE_SUBKEY = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lQIVBF6SL3wBEACw85Gzn3qbldFHEfAD8W0jYTOMJ8D4Fy0Q3o/FYMU50Qllaiwa
@@ -530,7 +526,7 @@ ghESA61HRg==
 -----END PGP PRIVATE KEY BLOCK-----
 """
 
-let PGP_ED25519_PUBLIC_KEY = """
+public let PGP_ED25519_PUBLIC_KEY = """
 -----BEGIN PGP PUBLIC KEY BLOCK-----
 
 mDMEXS4TMRYJKwYBBAHaRw8BAQdAW/U3l3/bMWFxHaCQ3Kr8Wel5322hgiVGO39K
@@ -546,7 +542,7 @@ NcZVu2wA/js8TfomM2QBmZYPSZFPzA1nI1FzzgPhFgy6fGLgpZUL
 -----END PGP PUBLIC KEY BLOCK-----
 """
 
-let PGP_ED25519_PRIVATE_KEY = """
+public let PGP_ED25519_PRIVATE_KEY = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lIYEXS4TMRYJKwYBBAHaRw8BAQdAW/U3l3/bMWFxHaCQ3Kr8Wel5322hgiVGO39K
@@ -566,7 +562,7 @@ c84D4RYMunxi4KWVCw==
 -----END PGP PRIVATE KEY BLOCK-----
 """
 
-let PGP_ED25519_PRIVATE_SUBKEY = """
+public let PGP_ED25519_PRIVATE_SUBKEY = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lDsEXS4TMRYJKwYBBAHaRw8BAQdAW/U3l3/bMWFxHaCQ3Kr8Wel5322hgiVGO39K
@@ -584,7 +580,7 @@ AP47PE36JjNkAZmWD0mRT8wNZyNRc84D4RYMunxi4KWVCw==
 -----END PGP PRIVATE KEY BLOCK-----
 """
 
-let PGP_NISTP384_PUBLIC_KEY = """
+public let PGP_NISTP384_PUBLIC_KEY = """
 -----BEGIN PGP PUBLIC KEY BLOCK-----
 
 mG8EXpUo3hMFK4EEACIDAwQXzJVx15CZgw9lpJPlFaAaFIJtxc4RevL8LitUdRZF
@@ -604,7 +600,7 @@ cacCQ5/PGk4Ln2CosOS1atZpkmX5JJLr034tKMr6
 -----END PGP PUBLIC KEY BLOCK-----
 """
 
-let PGP_NISTP384_PRIVATE_KEY = """
+public let PGP_NISTP384_PRIVATE_KEY = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lNIEXpUo3hMFK4EEACIDAwQXzJVx15CZgw9lpJPlFaAaFIJtxc4RevL8LitUdRZF

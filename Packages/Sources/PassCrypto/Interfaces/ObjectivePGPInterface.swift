@@ -1,12 +1,15 @@
 //
 //  ObjectivePGPInterface.swift
-//  passKit
+//  PassCrypto
 //
 //  Created by Danny Moesch on 08.09.19.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
+import Foundation
 import ObjectivePGP
+import PassCore
+import PassCryptoObjC
 
 struct ObjectivePGPInterface: PGPInterface {
     private let keyring = ObjectivePGP.defaultKeyring
@@ -30,10 +33,10 @@ struct ObjectivePGPInterface: PGPInterface {
         }
     }
 
-    func encrypt(plainData: Data, keyID _: String?) throws -> Data {
+    func encrypt(plainData: Data, keyID _: String?, armored: Bool) throws -> Data {
         try catchingObjectiveCException(orThrow: .encryption) {
             let encryptedData = try ObjectivePGP.encrypt(plainData, addSignature: false, using: keyring.keys, passphraseForKey: nil)
-            if Defaults.encryptInArmored {
+            if armored {
                 return Armor.armored(encryptedData, as: .message).data(using: .ascii)!
             }
             return encryptedData

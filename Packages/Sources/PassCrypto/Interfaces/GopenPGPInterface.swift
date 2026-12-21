@@ -1,12 +1,14 @@
 //
 //  GopenPGPInterface.swift
-//  passKit
+//  PassCrypto
 //
 //  Created by Danny Moesch on 08.09.19.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
 
+import Foundation
 import Gopenpgp
+import PassCore
 
 struct GopenPGPInterface: PGPInterface {
     private static let errorMapping: [String: Error] = [
@@ -107,7 +109,7 @@ struct GopenPGPInterface: PGPInterface {
         }
     }
 
-    func encrypt(plainData: Data, keyID: String?) throws -> Data {
+    func encrypt(plainData: Data, keyID: String?, armored: Bool) throws -> Data {
         let key: CryptoKey? = {
             if let keyID {
                 return publicKeys.first(where: { key, _ in key.hasSuffix(keyID.lowercased()) })?.value
@@ -129,7 +131,7 @@ struct GopenPGPInterface: PGPInterface {
         }
 
         let encryptedData = try keyRing.encrypt(CryptoNewPlainMessage(plainData.mutable as Data), privateKey: nil)
-        if Defaults.encryptInArmored {
+        if armored {
             var error: NSError?
             let armor = encryptedData.getArmored(&error)
             guard error == nil else {
@@ -149,9 +151,8 @@ struct GopenPGPInterface: PGPInterface {
     }
 }
 
-public func createPGPMessage(from encryptedData: Data) -> CryptoPGPMessage? {
-    // Important note:
-    // Even if Defaults.encryptInArmored is true now, it could be different during the encryption.
+/// Accepts armored and binary messages: the armor setting may have changed since the message was encrypted.
+func createPGPMessage(from encryptedData: Data) -> CryptoPGPMessage? {
     var error: NSError?
     let message = CryptoNewPGPMessageFromArmored(String(data: encryptedData, encoding: .ascii), &error)
     if error == nil {

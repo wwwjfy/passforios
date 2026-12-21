@@ -1,13 +1,13 @@
 //
 //  TestPGPKeysRSA2048.swift
-//  passKitTests
+//  PassTestKeys
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
 // The RSA2048 test key pair, without dependencies so that passUITests can compile this file too.
 
-let PGP_RSA2048_PUBLIC_KEY = """
+public let PGP_RSA2048_PUBLIC_KEY = """
 -----BEGIN PGP PUBLIC KEY BLOCK-----
 
 mQENBF0uBLkBCADGYAW5yJQ/lLHmHdb/l0bhYyLnhuyWTaOWIEHGiDnpjO71vBPD
@@ -40,7 +40,7 @@ a8RjXjHHUovORm1GQ9FFifyWx5/0YvfeT8H1GWI1xkSiJLnW4zc=
 -----END PGP PUBLIC KEY BLOCK-----
 """
 
-let PGP_RSA2048_PRIVATE_KEY = """
+public let PGP_RSA2048_PRIVATE_KEY = """
 -----BEGIN PGP PRIVATE KEY BLOCK-----
 
 lQPGBF0uBLkBCADGYAW5yJQ/lLHmHdb/l0bhYyLnhuyWTaOWIEHGiDnpjO71vBPD
