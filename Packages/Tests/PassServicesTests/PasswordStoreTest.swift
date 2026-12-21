@@ -324,6 +324,22 @@ final class PasswordStoreTest: XCTestCase {
         waitForExpectations(timeout: 1, handler: nil)
     }
 
+    func testEditValueAndMovePassword() throws {
+        try cloneRepository(.withGPGID)
+        try importSinglePGPKey()
+        let numCommitsBefore = passwordStore.numberOfCommits!
+        let entity = passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg")!
+
+        let editedPassword = Password(name: entity.name, path: entity.path, plainText: "")
+        editedPassword.updatePassword(name: "new name", path: "dir/new name.gpg", plainText: "editedpassword")
+        let editedEntity = try passwordStore.edit(passwordEntity: entity, password: editedPassword)
+
+        XCTAssertEqual(editedEntity!.path, "dir/new name.gpg")
+        XCTAssertEqual(try decrypt(path: "dir/new name.gpg").plainText, "editedpassword")
+        XCTAssertNil(passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg"))
+        XCTAssertEqual(passwordStore.numberOfCommits!, numCommitsBefore + 2)
+    }
+
     func testEditDirectoryFails() throws {
         try cloneRepository(.withGPGID)
         try importSinglePGPKey()

@@ -236,7 +236,7 @@ public class PasswordStore {
 
         if password.changed & PasswordChange.content.rawValue != 0 {
             try crypto.encrypt(password: password, keyID: keyID).write(to: url)
-            try repository.add(path: password.path)
+            try repository.add(path: passwordEntity.path)
             try repository.commit(message: "EditPassword.".localize(passwordEntity.path))
             index.markUnsynced(passwordEntity)
             newPasswordEntity = passwordEntity
