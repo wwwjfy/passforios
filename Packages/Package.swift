@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "PassCore", targets: ["PassCore"]),
         .library(name: "PassCrypto", targets: ["PassCrypto"]),
         .library(name: "PassGit", targets: ["PassGit"]),
+        .library(name: "PassStorage", targets: ["PassStorage"]),
         .library(name: "PassTestKeys", targets: ["PassTestKeys"]),
     ],
     dependencies: [
@@ -19,6 +20,9 @@ let package = Package(
         .package(url: "https://github.com/krzyzanowskim/ObjectivePGP", from: "0.99.2"),
         .package(url: "https://github.com/Yubico/yubikit-ios.git", from: "4.7.0"),
         .package(url: "https://github.com/SimplyDanny/objective-git-swift-package", branch: "0.18-passforios"),
+        .package(url: "https://github.com/kishikawakatsumi/KeychainAccess", from: "4.2.2"),
+        .package(url: "https://github.com/sunshinejr/SwiftyUserDefaults", from: "5.3.0"),
+        .package(url: "https://github.com/apple/swift-collections.git", from: "1.6.0"),
     ],
     targets: [
         .target(
@@ -41,6 +45,16 @@ let package = Package(
             name: "PassGit",
             dependencies: ["PassCore", .product(name: "ObjectiveGit", package: "objective-git-swift-package")]
         ),
+        .target(
+            name: "PassStorage",
+            dependencies: [
+                "PassCore",
+                "KeychainAccess",
+                "SwiftyUserDefaults",
+                .product(name: "DequeModule", package: "swift-collections"),
+            ],
+            resources: [.process("Resources/pass.xcdatamodeld")]
+        ),
         .binaryTarget(name: "Gopenpgp", path: "../go/dist/Gopenpgp.xcframework"),
         .target(name: "PassTestKeys", path: "Tests/PassTestKeys"),
         .testTarget(
@@ -54,6 +68,10 @@ let package = Package(
         .testTarget(
             name: "PassGitTests",
             dependencies: ["PassGit", "PassCore", .product(name: "ObjectiveGit", package: "objective-git-swift-package")]
+        ),
+        .testTarget(
+            name: "PassStorageTests",
+            dependencies: ["PassStorage", "PassCore"]
         ),
     ],
     swiftLanguageModes: [.v5]
