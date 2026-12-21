@@ -1,6 +1,6 @@
 //
 //  GitRepository.swift
-//  pass
+//  PassGit
 //
 //  Created by Mingshen Sun on 1/25/25.
 //  Copyright © 2025 Bob Sun. All rights reserved.

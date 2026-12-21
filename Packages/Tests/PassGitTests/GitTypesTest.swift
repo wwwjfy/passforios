@@ -1,13 +1,13 @@
 //
 //  GitTypesTest.swift
-//  passKitTests
+//  PassGitTests
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
 import XCTest
 
-@testable import passKit
+@testable import PassGit
 
 final class GitTypesTest: XCTestCase {
     func testTransferProgressFraction() {

@@ -1,6 +1,6 @@
 //
 //  GitTypes.swift
-//  passKit
+//  PassGit
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //

@@ -24,7 +24,7 @@ public final class RepositoryService {
             return
         }
         do {
-            self.repository = try ObjectiveGitRepository(with: storeURL)
+            self.repository = try GitBackend.openRepository(at: storeURL)
         } catch {
             print(error)
         }
@@ -76,7 +76,7 @@ public final class RepositoryService {
         checkoutProgressBlock: @escaping CheckoutProgressHandler
     ) throws {
         removeWorkingCopy()
-        let cloned = try ObjectiveGitRepository(
+        let cloned = try GitBackend.cloneRepository(
             from: remoteURL,
             to: storeURL,
             branchName: branchName,

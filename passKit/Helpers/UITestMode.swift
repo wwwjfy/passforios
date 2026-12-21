@@ -50,7 +50,7 @@ public enum UITestMode {
             keychain.removeAllContent()
             settings.isHidePasswordImagesOn = true
             if keys(in: environment) != nil {
-                try ObjectiveGitRepository.initializeEmpty(at: Globals.repositoryURL)
+                try GitBackend.initializeEmptyRepository(at: Globals.repositoryURL)
             }
         #endif
     }

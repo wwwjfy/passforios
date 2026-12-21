@@ -1,13 +1,15 @@
 //
 //  ObjectiveGitRepository.swift
-//  passKit
+//  PassGit
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import Foundation
 import ObjectiveGit
+import PassCore
 
-/// `GitRepository` backed by ObjectiveGit. The only place in passKit that may use ObjectiveGit types.
+/// `GitRepository` backed by ObjectiveGit. The only place that may use ObjectiveGit types.
 final class ObjectiveGitRepository: GitRepository {
     let repository: GTRepository
     var branchName: String = "master"

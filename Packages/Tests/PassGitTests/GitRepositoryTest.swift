@@ -1,14 +1,15 @@
 //
 //  GitRepositoryTest.swift
-//  pass
+//  PassGitTests
 //
 //  Created by Mingshen Sun on 1/26/25.
 //  Copyright © 2025 Bob Sun. All rights reserved.
 //
 
 import ObjectiveGit
+import PassCore
 import XCTest
-@testable import passKit
+@testable import PassGit
 
 final class GitRepositoryTest: XCTestCase {
     private var bareRepositoryURL: URL!
