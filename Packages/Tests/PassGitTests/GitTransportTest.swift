@@ -167,14 +167,20 @@ final class GitTransportTest: XCTestCase {
     }
 
     private func sshCredential(key: String, passphrase: String) throws -> GitCredential {
-        let privateKey = try XCTUnwrap(Data(base64Encoded: value(key)))
+        let privateKey = try data(key)
         try keyStore.add(string: XCTUnwrap(String(bytes: privateKey, encoding: .utf8)), for: SSHKey.PRIVATE.getKeychainKey())
         keyStore.add(string: passphrase, for: Globals.gitSSHPrivateKeyPassphrase)
         return try GitCredential.from(authenticationMethod: .key, userName: value("GIT_SSH_USER"), keyStore: keyStore, settings: settings)
     }
 
     private func certificate() throws -> Data {
-        try XCTUnwrap(Data(base64Encoded: value("GIT_HTTPS_CERTIFICATE_BASE64")))
+        try data("GIT_HTTPS_CERTIFICATE_BASE64")
+    }
+
+    /// Reads the value first, since XCTUnwrap turns a skip thrown inside it into a failure.
+    private func data(_ name: String) throws -> Data {
+        let value = try value(name)
+        return try XCTUnwrap(Data(base64Encoded: value))
     }
 
     private func url(_ name: String) throws -> URL {
