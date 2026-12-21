@@ -60,6 +60,7 @@
 		7A8BF25968177DDE29F25A27 /* SVProgressHUDPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8BC34D7009A04D3529F104 /* SVProgressHUDPresenter.swift */; };
 		7AAA830F5E6A294261100ECC /* PasswordEntryFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 191C1BF53C88198568C3A5F7 /* PasswordEntryFactory.swift */; };
 		7E692B0FD55682BF9C160761 /* GlobalsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E44C59763C9551E38D3A621 /* GlobalsTest.swift */; };
+		900C87F7A9F50CB169DCD861 /* ProgressHUDTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6106A1228E4AD617DDC7CA59 /* ProgressHUDTest.swift */; };
 		939C930EB386B8F89AFFC0E9 /* TestPGPKeysRSA2048.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */; };
 		97847D85AF53E6C276FA74A7 /* ProgressPresenting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */; };
 		9A55C158259E785600FA8FD9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC917BDD1E2E8231000FDF54 /* Assets.xcassets */; };
@@ -76,6 +77,7 @@
 		9AFC87E225B3B5C6008D6060 /* PasswordNavigationDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFC87E125B3B5C6008D6060 /* PasswordNavigationDataSource.swift */; };
 		9AFC87F825B51742008D6060 /* PasswordManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFC87F725B51742008D6060 /* PasswordManager.swift */; };
 		9AFC880025B51EC3008D6060 /* PasswordEncryptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFC87FF25B51EC3008D6060 /* PasswordEncryptor.swift */; };
+		9CCD52D681C50323299245E1 /* ProgressHUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B14899F23C4ABEE3C14E02 /* ProgressHUDView.swift */; };
 		A20691F41F2A3D0E0096483D /* SecurePasteboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20691F31F2A3D0E0096483D /* SecurePasteboard.swift */; };
 		A217ACE41E9BBBBD00A1A6CF /* GitConfigSettingsTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A217ACE31E9BBBBD00A1A6CF /* GitConfigSettingsTableViewController.swift */; };
 		A2367BA01EF0387000C8FE8B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2367B9F1EF0387000C8FE8B /* Assets.xcassets */; };
@@ -131,6 +133,7 @@
 		DCFB77A31E500D9C008DE471 /* PasswordDetailTitleTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DCFB77A21E500D9C008DE471 /* PasswordDetailTitleTableViewCell.xib */; };
 		DCFB77A71E502DF9008DE471 /* EditPasswordTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFB77A61E502DF9008DE471 /* EditPasswordTableViewController.swift */; };
 		DCFB77A91E502FF6008DE471 /* PasswordEditorTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFB77A81E502FF6008DE471 /* PasswordEditorTableViewController.swift */; };
+		F2137FAFD24CA7E99CA8D79C /* ProgressHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DDD7BA36F79D7F1577E0EB1 /* ProgressHUD.swift */; };
 		F41A66B8C1B35AC58D840C70 /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = D856874B31F7181A5623C895 /* PassUI */; };
 /* End PBXBuildFile section */
 
@@ -254,10 +257,12 @@
 		30F6C1B327664C7200BE5AB2 /* SVProgressHUD.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SVProgressHUD.xcframework; path = Carthage/Build/SVProgressHUD.xcframework; sourceTree = "<group>"; };
 		396A4416E44B7AAAC2BD9F15 /* ProgressPresentingTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressPresentingTest.swift; sourceTree = "<group>"; };
 		3E44C59763C9551E38D3A621 /* GlobalsTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlobalsTest.swift; sourceTree = "<group>"; };
+		4DDD7BA36F79D7F1577E0EB1 /* ProgressHUD.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUD.swift; sourceTree = "<group>"; };
 		5356807AA39F8A70E1E05EBB /* CredentialProviderTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CredentialProviderTest.swift; sourceTree = "<group>"; };
 		5725D3584F88DE4051228357 /* EnvironmentReceivingTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EnvironmentReceivingTest.swift; sourceTree = "<group>"; };
 		574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmokeTests.swift; sourceTree = "<group>"; };
 		5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CryptoTokenKit.framework; path = System/Library/Frameworks/CryptoTokenKit.framework; sourceTree = SDKROOT; };
+		6106A1228E4AD617DDC7CA59 /* ProgressHUDTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUDTest.swift; sourceTree = "<group>"; };
 		6D6ADEC70A3E329F739EA246 /* LabelTableViewCellTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LabelTableViewCellTest.swift; sourceTree = "<group>"; };
 		8561CE4A01738F4C77A7B072 /* PasswordsViewControllerTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsViewControllerTest.swift; sourceTree = "<group>"; };
 		92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressPresenting.swift; sourceTree = "<group>"; };
@@ -296,6 +301,7 @@
 		B7A1C0DE2F0000010000AA02 /* UIWindow+PrivacyCover.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIWindow+PrivacyCover.swift"; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA04 /* SearchShortcut.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchShortcut.swift; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA06 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		C4B14899F23C4ABEE3C14E02 /* ProgressHUDView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUDView.swift; sourceTree = "<group>"; };
 		D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Packages/Tests/PassTestKeys/TestPGPKeysRSA2048.swift; sourceTree = SOURCE_ROOT; };
 		DC037CA51E4B883900609409 /* OpenSourceComponentsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceComponentsTableViewController.swift; sourceTree = "<group>"; };
 		DC037CA71E4B898100609409 /* BasicStaticTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BasicStaticTableViewController.swift; sourceTree = "<group>"; };
@@ -545,6 +551,7 @@
 				5725D3584F88DE4051228357 /* EnvironmentReceivingTest.swift */,
 				F4F213C599BEDBCD42593B6E /* AppKeychainTest.swift */,
 				3E44C59763C9551E38D3A621 /* GlobalsTest.swift */,
+				6106A1228E4AD617DDC7CA59 /* ProgressHUDTest.swift */,
 			);
 			name = Helpers;
 			path = Helpers;
@@ -629,6 +636,8 @@
 				92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */,
 				EB8BC34D7009A04D3529F104 /* SVProgressHUDPresenter.swift */,
 				F53619C67ADD5252DB560DC2 /* EnvironmentReceiving.swift */,
+				4DDD7BA36F79D7F1577E0EB1 /* ProgressHUD.swift */,
+				C4B14899F23C4ABEE3C14E02 /* ProgressHUDView.swift */,
 			);
 			path = Helpers;
 			sourceTree = "<group>";
@@ -1192,6 +1201,7 @@
 				6D1EEB71513360CDE82BF7B4 /* EnvironmentReceivingTest.swift in Sources */,
 				48A5E8853D4536F47764518A /* AppKeychainTest.swift in Sources */,
 				7E692B0FD55682BF9C160761 /* GlobalsTest.swift in Sources */,
+				900C87F7A9F50CB169DCD861 /* ProgressHUDTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1253,6 +1263,8 @@
 				97847D85AF53E6C276FA74A7 /* ProgressPresenting.swift in Sources */,
 				7A8BF25968177DDE29F25A27 /* SVProgressHUDPresenter.swift in Sources */,
 				32C796ACE082832A770179BE /* EnvironmentReceiving.swift in Sources */,
+				F2137FAFD24CA7E99CA8D79C /* ProgressHUD.swift in Sources */,
+				9CCD52D681C50323299245E1 /* ProgressHUDView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
