@@ -25,7 +25,6 @@ extension UITestMode {
             try fileManager.createDirectory(atPath: Globals.libraryPath, withIntermediateDirectories: true)
             UserDefaults.standard.removePersistentDomain(forName: defaultsSuiteName)
             keychain.removeAllContent()
-            settings.isHidePasswordImagesOn = true
             if let keys = keys(in: environment) {
                 try GitBackend.initializeEmptyRepository(at: Globals.repositoryURL)
                 let passwords = try decodePasswords(environment[EnvironmentKey.passwords])

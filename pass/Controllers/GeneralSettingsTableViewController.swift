@@ -79,15 +79,6 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController, Enviro
         return uiSwitch
     }()
 
-    private lazy var hidePasswordImagesSwitch: UISwitch = {
-        let uiSwitch = UISwitch()
-        uiSwitch.onTintColor = Colors.systemBlue
-        uiSwitch.sizeToFit()
-        uiSwitch.addTarget(self, action: #selector(hidePasswordImagesSwitchAction), for: UIControl.Event.valueChanged)
-        uiSwitch.isOn = Defaults.isHidePasswordImagesOn
-        return uiSwitch
-    }()
-
     override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
         environment.inject(into: segue.destination)
     }
@@ -107,7 +98,6 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController, Enviro
             [
                 [.title: "EnableGPGID".localize(), .action: "none"],
                 [.title: "ShowFolders".localize(), .action: "none"],
-                [.title: "HidePasswordImages".localize(), .action: "none"],
                 [.title: "HideUnknownFields".localize(), .action: "none"],
                 [.title: "HideOtpFields".localize(), .action: "none"],
                 [.title: "AutoCopyOTP".localize(), .action: "none"],
@@ -137,9 +127,6 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController, Enviro
             cell.accessoryView = showFolderSwitch
         case "EnableGPGID".localize():
             cell.accessoryView = enableGPGIDSwitch
-        case "HidePasswordImages".localize():
-            hidePasswordImagesSwitch.isOn = Defaults.isHidePasswordImagesOn
-            addDetailButton(to: cell, for: hidePasswordImagesSwitch, with: #selector(tapHidePasswordImagesSwitchDetailButton))
         case "AutoCopyOTP".localize():
             autoCopyOTPSwitch.isOn = Defaults.autoCopyOTP
             addDetailButton(to: cell, for: autoCopyOTPSwitch, with: #selector(tapAutoCopyOTPSwitchDetailButton))
@@ -201,13 +188,6 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController, Enviro
     }
 
     @objc
-    func tapHidePasswordImagesSwitchDetailButton(_: Any?) {
-        let alertMessage = "HidePasswordImagesExplanation.".localize()
-        let alertTitle = "HidePasswordImages".localize()
-        Utils.alert(title: alertTitle, message: alertMessage, controller: self, completion: nil)
-    }
-
-    @objc
     func hideUnknownSwitchAction(_: Any?) {
         Defaults.isHideUnknownOn = hideUnknownSwitch.isOn
         NotificationCenter.default.post(name: .passwordDetailDisplaySettingChanged, object: nil)
@@ -250,11 +230,5 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController, Enviro
     @objc
     func enableGPGIDSwitchAction(_: Any?) {
         Defaults.isEnableGPGIDOn = enableGPGIDSwitch.isOn
-    }
-
-    @objc
-    func hidePasswordImagesSwitchAction(_: Any?) {
-        Defaults.isHidePasswordImagesOn = hidePasswordImagesSwitch.isOn
-        NotificationCenter.default.post(name: .passwordDetailDisplaySettingChanged, object: nil)
     }
 }

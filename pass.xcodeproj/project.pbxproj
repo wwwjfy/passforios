@@ -12,7 +12,6 @@
 		26D02A889A80D440BC12AEA6 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */; };
 		2AAA18BF141D4716CEB5342A /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = BE518B847A091CCC2FA5E34A /* PassUI */; };
 		300713C52219D54100F553AC /* AutoCellHeightUITableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300713C42219D54100F553AC /* AutoCellHeightUITableViewController.swift */; };
-		3010CB6326DA4FE9008964D2 /* FavIcon in Frameworks */ = {isa = PBXBuildFile; productRef = 3010CB6226DA4FE9008964D2 /* FavIcon */; };
 		3010CB6626DA500F008964D2 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 3010CB6526DA500F008964D2 /* KeychainAccess */; };
 		302269B323E634B000F843A3 /* PGPKeyFIleImportTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302269B223E634B000F843A3 /* PGPKeyFIleImportTableViewController.swift */; };
 		30650E7123F82AF8005CCD5E /* SSHKeyFileImportTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30650E7023F82AF8005CCD5E /* SSHKeyFileImportTableViewController.swift */; };
@@ -394,7 +393,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				5F9D7B0D27AF6F7500A8AB22 /* CryptoTokenKit.framework in Frameworks */,
-				3010CB6326DA4FE9008964D2 /* FavIcon in Frameworks */,
 				3010CB6626DA500F008964D2 /* KeychainAccess in Frameworks */,
 				F41A66B8C1B35AC58D840C70 /* PassUI in Frameworks */,
 			);
@@ -864,7 +862,6 @@
 			);
 			name = pass;
 			packageProductDependencies = (
-				3010CB6226DA4FE9008964D2 /* FavIcon */,
 				3010CB6526DA500F008964D2 /* KeychainAccess */,
 				D856874B31F7181A5623C895 /* PassUI */,
 			);
@@ -954,7 +951,6 @@
 			);
 			mainGroup = DC917BCA1E2E8231000FDF54;
 			packageReferences = (
-				3010CB6126DA4FE9008964D2 /* XCRemoteSwiftPackageReference "FavIcon" */,
 				3010CB6426DA500F008964D2 /* XCRemoteSwiftPackageReference "KeychainAccess" */,
 				307CA2322CF348260099F6DE /* XCRemoteSwiftPackageReference "SwiftFormat" */,
 				30333B292CF922D9008A2EA2 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */,
@@ -2331,14 +2327,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		3010CB6126DA4FE9008964D2 /* XCRemoteSwiftPackageReference "FavIcon" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/leonbreedt/FavIcon";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 3.1.0;
-			};
-		};
 		3010CB6426DA500F008964D2 /* XCRemoteSwiftPackageReference "KeychainAccess" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/kishikawakatsumi/KeychainAccess";
@@ -2370,11 +2358,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A7C49CAEE508377B980EDCD8 /* XCLocalSwiftPackageReference "Packages" */;
 			productName = PassServices;
-		};
-		3010CB6226DA4FE9008964D2 /* FavIcon */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 3010CB6126DA4FE9008964D2 /* XCRemoteSwiftPackageReference "FavIcon" */;
-			productName = FavIcon;
 		};
 		3010CB6526DA500F008964D2 /* KeychainAccess */ = {
 			isa = XCSwiftPackageProductDependency;

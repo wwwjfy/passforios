@@ -1,15 +1,6 @@
 {
-  "originHash" : "c6830f79c593e529f7b896e2aedf48e711aa9533d77fa14517b7c21860eb1c1f",
+  "originHash" : "bc031da4083b10aa7d6580d1d1b8841ce019e335f83990fc5c73b367d21b3fe5",
   "pins" : [
-    {
-      "identity" : "favicon",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/leonbreedt/FavIcon",
-      "state" : {
-        "revision" : "5bf16aad3ea543891eaef7e8da2aa2f6bb29e6e4",
-        "version" : "3.1.0"
-      }
-    },
     {
       "identity" : "keychainaccess",
       "kind" : "remoteSourceControl",

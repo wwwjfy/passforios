@@ -11,7 +11,4 @@ import UIKit
 class PasswordDetailTitleTableViewCell: UITableViewCell {
     @IBOutlet var categoryLabel: UILabel!
     @IBOutlet var nameLabel: UILabel!
-    @IBOutlet var passwordImageImageView: UIImageView!
-    @IBOutlet var labelImageConstraint: NSLayoutConstraint!
-    @IBOutlet var labelCellConstraint: NSLayoutConstraint!
 }

@@ -52,6 +52,11 @@ final class SmokeTests: XCTestCase {
         entry("email").tap()
         entry("work").tap()
         app.staticTexts["alice@example.com"].waitToExist()
+
+        let titleCell = app.cells.containing(.staticText, identifier: "email").firstMatch
+        XCTAssertTrue(titleCell.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'work'")).firstMatch.isHittable)
+        XCTAssertTrue(titleCell.staticTexts["email"].isHittable)
+        XCTAssertFalse(titleCell.images.firstMatch.exists)
     }
 
     func testAddPasswordCancel() {

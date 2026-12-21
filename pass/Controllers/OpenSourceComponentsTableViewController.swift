@@ -12,11 +12,6 @@ import UIKit
 class OpenSourceComponentsTableViewController: BasicStaticTableViewController {
     private static let openSourceComponents = [
         [
-            "FavIcon",
-            "https://github.com/bitserf/FavIcon",
-            "https://github.com/bitserf/FavIcon/blob/master/LICENSE",
-        ],
-        [
             "GopenPGP",
             "https://gopenpgp.org/",
             "https://github.com/ProtonMail/gopenpgp/blob/master/LICENSE",

@@ -49,8 +49,6 @@
 "RememberGitCredentialPassphrase"   = "Ricorda la password di Git";
 "EnableGPGID"                       = "Attiva .gpg-id (Sperimentale)";
 "ShowFolders"                       = "Mostra cartelle";
-"HidePasswordImages"                = "Nascondi immagini password";
-"HidePasswordImagesExplanation."    = "Le immagini delle password sono caricate e mostrate in base all'URL associato. Attivando questa opzione tali icone non saranno caricate.";
 "HideUnknownFields"                 = "Nascondi campi sconosciuti";
 "HideUnknownFieldsExplanation."     = "È supportato solo il formato \"chiave: valore\" per i campi. Ai campi non supportati verrà assegnata la chiave \"Sconosciuto\". Attivando questa opzione non saranno mostrati i campi non supportati.";
 "HideOtpFields"                     = "Nascondi campi OTP";

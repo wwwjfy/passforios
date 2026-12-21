@@ -7,8 +7,6 @@
 //
 
 import Combine
-import FavIcon
-import passAutoFillExtension
 import PassCore
 import PassCrypto
 import PassGit
@@ -27,7 +25,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     }
 
     var password: Password?
-    private var passwordImage: UIImage?
     private var oneTimePasswordIndexPath: IndexPath?
     private var shouldPopCurrentView = false
     private var storeObservation: AnyCancellable?
@@ -81,10 +78,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         navigationItem.rightBarButtonItem = editUIBarButtonItem
         navigationItem.largeTitleDisplayMode = .never
 
-        if let imageData = passwordEntity?.image {
-            let image = UIImage(data: imageData as Data)
-            passwordImage = image
-        }
         decryptThenShowPassword()
         setupOneTimePasswordAutoRefresh()
 
@@ -164,9 +157,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         setTableData()
         tableView.reloadData()
         editUIBarButtonItem.isEnabled = true
-        if !Defaults.isHidePasswordImagesOn, let urlString = password?.urlString, passwordEntity?.image == nil {
-            updatePasswordImage(urlString: urlString)
-        }
     }
 
     private func setupOneTimePasswordAutoRefresh() {
@@ -307,36 +297,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         }
     }
 
-    private func updatePasswordImage(urlString: String) {
-        var newURLString = urlString
-        if urlString.lowercased().hasPrefix("http://") {
-            // try to replace http url to https url
-            newURLString = urlString.replacingOccurrences(
-                of: "http://",
-                with: "https://",
-                options: .caseInsensitive,
-                range: urlString.range(of: "http://")
-            )
-        } else if urlString.lowercased().hasPrefix("https://") {
-            // do nothing here
-        } else {
-            // if a url does not start with http or https, try to add https
-            newURLString = "https://\(urlString)"
-        }
-
-        try? FavIcon.downloadPreferred(newURLString) { [weak self] result in
-            if case let .success(image) = result {
-                let indexPath = IndexPath(row: 0, section: 0)
-                self?.passwordImage = image
-                self?.tableView.reloadRows(at: [indexPath], with: UITableView.RowAnimation.automatic)
-                let imageData = image.jpegData(compressionQuality: 1)
-                if let entity = self?.passwordEntity {
-                    entity.image = imageData
-                }
-            }
-        }
-    }
-
     @objc
     private func tapMenu(recognizer: UITapGestureRecognizer) {
         if recognizer.state == UIGestureRecognizer.State.ended {
@@ -416,17 +376,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         switch tableData[sectionIndex].type {
         case .name:
             let cell = tableView.dequeueReusableCell(withIdentifier: "passwordDetailTitleTableViewCell", for: indexPath) as! PasswordDetailTitleTableViewCell
-            if !Defaults.isHidePasswordImagesOn {
-                cell.labelCellConstraint.isActive = false
-                cell.labelImageConstraint.isActive = true
-                cell.passwordImageImageView.image = passwordImage ?? #imageLiteral(resourceName: "PasswordImagePlaceHolder")
-                cell.passwordImageImageView.isHidden = false
-            } else {
-                cell.passwordImageImageView.image = nil
-                cell.passwordImageImageView.isHidden = true
-                cell.labelImageConstraint.isActive = false
-                cell.labelCellConstraint.isActive = true
-            }
             let passwordName = passwordEntity!.name
             if passwordEntity!.isSynced == false {
                 cell.nameLabel.text = "\(passwordName) ↻"
