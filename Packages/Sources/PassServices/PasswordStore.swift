@@ -196,10 +196,13 @@ public class PasswordStore {
 
     @MainActor
     public func add(password: Password, keyID: String? = nil) async throws -> PasswordEntity? {
+        guard await !index.contains(password) else {
+            throw AppError.passwordDuplicated
+        }
         let path = password.path
         let encryptedData = try await crypto.encrypt(password.plainData, path: path, keyID: keyID)
         try await repository.save(encryptedData, at: path, message: "AddPassword.".localize(path))
-        let newPasswordEntity = try await index.insert(password)
+        let newPasswordEntity = await indexCommitted(password)
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
     }
@@ -239,17 +242,20 @@ public class PasswordStore {
                 throw AppError.passwordDuplicated
             }
             try await repository.move(from: oldPath, to: newPath, message: "RenamePassword.".localize(oldPath, newPath))
-            // A rebuild may already have found the moved file.
-            newPasswordEntity =
-                if let insertedEntity = try? await index.insert(password) {
-                    insertedEntity
-                } else {
-                    await index.markUnsynced(path: newPath)
-                }
+            newPasswordEntity = await indexCommitted(password)
             await index.delete(path: oldPath)
         }
         notificationCenter.post(name: .passwordStoreUpdated, object: nil)
         return newPasswordEntity
+    }
+
+    /// Indexes a password that is already in the working copy, where a concurrent rebuild may have found it before.
+    @MainActor
+    private func indexCommitted(_ password: Password) async -> PasswordEntity? {
+        if let entity = try? await index.insert(password) {
+            return entity
+        }
+        return await index.markUnsynced(path: password.path)
     }
 
     /// Safe to call from any context: entity attributes are read on the context's queue.

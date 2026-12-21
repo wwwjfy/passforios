@@ -184,6 +184,22 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(decryptedPassword.plainText, "foobar")
     }
 
+    func testAddDuplicateKeepsExistingPassword() async throws {
+        try await cloneRepository(.empty)
+        try await importSinglePGPKey()
+        _ = try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "foobar"))
+        let numLocalCommitsBefore = await passwordStore.numberOfLocalCommits
+
+        await assertThrowsError({ try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "other")) }, check: { error in
+            XCTAssertEqual(error as? AppError, .passwordDuplicated)
+        })
+
+        let decrypted = try await decrypt(path: "test.gpg")
+        XCTAssertEqual(decrypted.plainText, "foobar")
+        let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
+        XCTAssertEqual(numberOfLocalCommits, numLocalCommitsBefore)
+    }
+
     func testDecryptFromBackgroundThread() async throws {
         try await cloneRepository(.empty)
         try await importSinglePGPKey()
