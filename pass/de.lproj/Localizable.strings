@@ -107,6 +107,17 @@
 "PushingToRemoteRepository"             = "Update Remote-Repository";
 "SpecifyBranchName."                    = "Der Name des zu verwendenden Branches muss angegeben werden.";
 
+// Shortcuts
+"Sync Repository"                                                         = "Synchronisiere Repository";
+"Sync the password repository."                                           = "Synchronisiere das Repository.";
+"Sync repository with server"                                             = "Synchronisiere das Repository.";
+"Syncing was successful."                                                 = "Die Synchronisation war erfolgreich.";
+"Syncing failed."                                                         = "Die Synchronisation schlug fehl.";
+"There is no local repository."                                           = "Es gibt kein lokales Repository.";
+"There is no saved passphrase to communicate with the remote repository." = "Es wurde kein Passwort für die Kommunikation mit dem Server gespeichert.";
+"Pulling changes from the remote repository failed."                      = "Das Laden von Änderungen vom entfernten Server schlug fehl.";
+"Pushing changes to the remote repository failed."                        = "Die Übertragung von lokalen Daten zum entfernten Repository schlug fehl.";
+
 // SSH
 "GitAuthenticationRequired." = "Das entfernte Repository erfordert eine Authentifizierung.";
 "GitAuthenticationFailed."   = "Das entfernte Repository hat die Zugangsdaten abgelehnt.";

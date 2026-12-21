@@ -107,6 +107,17 @@
 "PushingToRemoteRepository"             = "Pushing to Remote Repository";
 "SpecifyBranchName."                    = "Please specify the name of the branch to be used.";
 
+// Shortcuts
+"Sync Repository"                                                         = "Sync Repository";
+"Sync the password repository."                                           = "Sync the password repository.";
+"Sync repository with server"                                             = "Sync repository with server";
+"Syncing was successful."                                                 = "Syncing was successful.";
+"Syncing failed."                                                         = "Syncing failed.";
+"There is no local repository."                                           = "There is no local repository.";
+"There is no saved passphrase to communicate with the remote repository." = "There is no saved passphrase to communicate with the remote repository.";
+"Pulling changes from the remote repository failed."                      = "Pulling changes from the remote repository failed.";
+"Pushing changes to the remote repository failed."                        = "Pushing changes to the remote repository failed.";
+
 // SSH
 "GitAuthenticationRequired." = "The remote repository requires authentication.";
 "GitAuthenticationFailed."   = "The remote repository rejected the credentials.";
