@@ -176,6 +176,21 @@ final class PasswordIndexTest: CoreDataTestCase {
         XCTAssertNil(index.entity(path: "dir"))
     }
 
+    /// The detail screen keeps its entity across a rebuild and sets a downloaded image without saving.
+    @MainActor
+    func testUnsavedChangeOfReplacedEntityDoesNotBreakLaterChanges() async throws {
+        let repositoryURL = try makeWorkingTree(paths: ["a.gpg"])
+        let changedBefore = try await insert(Password(name: "a", path: "a.gpg", plainText: ""))
+        let changedAfter = try await insert(Password(name: "b", path: "b.gpg", plainText: ""))
+
+        changedBefore.image = Data([1])
+        await index.rebuild(from: repositoryURL)
+        changedAfter.image = Data([2])
+        _ = try await index.insert(Password(name: "c", path: "c.gpg", plainText: ""))
+
+        XCTAssertEqual(index.allPasswords().map(\.path), ["a.gpg", "c.gpg"])
+    }
+
     /// Core Data concurrency assertions are on for tests, so touching the view context off its queue would crash.
     @MainActor
     func testCallableFromBackgroundThread() async throws {

@@ -26,6 +26,8 @@ public class PersistenceController {
         description?.shouldMigrateStoreAutomatically = false
         description?.shouldInferMappingModelAutomatically = false
         description?.url = storeURL
+        // Unsaved changes to entities that a rebuild of the index replaced are dropped instead of failing the next save.
+        container.viewContext.mergePolicy = NSMergePolicy(merge: .mergeByPropertyStoreTrumpMergePolicyType)
         if model != nil {
             setup()
         }
