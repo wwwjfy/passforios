@@ -48,6 +48,18 @@ final class PasswordOtpTest: XCTestCase {
         XCTAssertEqual(password.currentOtp, "969429")
     }
 
+    func testFieldsWithoutDigitsAndPeriodUseDefaults() {
+        let totp = makePassword("pw", "otp_type: totp", "otp_secret: \(rfcSecretSha1)")
+        XCTAssertEqual(totp.otpType, .totp)
+        XCTAssertEqual(totp.currentOtp?.count, 6)
+
+        let hotp = makePassword("pw", "otp_type: hotp", "otp_secret: \(rfcSecretSha1)", "otp_counter: 3")
+        XCTAssertEqual(hotp.otpType, .hotp)
+        XCTAssertEqual(hotp.currentOtp, "969429")
+        XCTAssertEqual(hotp.getNextHotp(), "338314")
+        XCTAssertEqual(hotp.plainText, "pw\notpauth://hotp/name?algorithm=SHA1&digits=6&representation=numeric&issuer=&counter=4&secret=\(rfcSecretSha1)")
+    }
+
     func testLenientSecretDecoding() {
         [
             "gezd gnbv gy3t qojq gezd gnbv gy3t qojq",

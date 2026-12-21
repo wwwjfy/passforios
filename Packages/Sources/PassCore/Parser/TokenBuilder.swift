@@ -65,12 +65,16 @@ class TokenBuilder {
     }
 
     func usingDigits(_ digits: String?) -> TokenBuilder {
-        self.digits = digits == nil ? nil : Int(digits!)
+        if let digits {
+            self.digits = Int(digits)
+        }
         return self
     }
 
     func usingPeriod(_ period: String?) -> TokenBuilder {
-        self.period = period == nil ? nil : Double(period!)
+        if let period {
+            self.period = Double(period)
+        }
         return self
     }
 

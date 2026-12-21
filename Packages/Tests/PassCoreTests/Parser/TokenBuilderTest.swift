@@ -96,7 +96,7 @@ final class TokenBuilderTest: XCTestCase {
 
     func testDigits() {
         [
-            (nil, nil),
+            (nil, Constants.DEFAULT_DIGITS),
             (5, nil),
             (6, 6),
             (7, 7),
@@ -112,6 +112,29 @@ final class TokenBuilderTest: XCTestCase {
         }
     }
 
+    func testMissingDigitsAndPeriodUseDefaults() {
+        let totpToken = TokenBuilder()
+            .usingSecret(SECRET)
+            .usingType("totp")
+            .usingDigits(nil)
+            .usingPeriod(nil)
+            .build()
+
+        XCTAssertEqual(totpToken?.generator.digits, Constants.DEFAULT_DIGITS)
+        XCTAssertEqual(totpToken?.generator.factor, TIMER)
+
+        let hotpToken = TokenBuilder()
+            .usingSecret(SECRET)
+            .usingType("hotp")
+            .usingCounter("2")
+            .usingDigits(nil)
+            .usingPeriod(nil)
+            .build()
+
+        XCTAssertEqual(hotpToken?.generator.digits, Constants.DEFAULT_DIGITS)
+        XCTAssertEqual(hotpToken?.generator.factor, .counter(2))
+    }
+
     func testUnparsableDigits() {
         let token = TokenBuilder()
             .usingSecret(SECRET)
@@ -123,7 +146,7 @@ final class TokenBuilderTest: XCTestCase {
 
     func testPeriod() {
         [
-            (nil, nil),
+            (nil, Constants.DEFAULT_PERIOD),
             (1.2, 1.2),
             (-12.0, nil),
             (27.5, 27.5),
