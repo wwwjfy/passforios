@@ -1,10 +1,12 @@
 //
 //  Colors.swift
-//  passKit
+//  PassUI
 //
 //  Created by Danny Moesch on 01.10.19.
 //  Copyright © 2019 Bob Sun. All rights reserved.
 //
+
+import UIKit
 
 public enum Colors {
     public static let label: UIColor = .label

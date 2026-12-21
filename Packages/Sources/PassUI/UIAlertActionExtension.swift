@@ -1,12 +1,13 @@
 //
 //  UIAlertActionExtension.swift
-//  passKit
+//  PassUI
 //
 //  Created by Sun, Mingshen on 4/17/20.
 //  Copyright © 2020 Bob Sun. All rights reserved.
 //
 
-import Foundation
+import PassCore
+import PassCrypto
 import UIKit
 
 public extension UIAlertAction {

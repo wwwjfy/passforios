@@ -1,12 +1,11 @@
 //
 //  UITextFieldExtension.swift
-//  passKit
+//  PassUI
 //
 //  Created by Yishi Lin on 5/4/17.
 //  Copyright © 2017 Yishi Lin. All rights reserved.
 //
 
-import Foundation
 import UIKit
 
 private var kAssociationKeyNextField: UInt8 = 0

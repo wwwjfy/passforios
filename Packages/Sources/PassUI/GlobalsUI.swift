@@ -1,10 +1,11 @@
 //
 //  GlobalsUI.swift
-//  passKit
+//  PassUI
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import PassStorage
 import UIKit
 
 public extension Globals {

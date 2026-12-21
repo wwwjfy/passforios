@@ -1,6 +1,6 @@
 //
-//  Pasteboard.swift
-//  passKit
+//  ExpiringPasteboard.swift
+//  PassUI
 //
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //

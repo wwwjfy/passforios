@@ -1,10 +1,15 @@
 //
 //  NotificationCenterDispatcher.swift
-//  passKit
+//  PassUI
 //
 //  Created by Danny Moesch on 29.09.21.
 //  Copyright © 2021 Bob Sun. All rights reserved.
 //
+
+import PassCore
+import PassStorage
+import UIKit
+import UserNotifications
 
 public class NotificationCenterDispatcher: NSObject, UNUserNotificationCenterDelegate {
     public func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {

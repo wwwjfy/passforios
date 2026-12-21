@@ -1,11 +1,11 @@
 //
 //  UIAlertControllerExtension.swift
-//  passKit
+//  PassUI
 //
 //  Copyright © 2021 Bob Sun. All rights reserved.
 //
 
-import Foundation
+import UIKit
 
 public extension UIAlertController {
     class func removeConfirmationAlert(title: String, message: String, handler: ((UIAlertAction) -> Void)? = nil) -> UIAlertController {

@@ -1,10 +1,13 @@
 //
 //  Utils.swift
-//  passKit
+//  PassUI
 //
 //  Created by Mingshen Sun on 8/2/2017.
 //  Copyright © 2017 Bob Sun. All rights reserved.
 //
+
+import PassCore
+import UIKit
 
 public enum Utils {
     public static func copyToPasteboard(textToCopy: String?) {

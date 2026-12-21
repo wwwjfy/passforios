@@ -1,6 +1,6 @@
 //
 //  PasscodeLockViewController.swift
-//  passKit
+//  PassUI
 //
 //  Created by Yishi Lin on 10/04/2018.
 //  Copyright © 2018 Yishi Lin. All rights reserved.
@@ -9,6 +9,9 @@
 //
 
 import LocalAuthentication
+import PassCore
+import PassServices
+import PassStorage
 import UIKit
 
 open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
@@ -96,8 +99,7 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
         self.cancelButton = cancelButton
 
         // Display the Pass icon in the middle of the screen
-        let bundle = Bundle(for: Self.self)
-        let appIcon = UIImage(named: "PasscodeLockViewIcon", in: bundle, compatibleWith: nil)
+        let appIcon = UIImage(named: "PasscodeLockViewIcon", in: .module, compatibleWith: nil)
         let appIconSize = (appIcon?.size.height) ?? 0
         let appIconView = UIImageView(image: appIcon)
         appIconView.translatesAutoresizingMaskIntoConstraints = false

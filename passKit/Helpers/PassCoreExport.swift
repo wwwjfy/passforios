@@ -8,3 +8,4 @@
 @_exported import PassGit
 @_exported import PassServices
 @_exported import PassStorage
+@_exported import PassUI

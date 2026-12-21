@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "PassGit", targets: ["PassGit"]),
         .library(name: "PassStorage", targets: ["PassStorage"]),
         .library(name: "PassServices", targets: ["PassServices"]),
+        .library(name: "PassUI", targets: ["PassUI"]),
         .library(name: "PassTestKeys", targets: ["PassTestKeys"]),
     ],
     dependencies: [
@@ -58,6 +59,11 @@ let package = Package(
             resources: [.process("Resources/pass.xcdatamodeld")]
         ),
         .target(name: "PassServices", dependencies: ["PassCore", "PassCrypto", "PassGit", "PassStorage"]),
+        .target(
+            name: "PassUI",
+            dependencies: ["PassCore", "PassCrypto", "PassServices", "PassStorage"],
+            resources: [.process("Resources/Assets.xcassets")]
+        ),
         .binaryTarget(name: "Gopenpgp", path: "../go/dist/Gopenpgp.xcframework"),
         .target(name: "PassTestKeys", path: "Tests/PassTestKeys"),
         .target(name: "PassTestSupport", dependencies: ["PassCore", "PassTestKeys"], path: "Tests/PassTestSupport"),
