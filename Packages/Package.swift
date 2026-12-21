@@ -19,7 +19,6 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/krzyzanowskim/ObjectivePGP", from: "0.99.2"),
         .package(url: "https://github.com/Yubico/yubikit-ios.git", from: "4.7.0"),
-        .package(url: "https://github.com/SimplyDanny/objective-git-swift-package", branch: "0.18-passforios"),
         .package(url: "https://github.com/kishikawakatsumi/KeychainAccess", from: "4.2.2"),
         .package(url: "https://github.com/sunshinejr/SwiftyUserDefaults", from: "5.3.0"),
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.6.0"),
@@ -43,7 +42,8 @@ let package = Package(
         .target(name: "PassCryptoObjC"),
         .target(
             name: "PassGit",
-            dependencies: ["PassCore", "PassStorage", .product(name: "ObjectiveGit", package: "objective-git-swift-package")]
+            dependencies: ["PassCore", "PassStorage", "Libgit2"],
+            linkerSettings: [.linkedLibrary("iconv"), .linkedLibrary("z"), .linkedFramework("CoreFoundation"), .linkedFramework("Security")]
         ),
         .target(
             name: "PassStorage",
@@ -61,6 +61,7 @@ let package = Package(
             dependencies: ["PassCore", "PassCrypto", "PassServices", "PassStorage"],
             resources: [.process("Resources/Assets.xcassets")]
         ),
+        .binaryTarget(name: "Libgit2", path: "../libgit2/dist/libgit2.xcframework"),
         .binaryTarget(name: "Gopenpgp", path: "../go/dist/Gopenpgp.xcframework"),
         .target(name: "PassTestKeys", path: "Tests/PassTestKeys"),
         .target(name: "PassTestSupport", dependencies: ["PassCore", "PassTestKeys"], path: "Tests/PassTestSupport"),
@@ -87,7 +88,7 @@ let package = Package(
                 "PassCore",
                 "PassStorage",
                 "PassTestSupport",
-                .product(name: "ObjectiveGit", package: "objective-git-swift-package"),
+                "Libgit2",
             ]
         ),
         .testTarget(

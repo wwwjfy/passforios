@@ -559,19 +559,11 @@ extension PasswordNavigationViewController {
                 }
                 self.progressPresenter.flashSuccess("Done".localize())
             } catch {
-                let error = error as NSError
                 gitCredential.delete()
                 progressPresenter.dismiss()
                 var message = error.localizedDescription
-                if let underlyingError = error.userInfo[NSUnderlyingErrorKey] as? NSError {
-                    message = message | "UnderlyingError".localize(underlyingError.localizedDescription)
-                    if underlyingError.localizedDescription.contains("WrongPassphrase".localize()) {
-                        message = message | "RecoverySuggestion.".localize()
-                    }
-                }
-                if let mergeConflictFiles = error.gitMergeConflictedFiles {
-                    let mergeConflictFilesString = mergeConflictFiles.joined(separator: ", ")
-                    message = message | "MergeConflictError".localize(mergeConflictFilesString)
+                if error.isWrongSSHKeyPassphrase {
+                    message = message | "RecoverySuggestion.".localize()
                 }
                 try? await Task.sleep(for: Self.errorAlertDelay)
                 Utils.alert(title: "Error".localize(), message: message, controller: self, completion: nil)

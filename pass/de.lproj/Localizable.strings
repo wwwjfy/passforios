@@ -34,10 +34,10 @@
 "UnresolvedError"                                   = "Unbehandelter Fehler %@";
 "MigrationError"                                    = "Fehler bei der Migration: %@";
 "UnderlyingError"                                   = "Zugrundeliegender Fehler: %@";
+"MergeConflictError"                                = "Dateien mit Konflikten: %@";
 "ErrorSaving"                                       = "Fehler beim Speichern: %@";
 "CannotCopyPassword"                                = "Passwort kann nicht kopiert werden";
 "CannotAddPassword"                                 = "Passwort kann nicht hinzugefügt werden";
-"WrongPassphrase"                                   = "Falsches Passwort";
 "MakeSurePgpAndGitProperlySet."                     = "Stelle bitte sicher, dass die Einstellungen für GPG-Schlüssel und Git-Server richtig sind.";
 "RecoverySuggestion."                               = "Das falsche Passwort wurde entfernt. Bitte probiere es erneut.";
 "NSURLFileAllocatedSizeKeyShouldAlwaysReturnValue." = "Huh? NSURLFileAllocatedSizeKey sollte immer einen Wert liefern.";
@@ -110,6 +110,8 @@
 "SpecifyBranchName."                    = "Der Name des zu verwendenden Branches muss angegeben werden.";
 
 // SSH
+"GitAuthenticationRequired." = "Das entfernte Repository erfordert eine Authentifizierung.";
+"GitAuthenticationFailed."   = "Das entfernte Repository hat die Zugangsdaten abgelehnt.";
 "FillInSshKeyPassphrase."   = "Bitte gib das Passwort des SSH-Schlüssels ein.";
 "CannotSelectSshKey"        = "SSH-Schlüssel kann nicht selektiert werden";
 "PleaseSetupSshKeyFirst."   = "Bitte richte erst den SSH-Schlüssel ein.";

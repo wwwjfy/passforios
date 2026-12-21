@@ -191,7 +191,6 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         Defaults.isRememberGitCredentialPassphraseOn = true
         let progressPresenter = progressPresenter
         let passphraseProvider = AlertPassphraseProvider(controller: self) { progressPresenter.dismiss() }
-        // swiftlint:disable:next closure_body_length
         Task {
             do {
                 let transferProgressBlock: TransferProgressHandler = { progress, _ in
@@ -231,14 +230,9 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
                 }
             } catch {
                 self.progressPresenter.dismiss {
-                    let error = error as NSError
-                    var message = error.localizedDescription
-                    if let underlyingError = error.userInfo[NSUnderlyingErrorKey] as? NSError {
-                        message = "\(message)\n\("UnderlyingError".localize(underlyingError.localizedDescription))"
-                    }
                     Task {
                         await self.passwordStore.eraseStoreData()
-                        Utils.alert(title: "Error".localize(), message: message, controller: self)
+                        Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self)
                     }
                 }
             }

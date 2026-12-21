@@ -11,7 +11,7 @@ import Foundation
 public enum GitBackend {
     /// Opens the existing repository at `localDir`.
     public static func openRepository(at localDir: URL) throws -> any GitRepository {
-        try ObjectiveGitRepository(with: localDir)
+        try Libgit2Repository(with: localDir)
     }
 
     /// Clones `remoteURL` into `workingDir` and checks out `branchName`.
@@ -23,7 +23,7 @@ public enum GitBackend {
         transferProgressBlock: @escaping TransferProgressHandler,
         checkoutProgressBlock: @escaping CheckoutProgressHandler
     ) throws -> any GitRepository {
-        try ObjectiveGitRepository(
+        try Libgit2Repository(
             from: remoteURL,
             to: workingDir,
             branchName: branchName,
@@ -35,6 +35,6 @@ public enum GitBackend {
 
     /// Creates an empty non-bare repository at `url`.
     public static func initializeEmptyRepository(at url: URL) throws {
-        try ObjectiveGitRepository.initializeEmpty(at: url)
+        try Libgit2Repository.initializeEmpty(at: url)
     }
 }

@@ -1,5 +1,5 @@
 {
-  "originHash" : "db4658369f66976f9efc69639658be000f1dfcbf65003eaa8e8d84668f7f1b30",
+  "originHash" : "c0061a79bdbb186f2e08cd07555002097941d87a36977ea2a446e584cb18f205",
   "pins" : [
     {
       "identity" : "favicon",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "84e546727d66f1adc5439debad16270d0fdd04e7",
         "version" : "4.2.2"
-      }
-    },
-    {
-      "identity" : "objective-git-swift-package",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SimplyDanny/objective-git-swift-package",
-      "state" : {
-        "branch" : "0.18-passforios",
-        "revision" : "752ea5689a1c0c0f9a8442df039e842a452cfcf0"
       }
     },
     {

@@ -20,6 +20,13 @@ public struct GitCredential: Sendable {
         case http(userName: String)
         case ssh(userName: String, privateKey: String)
 
+        var userName: String {
+            switch self {
+            case let .http(userName), let .ssh(userName, _):
+                return userName
+            }
+        }
+
         var requestPassphraseMessage: String {
             switch self {
             case .http:
@@ -129,7 +136,7 @@ final class GitCredentialSession: Sendable {
     }
 
     var options: GitCredentialOptions {
-        GitCredentialOptions(credentialProvider: GitCredentialProvider { [self] in nextCredential() })
+        GitCredentialOptions(credentialProvider: GitCredentialProvider(userName: credentialType.userName) { [self] in nextCredential() })
     }
 
     func nextCredential() -> GitCredentialSpec? {

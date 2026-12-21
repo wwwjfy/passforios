@@ -34,10 +34,10 @@
 "UnresolvedError"                                   = "Errore non risolto %@";
 "MigrationError"                                    = "Errore nella migrazione: %@";
 "UnderlyingError"                                   = "Errore di base: %@";
+"MergeConflictError"                                = "File in conflitto: %@";
 "ErrorSaving"                                       = "Errore nel salvataggio: %@";
 "CannotCopyPassword"                                = "Impossibile copiare la password";
 "CannotAddPassword"                                 = "Impossibile aggiungere la password";
-"WrongPassphrase"                                   = "Password errata";
 "MakeSurePgpAndGitProperlySet."                     = "Assicurarsi che la chiave PGP e il server Git siano configurati correttamente.";
 "RecoverySuggestion."                               = "Suggerimento: è stata rimossa la password errata, riprovare.";
 "NSURLFileAllocatedSizeKeyShouldAlwaysReturnValue." = "Cosa? NSURLFileAllocatedSizeKey Dovrebbe sempre restituire un valore.";
@@ -109,6 +109,8 @@
 "SpecifyBranchName."                    = "Specificare il nome del branch da usare.";
 
 // SSH
+"GitAuthenticationRequired." = "Il repository remoto richiede l'autenticazione.";
+"GitAuthenticationFailed."   = "Il repository remoto ha rifiutato le credenziali.";
 "FillInSshKeyPassphrase."   = "Inserire la password della chiave SSH.";
 "CannotSelectSshKey"        = "Impossibile selezionare la chiave SSH";
 "PleaseSetupSshKeyFirst."   = "Impostare la chiave SSH.";

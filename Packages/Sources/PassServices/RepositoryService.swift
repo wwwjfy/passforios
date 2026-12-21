@@ -56,10 +56,14 @@ public actor RepositoryService {
     /// `nil` when the configured name or email is not a valid git signature.
     public nonisolated var signatureForNow: GitSignature? {
         let signature = GitSignature(
-            name: settings.gitSignatureName ?? Globals.gitSignatureDefaultName,
-            email: settings.gitSignatureEmail ?? Globals.gitSignatureDefaultEmail
+            name: settings.gitSignatureName ?? defaultSignature.name,
+            email: settings.gitSignatureEmail ?? defaultSignature.email
         )
         return signature.isValid ? signature : nil
+    }
+
+    private nonisolated var defaultSignature: GitSignature {
+        GitSignature(name: Globals.gitSignatureDefaultName, email: Globals.gitSignatureDefaultEmail)
     }
 
     public nonisolated var sizeInBytes: UInt64 {
@@ -103,7 +107,7 @@ public actor RepositoryService {
     }
 
     public func pull(options: GitCredentialOptions, progressBlock: @escaping TransferProgressHandler) throws {
-        try openRepository().pull(options: options, transferProgressBlock: progressBlock)
+        try openRepository().pull(options: options, signature: signatureForNow ?? defaultSignature, transferProgressBlock: progressBlock)
     }
 
     public func push(options: GitCredentialOptions, transferProgressBlock: @escaping PushProgressHandler) throws {

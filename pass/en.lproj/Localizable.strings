@@ -38,7 +38,6 @@
 "ErrorSaving"                                       = "Error saving: %@";
 "CannotCopyPassword"                                = "Cannot copy password";
 "CannotAddPassword"                                 = "Cannot add password";
-"WrongPassphrase"                                   = "Wrong passphrase";
 "MakeSurePgpAndGitProperlySet."                     = "Please make sure PGP key and Git server are properly set.";
 "RecoverySuggestion."                               = "Recovery suggestion: Wrong credential password/passphrase has been removed, please try again.";
 "NSURLFileAllocatedSizeKeyShouldAlwaysReturnValue." = "Huh? NSURLFileAllocatedSizeKey should always return a value.";
@@ -111,6 +110,8 @@
 "SpecifyBranchName."                    = "Please specify the name of the branch to be used.";
 
 // SSH
+"GitAuthenticationRequired." = "The remote repository requires authentication.";
+"GitAuthenticationFailed."   = "The remote repository rejected the credentials.";
 "FillInSshKeyPassphrase."   = "Please fill in the passphrase of your SSH key.";
 "CannotSelectSshKey"        = "Cannot Select SSH Key";
 "PleaseSetupSshKeyFirst."   = "Please setup SSH key first.";

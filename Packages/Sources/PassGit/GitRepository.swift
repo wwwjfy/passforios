@@ -11,7 +11,9 @@ import Foundation
 /// A local clone of the password store repository. Implementations hide the git backend.
 public protocol GitRepository: AnyObject {
     func checkoutAndChangeBranch(branchName: String, progressBlock: @escaping CheckoutProgressHandler) throws
-    func pull(options: GitCredentialOptions, transferProgressBlock: @escaping TransferProgressHandler) throws
+    /// Fetches and merges the remote branch. `signature` is for the merge commit, if there has to be one. On conflicts, the
+    /// error lists the files and nothing is changed.
+    func pull(options: GitCredentialOptions, signature: GitSignature, transferProgressBlock: @escaping TransferProgressHandler) throws
     func push(options: GitCredentialOptions, transferProgressBlock: @escaping PushProgressHandler) throws
 
     func add(path: String) throws
