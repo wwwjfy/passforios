@@ -42,7 +42,8 @@ struct Libgit2Error: LocalizedError {
     }
 
     static func last(code: Int32) -> Self {
-        guard let error = git_error_last(), let message = gitString(error.pointee.message) else {
+        guard let error = git_error_last(), error.pointee.klass != Int32(GIT_ERROR_NONE.rawValue),
+              let message = gitString(error.pointee.message) else {
             return Self(code: code, category: 0, message: "Git error \(code)")
         }
         return Self(code: code, category: error.pointee.klass, message: message)

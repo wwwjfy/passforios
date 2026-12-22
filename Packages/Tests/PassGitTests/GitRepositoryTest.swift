@@ -303,6 +303,13 @@ final class GitRepositoryTest: XCTestCase {
         XCTAssertFalse(AppError.gitCommit.isWrongSSHKeyPassphrase)
     }
 
+    func testErrorWithoutLibgit2ErrorFallsBackToCode() {
+        git_error_clear()
+        let error = Libgit2Error.last(code: -1)
+        XCTAssertEqual(error.message, "Git error -1")
+        XCTAssertEqual(error.category, 0)
+    }
+
     private var otherRepositoryURL: URL {
         bareRepositoryURL.appendingPathExtension("other")
     }
