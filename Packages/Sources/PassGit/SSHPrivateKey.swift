@@ -43,6 +43,6 @@ enum SSHPrivateKey {
         guard bytes.count >= lengthEnd + length else {
             return nil
         }
-        return String(decoding: bytes[lengthEnd ..< lengthEnd + length], as: UTF8.self)
+        return String(bytes: bytes[lengthEnd ..< lengthEnd + length], encoding: .utf8)
     }
 }
