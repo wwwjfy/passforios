@@ -65,9 +65,8 @@ extension YKFSmartCardInterface {
             throw AppError.yubiKey(.decipher(message: "Encryption key algorithm is not supported. Supported algorithm: RSA."))
         }
 
-        var error: NSError?
-        let message = createPGPMessage(from: ciphertext)
-        guard let mpi1 = Gopenpgp.HelperPassGetEncryptedMPI1(message, &error) else {
+        guard let message = createPGPMessage(from: ciphertext)?.getBinary(),
+              let mpi1 = PublicKeyEncryptedSessionKey.encryptedMPI1(fromBinaryMessage: message) else {
             throw AppError.yubiKey(.decipher(message: "Failed to get encrypted MPI."))
         }
 
