@@ -260,14 +260,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         present(savePassphraseAlert, animated: true)
     }
 
-    func importSSHKey(from keyImporter: SSHKeyImporter) {
-        guard keyImporter.isReadyToUse() else {
-            return
-        }
-        importSSHKey(using: keyImporter)
-    }
-
-    private func importSSHKey(using keyImporter: SSHKeyImporter) {
+    func importSSHKey(using keyImporter: SSHKeyImporter) {
         Task {
             do {
                 try await keyImporter.importKeys()

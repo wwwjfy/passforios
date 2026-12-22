@@ -42,14 +42,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
         navigationController?.popViewController(animated: true)
     }
 
-    func saveImportedPGPKey(from keyImporter: PGPKeyImporter) {
-        guard keyImporter.isReadyToUse() else {
-            return
-        }
-        savePGPKey(using: keyImporter)
-    }
-
-    private func savePGPKey(using keyImporter: PGPKeyImporter) {
+    func savePGPKey(using keyImporter: PGPKeyImporter) {
         progressPresenter.setAppearance(.light)
         progressPresenter.show(status: "FetchingPgpKey".localize())
         Task {

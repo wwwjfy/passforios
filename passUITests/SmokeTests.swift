@@ -249,6 +249,34 @@ final class SmokeTests: XCTestCase {
         goBack(to: "Git Server")
     }
 
+    func testIncompleteKeyFormsStayOpen() {
+        app.tabBars.buttons["Settings"].tap()
+        app.cells.staticTexts["PGP Key"].tap()
+        armorKeyAction().tap()
+        let pgpForm = app.navigationBars["PGP Key"]
+        pgpForm.waitToExist()
+        pgpForm.buttons["Save"].tap()
+        dismissCannotSaveAlert()
+        XCTAssertTrue(pgpForm.exists)
+        goBack(to: "Settings")
+
+        app.cells.staticTexts["Password Repository"].tap()
+        app.cells.containing(.staticText, identifier: "SSH Key").buttons.firstMatch.tap()
+        armorKeyAction().tap()
+        let sshForm = app.navigationBars["SSH Key"]
+        sshForm.waitToExist()
+        sshForm.buttons["Done"].tap()
+        dismissCannotSaveAlert()
+        XCTAssertTrue(sshForm.exists)
+    }
+
+    private func dismissCannotSaveAlert() {
+        let alert = app.alerts["Cannot Save"]
+        alert.waitToExist()
+        alert.buttons.firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+    }
+
     /// The current key source carries a check mark ("✓ ASCII-Armor Key").
     private func armorKeyAction() -> XCUIElement {
         app.sheets.buttons.matching(NSPredicate(format: "label ENDSWITH 'ASCII-Armor Key'")).firstMatch

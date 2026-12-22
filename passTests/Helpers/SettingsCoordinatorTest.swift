@@ -76,6 +76,21 @@ final class SettingsCoordinatorTest: XCTestCase {
         XCTAssertNotNil(try assertShows(PGPKeyFileImportTableViewController.self, coordinator).onSave)
     }
 
+    func testSavingAnIncompletePGPKeyFormStaysOnIt() throws {
+        let coordinator = try makeCoordinator()
+        coordinator.importPGPKey(using: .armor)
+        settle(coordinator)
+        let armor = try assertShows(PGPKeyArmorImportTableViewController.self, coordinator)
+        let navigationController = try XCTUnwrap(coordinator.navigationController)
+        let depth = navigationController.viewControllers.count
+
+        armor.onSave?()
+        settle(coordinator)
+
+        XCTAssertEqual(navigationController.viewControllers.count, depth)
+        XCTAssertTrue(armor.presentedViewController is UIAlertController)
+    }
+
     func testCloningReturnsToTheSettingsList() throws {
         let coordinator = try makeCoordinator()
         coordinator.showGitRepositorySettings()

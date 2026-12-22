@@ -142,10 +142,10 @@ final class SettingsCoordinator {
 
     private func showPGPKeyForm(_ form: some UIViewController & PGPKeyImporter & SaveReporting) {
         form.onSave = { [weak self, weak form] in
-            guard let self, let form else {
+            guard let self, let form, form.isReadyToUse() else {
                 return
             }
-            settings?.saveImportedPGPKey(from: form)
+            settings?.savePGPKey(using: form)
             returnToSettings()
         }
         showDetail(form)
@@ -153,10 +153,10 @@ final class SettingsCoordinator {
 
     private func showSSHKeyForm(_ form: some UIViewController & SSHKeyImporter & SaveReporting, for gitRepository: GitRepositorySettingsTableViewController) {
         form.onSave = { [weak gitRepository, weak form] in
-            guard let gitRepository, let form else {
+            guard let gitRepository, let form, form.isReadyToUse() else {
                 return
             }
-            gitRepository.importSSHKey(from: form)
+            gitRepository.importSSHKey(using: form)
             Self.return(to: gitRepository)
         }
         gitRepository.show(form, sender: gitRepository)
