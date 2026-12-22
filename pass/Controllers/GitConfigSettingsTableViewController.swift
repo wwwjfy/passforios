@@ -13,8 +13,9 @@ import PassStorage
 import PassUI
 import UIKit
 
-class GitConfigSettingsTableViewController: UITableViewController, EnvironmentReceiving {
+class GitConfigSettingsTableViewController: UITableViewController, EnvironmentReceiving, SaveReporting {
     var environment: AppEnvironment!
+    var onSave: (() -> Void)?
 
     private var passwordStore: PasswordStore {
         environment.passwordStore
@@ -34,15 +35,14 @@ class GitConfigSettingsTableViewController: UITableViewController, EnvironmentRe
         emailTextField.text = Defaults.gitSignatureEmail
     }
 
-    override func shouldPerformSegue(withIdentifier identifier: String, sender _: Any?) -> Bool {
-        if identifier == "saveGitConfigSettingSegue" {
-            let name = nameTextField.text!.isEmpty ? Globals.gitSignatureDefaultName : nameTextField.text!
-            let email = emailTextField.text!.isEmpty ? Globals.gitSignatureDefaultEmail : emailTextField.text!
-            guard GitSignature(name: name, email: email).isValid else {
-                Utils.alert(title: "Error".localize(), message: "InvalidNameOrEmail".localize(), controller: self, completion: nil)
-                return false
-            }
+    @IBAction
+    private func save(_: Any) {
+        let name = nameTextField.text!.isEmpty ? Globals.gitSignatureDefaultName : nameTextField.text!
+        let email = emailTextField.text!.isEmpty ? Globals.gitSignatureDefaultEmail : emailTextField.text!
+        guard GitSignature(name: name, email: email).isValid else {
+            Utils.alert(title: "Error".localize(), message: "InvalidNameOrEmail".localize(), controller: self, completion: nil)
+            return
         }
-        return true
+        onSave?()
     }
 }

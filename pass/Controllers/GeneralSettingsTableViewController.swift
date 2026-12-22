@@ -79,14 +79,10 @@ class GeneralSettingsTableViewController: BasicStaticTableViewController, Enviro
         return uiSwitch
     }()
 
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        environment.inject(into: segue.destination)
-    }
-
     override func viewDidLoad() {
         tableData = [
             // section 0
-            [[.title: "AboutRepository".localize(), .action: "segue", .link: "showAboutRepositorySegue"]],
+            [[.title: "AboutRepository".localize(), .action: "show", .link: SettingsCoordinator.Page.aboutRepository]],
 
             // section 1
             [

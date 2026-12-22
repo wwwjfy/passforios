@@ -13,8 +13,9 @@ import PassUI
 import UIKit
 import UniformTypeIdentifiers
 
-class PGPKeyFileImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting, EnvironmentReceiving {
+class PGPKeyFileImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting, EnvironmentReceiving, SaveReporting {
     var environment: AppEnvironment!
+    var onSave: (() -> Void)?
 
     @IBOutlet var pgpPublicKeyFile: UITableViewCell!
     @IBOutlet var pgpPrivateKeyFile: UITableViewCell!
@@ -102,7 +103,7 @@ extension PGPKeyFileImportTableViewController: PGPKeyImporter {
     }
 
     func saveImportedKeys() {
-        performSegue(withIdentifier: "savePGPKeySegue", sender: self)
+        onSave?()
     }
 
     private func validate(key: String?) -> Bool {

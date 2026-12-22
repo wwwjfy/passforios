@@ -14,8 +14,9 @@ import PassStorage
 import PassUI
 import UIKit
 
-class AdvancedSettingsTableViewController: UITableViewController, EnvironmentReceiving {
+class AdvancedSettingsTableViewController: UITableViewController, EnvironmentReceiving, SettingsCoordinated {
     var environment: AppEnvironment!
+    weak var coordinator: SettingsCoordinator?
 
     @IBOutlet var encryptInASCIIArmoredTableViewCell: UITableViewCell!
     @IBOutlet var gitSignatureTableViewCell: UITableViewCell!
@@ -35,10 +36,6 @@ class AdvancedSettingsTableViewController: UITableViewController, EnvironmentRec
         uiSwitch.addTarget(self, action: #selector(encryptInASCIIArmoredAction), for: UIControl.Event.valueChanged)
         return uiSwitch
     }()
-
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        environment.inject(into: segue.destination)
-    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -61,7 +58,9 @@ class AdvancedSettingsTableViewController: UITableViewController, EnvironmentRec
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        if tableView.cellForRow(at: indexPath) == eraseDataTableViewCell {
+        if tableView.cellForRow(at: indexPath) == gitSignatureTableViewCell {
+            coordinator?.showGitSignature(from: self)
+        } else if tableView.cellForRow(at: indexPath) == eraseDataTableViewCell {
             let alert = UIAlertController(title: "ErasePasswordStoreData?".localize(), message: "EraseExplanation.".localize(), preferredStyle: UIAlertController.Style.alert)
             alert.addAction(
                 UIAlertAction(title: "ErasePasswordStoreData".localize(), style: UIAlertAction.Style.destructive) { [self] _ in
@@ -118,15 +117,12 @@ class AdvancedSettingsTableViewController: UITableViewController, EnvironmentRec
         Defaults.encryptInArmored = encryptInASCIIArmoredSwitch.isOn
     }
 
-    @IBAction
-    private func saveGitConfigSetting(segue: UIStoryboardSegue) {
-        if let controller = segue.source as? GitConfigSettingsTableViewController {
-            if let gitSignatureName = controller.nameTextField.text,
-               let gitSignatureEmail = controller.emailTextField.text {
-                Defaults.gitSignatureName = gitSignatureName.isEmpty ? nil : gitSignatureName
-                Defaults.gitSignatureEmail = gitSignatureEmail.isEmpty ? nil : gitSignatureEmail
-            }
-            setGitSignatureText()
+    func saveGitSignature(from controller: GitConfigSettingsTableViewController) {
+        if let gitSignatureName = controller.nameTextField.text,
+           let gitSignatureEmail = controller.emailTextField.text {
+            Defaults.gitSignatureName = gitSignatureName.isEmpty ? nil : gitSignatureName
+            Defaults.gitSignatureEmail = gitSignatureEmail.isEmpty ? nil : gitSignatureEmail
         }
+        setGitSignatureText()
     }
 }

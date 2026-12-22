@@ -12,8 +12,10 @@ import PassStorage
 import PassUI
 import UIKit
 
-class SSHKeyArmorImportTableViewController: AutoCellHeightUITableViewController, UITextViewDelegate, QRScannerControllerDelegate, EnvironmentReceiving {
+class SSHKeyArmorImportTableViewController: AutoCellHeightUITableViewController, UITextViewDelegate, QRScannerControllerDelegate, EnvironmentReceiving, SettingsCoordinated, SaveReporting {
     var environment: AppEnvironment!
+    weak var coordinator: SettingsCoordinator?
+    var onSave: (() -> Void)?
 
     @IBOutlet var armorPrivateKeyTextView: UITextView!
     @IBOutlet var scanPrivateKeyCell: UITableViewCell!
@@ -34,7 +36,7 @@ class SSHKeyArmorImportTableViewController: AutoCellHeightUITableViewController,
     @IBAction
     private func doneButtonTapped(_: Any) {
         armorPrivateKey = armorPrivateKeyTextView.text
-        performSegue(withIdentifier: "importSSHKeySegue", sender: self)
+        onSave?()
     }
 
     func textView(_: UITextView, shouldChangeTextIn _: NSRange, replacementText text: String) -> Bool {
@@ -49,7 +51,7 @@ class SSHKeyArmorImportTableViewController: AutoCellHeightUITableViewController,
         let selectedCell = tableView.cellForRow(at: indexPath)
         if selectedCell == scanPrivateKeyCell {
             scanner = QRKeyScanner(keyType: .sshPrivate)
-            performSegue(withIdentifier: "showSSHScannerSegue", sender: self)
+            coordinator?.scanKeyQRCode(for: self)
         }
         tableView.deselectRow(at: indexPath, animated: true)
     }
@@ -65,22 +67,6 @@ class SSHKeyArmorImportTableViewController: AutoCellHeightUITableViewController,
     func handleScannedOutput(line _: String) {
         armorPrivateKeyTextView.text = scanner.scannedKey
     }
-
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        guard segue.identifier == "showSSHScannerSegue" else {
-            return
-        }
-        if let navController = segue.destination as? UINavigationController {
-            if let viewController = navController.topViewController as? QRScannerController {
-                viewController.delegate = self
-            }
-        } else if let viewController = segue.destination as? QRScannerController {
-            viewController.delegate = self
-        }
-    }
-
-    @IBAction
-    private func cancelSSHScanner(segue _: UIStoryboardSegue) {}
 }
 
 extension SSHKeyArmorImportTableViewController: SSHKeyImporter {

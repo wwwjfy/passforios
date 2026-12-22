@@ -13,8 +13,10 @@ import PassStorage
 import PassUI
 import UIKit
 
-class GitRepositorySettingsTableViewController: UITableViewController, EnvironmentReceiving {
+class GitRepositorySettingsTableViewController: UITableViewController, EnvironmentReceiving, SettingsCoordinated, SaveReporting {
     var environment: AppEnvironment!
+    weak var coordinator: SettingsCoordinator?
+    var onSave: (() -> Void)?
 
     // MARK: - View Outlet
 
@@ -71,10 +73,6 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
 
     // MARK: - View Controller Lifecycle
 
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        environment.inject(into: segue.destination)
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
         gitURLTextField.text = gitURL.absoluteString
@@ -130,7 +128,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         UITableView.automaticDimension
     }
 
-    // MARK: - Segue Handlers
+    // MARK: - Actions
 
     @IBAction
     private func save(_: Any) {
@@ -170,7 +168,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
                 let alert = UIAlertController(title: "Overwrite?".localize(), message: "OperationWillOverwriteData.".localize(), preferredStyle: .alert)
                 alert.addAction(
                     UIAlertAction(title: "Overwrite".localize(), style: .destructive) { _ in
-                        self.cloneAndSegueIfSuccess(url: gitURL, branch: branchName, username: username)
+                        self.clone(url: gitURL, branch: branchName, username: username)
                     }
                 )
                 alert.addAction(UIAlertAction.cancel())
@@ -178,11 +176,11 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
             }()
             present(overwriteAlert, animated: true)
         } else {
-            cloneAndSegueIfSuccess(url: gitURL, branch: branchName, username: username)
+            clone(url: gitURL, branch: branchName, username: username)
         }
     }
 
-    private func cloneAndSegueIfSuccess(url: URL, branch: String, username: String) {
+    private func clone(url: URL, branch: String, username: String) {
         gitURL = url
         gitBranchName = branch
         gitUsername = username
@@ -226,7 +224,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
                 }
 
                 self.progressPresenter.dismiss {
-                    self.savePassphraseAndSegue()
+                    self.askToSaveGitCredential()
                 }
             } catch {
                 self.progressPresenter.dismiss {
@@ -239,7 +237,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         }
     }
 
-    private func savePassphraseAndSegue() {
+    private func askToSaveGitCredential() {
         let savePassphraseAlert = UIAlertController(
             title: "Done".localize(),
             message: "WantToSaveGitCredential?".localize(),
@@ -250,24 +248,23 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
                 Defaults.isRememberGitCredentialPassphraseOn = false
                 self.passwordStore.gitPassword = nil
                 self.passwordStore.gitSSHPrivateKeyPassphrase = nil
-                self.performSegue(withIdentifier: "saveGitServerSettingSegue", sender: self)
+                self.onSave?()
             }
         )
         savePassphraseAlert.addAction(
             UIAlertAction(title: "Yes".localize(), style: .destructive) { _ in
                 Defaults.isRememberGitCredentialPassphraseOn = true
-                self.performSegue(withIdentifier: "saveGitServerSettingSegue", sender: self)
+                self.onSave?()
             }
         )
         present(savePassphraseAlert, animated: true)
     }
 
-    @IBAction
-    private func importSSHKey(segue: UIStoryboardSegue) {
-        guard let sourceController = segue.source as? SSHKeyImporter, sourceController.isReadyToUse() else {
+    func importSSHKey(from keyImporter: SSHKeyImporter) {
+        guard keyImporter.isReadyToUse() else {
             return
         }
-        importSSHKey(using: sourceController)
+        importSSHKey(using: keyImporter)
     }
 
     private func importSSHKey(using keyImporter: SSHKeyImporter) {
@@ -290,17 +287,17 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
         let optionMenu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         optionMenu.addAction(
             UIAlertAction(title: SSHKeyURLImportTableViewController.menuLabel, style: .default) { _ in
-                self.performSegue(withIdentifier: "setGitSSHKeyByURLSegue", sender: self)
+                self.coordinator?.importSSHKey(using: .url, for: self)
             }
         )
         optionMenu.addAction(
             UIAlertAction(title: SSHKeyArmorImportTableViewController.menuLabel, style: .default) { _ in
-                self.performSegue(withIdentifier: "setGitSSHKeyByArmorSegue", sender: self)
+                self.coordinator?.importSSHKey(using: .armor, for: self)
             }
         )
         optionMenu.addAction(
             UIAlertAction(title: SSHKeyFileImportTableViewController.menuLabel, style: .default) { _ in
-                self.performSegue(withIdentifier: "setGitSSHKeyByFileSegue", sender: self)
+                self.coordinator?.importSSHKey(using: .file, for: self)
             }
         )
 

@@ -12,8 +12,9 @@ import PassStorage
 import PassUI
 import UIKit
 
-class PGPKeyURLImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting, EnvironmentReceiving {
+class PGPKeyURLImportTableViewController: AutoCellHeightUITableViewController, AlertPresenting, EnvironmentReceiving, SaveReporting {
     var environment: AppEnvironment!
+    var onSave: (() -> Void)?
 
     @IBOutlet var pgpPublicKeyURLTextField: UITextField!
     @IBOutlet var pgpPrivateKeyURLTextField: UITextField!
@@ -65,7 +66,7 @@ extension PGPKeyURLImportTableViewController: PGPKeyImporter {
     }
 
     func saveImportedKeys() {
-        performSegue(withIdentifier: "savePGPKeySegue", sender: self)
+        onSave?()
     }
 
     private func validate(pgpKeyURLText: String?) -> URL? {

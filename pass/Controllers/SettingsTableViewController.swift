@@ -15,13 +15,17 @@ import PassStorage
 import PassUI
 import UIKit
 
-class SettingsTableViewController: UITableViewController, UITabBarControllerDelegate, EnvironmentReceiving {
+class SettingsTableViewController: UITableViewController, UITabBarControllerDelegate, EnvironmentReceiving, SettingsCoordinated {
+    @IBOutlet var generalTableViewCell: UITableViewCell!
     @IBOutlet var pgpKeyTableViewCell: UITableViewCell!
     @IBOutlet var passcodeTableViewCell: UITableViewCell!
     @IBOutlet var passwordRepositoryTableViewCell: UITableViewCell!
+    @IBOutlet var advancedTableViewCell: UITableViewCell!
+    @IBOutlet var aboutTableViewCell: UITableViewCell!
     var setPasscodeLockAlert: UIAlertController?
 
     var environment: AppEnvironment!
+    weak var coordinator: SettingsCoordinator?
     private var storeObservation: AnyCancellable?
 
     private var keychain: KeyStore {
@@ -38,12 +42,11 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
         navigationController?.popViewController(animated: true)
     }
 
-    @IBAction
-    private func savePGPKey(segue: UIStoryboardSegue) {
-        guard let sourceController = segue.source as? PGPKeyImporter, sourceController.isReadyToUse() else {
+    func saveImportedPGPKey(from keyImporter: PGPKeyImporter) {
+        guard keyImporter.isReadyToUse() else {
             return
         }
-        savePGPKey(using: sourceController)
+        savePGPKey(using: keyImporter)
     }
 
     private func savePGPKey(using keyImporter: PGPKeyImporter) {
@@ -65,13 +68,8 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
         }
     }
 
-    @IBAction
-    private func saveGitServerSetting(segue _: UIStoryboardSegue) {
+    func showGitServer() {
         passwordRepositoryTableViewCell.detailTextLabel?.text = Defaults.gitURL.host
-    }
-
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        environment.inject(into: segue.destination)
     }
 
     override func viewDidLoad() {
@@ -146,7 +144,15 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         let cell = tableView.cellForRow(at: indexPath)
 
-        if cell == passcodeTableViewCell {
+        if cell == generalTableViewCell {
+            coordinator?.showGeneralSettings()
+        } else if cell == passwordRepositoryTableViewCell {
+            coordinator?.showGitRepositorySettings()
+        } else if cell == advancedTableViewCell {
+            coordinator?.showAdvancedSettings()
+        } else if cell == aboutTableViewCell {
+            coordinator?.showAbout()
+        } else if cell == passcodeTableViewCell {
             if passcodeLock.hasPasscode {
                 showPasscodeActionSheet()
             } else {
@@ -174,17 +180,17 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
         let optionMenu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         optionMenu.addAction(
             UIAlertAction(title: PGPKeyURLImportTableViewController.menuLabel, style: .default) { _ in
-                self.performSegue(withIdentifier: "setPGPKeyByURLSegue", sender: self)
+                self.coordinator?.importPGPKey(using: .url)
             }
         )
         optionMenu.addAction(
             UIAlertAction(title: PGPKeyArmorImportTableViewController.menuLabel, style: .default) { _ in
-                self.performSegue(withIdentifier: "setPGPKeyByASCIISegue", sender: self)
+                self.coordinator?.importPGPKey(using: .armor)
             }
         )
         optionMenu.addAction(
             UIAlertAction(title: PGPKeyFileImportTableViewController.menuLabel, style: .default) { _ in
-                self.performSegue(withIdentifier: "setPGPKeyByFileSegue", sender: self)
+                self.coordinator?.importPGPKey(using: .file)
             }
         )
 

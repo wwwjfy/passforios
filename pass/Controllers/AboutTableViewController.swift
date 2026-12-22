@@ -20,8 +20,8 @@ class AboutTableViewController: BasicStaticTableViewController {
 
             // section 1,
             [
-                [.title: "OpenSourceComponents".localize(), .action: "segue", .link: "showOpenSourceComponentsSegue"],
-                [.title: "SpecialThanks".localize(), .action: "segue", .link: "showSpecialThanksSegue"],
+                [.title: "OpenSourceComponents".localize(), .action: "show", .link: SettingsCoordinator.Page.openSourceComponents],
+                [.title: "SpecialThanks".localize(), .action: "show", .link: SettingsCoordinator.Page.specialThanks],
             ],
         ]
         super.viewDidLoad()

@@ -12,8 +12,9 @@ import PassStorage
 import PassUI
 import UIKit
 
-class SSHKeyURLImportTableViewController: AutoCellHeightUITableViewController, EnvironmentReceiving {
+class SSHKeyURLImportTableViewController: AutoCellHeightUITableViewController, EnvironmentReceiving, SaveReporting {
     var environment: AppEnvironment!
+    var onSave: (() -> Void)?
 
     @IBOutlet var privateKeyURLTextField: UITextField!
 
@@ -38,14 +39,14 @@ class SSHKeyURLImportTableViewController: AutoCellHeightUITableViewController, E
             savePassphraseAlert.addAction(
                 UIAlertAction(title: "Yes".localize(), style: .destructive) { _ in
                     self.sshPrivateKeyURL = privateKeyURL
-                    self.performSegue(withIdentifier: "importSSHKeySegue", sender: self)
+                    self.onSave?()
                 }
             )
             present(savePassphraseAlert, animated: true)
             return
         }
         sshPrivateKeyURL = privateKeyURL
-        performSegue(withIdentifier: "importSSHKeySegue", sender: self)
+        onSave?()
     }
 }
 

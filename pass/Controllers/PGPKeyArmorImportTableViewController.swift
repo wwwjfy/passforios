@@ -12,8 +12,10 @@ import PassStorage
 import PassUI
 import UIKit
 
-class PGPKeyArmorImportTableViewController: AutoCellHeightUITableViewController, UITextViewDelegate, QRScannerControllerDelegate, EnvironmentReceiving {
+class PGPKeyArmorImportTableViewController: AutoCellHeightUITableViewController, UITextViewDelegate, QRScannerControllerDelegate, EnvironmentReceiving, SettingsCoordinated, SaveReporting {
     var environment: AppEnvironment!
+    weak var coordinator: SettingsCoordinator?
+    var onSave: (() -> Void)?
 
     @IBOutlet var armorPublicKeyTextView: UITextView!
     @IBOutlet var armorPrivateKeyTextView: UITextView!
@@ -59,7 +61,7 @@ class PGPKeyArmorImportTableViewController: AutoCellHeightUITableViewController,
         } else if selectedCell == scanPrivateKeyCell {
             scanner = QRKeyScanner(keyType: .pgpPrivate)
         }
-        performSegue(withIdentifier: "showPGPScannerSegue", sender: self)
+        coordinator?.scanKeyQRCode(for: self)
         tableView.deselectRow(at: indexPath, animated: true)
     }
 
@@ -80,19 +82,6 @@ class PGPKeyArmorImportTableViewController: AutoCellHeightUITableViewController,
             armorPrivateKeyTextView.text += key
         default:
             return
-        }
-    }
-
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        guard segue.identifier == "showPGPScannerSegue" else {
-            return
-        }
-        if let navController = segue.destination as? UINavigationController {
-            if let viewController = navController.topViewController as? QRScannerController {
-                viewController.delegate = self
-            }
-        } else if let viewController = segue.destination as? QRScannerController {
-            viewController.delegate = self
         }
     }
 }
@@ -118,6 +107,6 @@ extension PGPKeyArmorImportTableViewController: PGPKeyImporter {
     }
 
     func saveImportedKeys() {
-        performSegue(withIdentifier: "savePGPKeySegue", sender: self)
+        onSave?()
     }
 }

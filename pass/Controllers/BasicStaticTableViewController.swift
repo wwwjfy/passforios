@@ -21,7 +21,8 @@ enum CellDataKey {
     case style, title, link, accessoryType, detailDisclosureAction, detailDisclosureData, detailText, action
 }
 
-class BasicStaticTableViewController: UITableViewController, @MainActor MFMailComposeViewControllerDelegate {
+class BasicStaticTableViewController: UITableViewController, @MainActor MFMailComposeViewControllerDelegate, SettingsCoordinated {
+    weak var coordinator: SettingsCoordinator?
     var tableData = [[[CellDataKey: Any]]]()
     var navigationItemTitle: String?
 
@@ -78,9 +79,10 @@ class BasicStaticTableViewController: UITableViewController, @MainActor MFMailCo
         let cellData = tableData[indexPath.section][indexPath.row]
         let cellDataAction = cellData[CellDataKey.action] as? String
         switch cellDataAction ?? "" {
-        case "segue":
-            let link = cellData[CellDataKey.link] as? String
-            performSegue(withIdentifier: link!, sender: self)
+        case "show":
+            if let page = cellData[CellDataKey.link] as? SettingsCoordinator.Page {
+                coordinator?.show(page, from: self)
+            }
         case "link":
             let link = cellData[CellDataKey.link] as! String
             let url = URL(string: link)!

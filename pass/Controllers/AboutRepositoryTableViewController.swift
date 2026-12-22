@@ -26,10 +26,6 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
         environment.passwordStore
     }
 
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        environment.inject(into: segue.destination)
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -77,7 +73,7 @@ class AboutRepositoryTableViewController: BasicStaticTableViewController, Enviro
                     [.style: CellDataStyle.value1, .accessoryType: type, .title: "LocalCommits".localize(), .detailText: localCommits],
                     [.style: CellDataStyle.value1, .accessoryType: type, .title: "LastSynced".localize(), .detailText: lastSynced],
                     [.style: CellDataStyle.value1, .accessoryType: type, .title: "Commits".localize(), .detailText: commits],
-                    [.title: "CommitLogs".localize(), .action: "segue", .link: "showCommitLogsSegue"],
+                    [.title: "CommitLogs".localize(), .action: "show", .link: SettingsCoordinator.Page.commitLogs],
                 ],
             ]
             indicator.stopAnimating()

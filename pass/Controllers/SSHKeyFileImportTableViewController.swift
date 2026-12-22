@@ -13,8 +13,9 @@ import PassUI
 import UIKit
 import UniformTypeIdentifiers
 
-class SSHKeyFileImportTableViewController: AutoCellHeightUITableViewController, EnvironmentReceiving {
+class SSHKeyFileImportTableViewController: AutoCellHeightUITableViewController, EnvironmentReceiving, SaveReporting {
     var environment: AppEnvironment!
+    var onSave: (() -> Void)?
 
     @IBOutlet var sshPrivateKeyFile: UITableViewCell!
 
@@ -22,7 +23,7 @@ class SSHKeyFileImportTableViewController: AutoCellHeightUITableViewController, 
 
     @IBAction
     private func doneButtonTapped(_: Any) {
-        performSegue(withIdentifier: "importSSHKeySegue", sender: self)
+        onSave?()
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
