@@ -106,6 +106,8 @@ final class GitTransportTest: XCTestCase {
         await assertCloneFails(from: try url("GIT_SSH_URL"), credential: credential) {
             XCTAssertEqual($0.localizedDescription, "GitAuthenticationFailed.".localize())
         }
+
+        XCTAssertEqual(keyStore.get(for: Globals.gitSSHPrivateKeyPassphrase), "")
     }
 
     // MARK: - Helpers

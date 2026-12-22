@@ -196,8 +196,14 @@ final class GitCredentialTest: XCTestCase {
         XCTAssertEqual(keyStore.get(for: Globals.gitPassword), "otherPassword")
     }
 
-    private func assertFails(_ remote: FakeRemote, answer: String?) async {
-        let credential = GitCredential.from(authenticationMethod: .password, userName: "user", keyStore: keyStore, settings: settings)
+    func testKeyPassphraseIsKeptWhenTheServerRejectsTheKey() async {
+        keyStore.add(string: "privateKey", for: SSHKey.PRIVATE.getKeychainKey())
+        await assertFails(FakeRemote(acceptedPassword: "never entered"), answer: nil, authenticationMethod: .key)
+        XCTAssertEqual(keyStore.get(for: Globals.gitSSHPrivateKeyPassphrase), "passphrase")
+    }
+
+    private func assertFails(_ remote: FakeRemote, answer: String?, authenticationMethod: GitAuthenticationMethod = .password) async {
+        let credential = GitCredential.from(authenticationMethod: authenticationMethod, userName: "user", keyStore: keyStore, settings: settings)
         do {
             _ = try await credential.withCredentialOptions(passphraseProvider: TestPassphraseProvider { _ in answer }, operation: remote.run)
             XCTFail("Expected an error")
@@ -231,9 +237,11 @@ private final class FakeRemote {
             recordedMainThread = Thread.isMainThread
         }
         while let credential = options.credentialProvider?.nextCredential() {
-            guard case let .userPassPlaintext(_, password) = credential else {
-                continue
-            }
+            let password =
+                switch credential {
+                case let .sshKeyMemory(_, _, _, password), let .userPassPlaintext(_, password):
+                    password
+                }
             lock.withLock { recordedPasswords.append(password) }
             if password == acceptedPassword {
                 if let errorAfterAuthentication {

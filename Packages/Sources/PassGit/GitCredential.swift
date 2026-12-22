@@ -54,6 +54,17 @@ public struct GitCredential: Sendable {
             }
         }
 
+        /// Whether `error` shows that the stored password is wrong. For SSH the stored secret is the key passphrase, which
+        /// the server rejecting the key says nothing about.
+        func isPasswordRejected(by error: Error, isCredentialRejected: Bool) -> Bool {
+            switch self {
+            case .http:
+                return isCredentialRejected
+            case .ssh:
+                return error.isWrongSSHKeyPassphrase
+            }
+        }
+
         func createCredential(password: String) -> GitCredentialSpec {
             switch self {
             case let .http(userName):
@@ -86,7 +97,7 @@ public struct GitCredential: Sendable {
             do {
                 return try await operation(session.options)
             } catch {
-                let isRejected = session.isCredentialRejected || error.isWrongSSHKeyPassphrase
+                let isRejected = credentialType.isPasswordRejected(by: error, isCredentialRejected: session.isCredentialRejected)
                 guard let request = session.takePasswordRequest(),
                       let password = await passphraseProvider.passphrase(for: .git(message: request.message), prefill: request.lastPassword) else {
                     if isRejected {
