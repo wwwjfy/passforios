@@ -244,9 +244,9 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var pgpKeyActions: some View {
-        Button(PGPKeyURLImportTableViewController.menuLabel) { navigation.importPGPKey(.url) }
-        Button(PGPKeyArmorImportTableViewController.menuLabel) { navigation.importPGPKey(.armor) }
-        Button(PGPKeyFileImportTableViewController.menuLabel) { navigation.importPGPKey(.file) }
+        Button(PGPKeyURLImportModel.menuLabel) { navigation.importPGPKey(.url) }
+        Button(PGPKeyArmorImportModel.menuLabel) { navigation.importPGPKey(.armor) }
+        Button(PGPKeyFileImportModel.menuLabel) { navigation.importPGPKey(.file) }
         let fileSharing = model.fileSharingPGPKeyImporter
         if fileSharing.isReadyToUse() {
             Button("\(FileSharingPGPKeyImporter.menuLabel) (\("Import".localize()))") {

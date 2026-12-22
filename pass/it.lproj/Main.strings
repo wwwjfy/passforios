@@ -1,27 +1,12 @@
 
-/* Class = "UITableViewSection"; headerTitle = "ASCII-ARMOR PRIVATE KEY"; ObjectID = "0RP-Jn-j5G"; */
-"0RP-Jn-j5G.headerTitle" = "CHIAVE PRIVATA ARMATURA ASCII";
-
-/* Class = "UITextField"; placeholder = "Private Key URL"; ObjectID = "4iJ-oB-R1f"; */
-"4iJ-oB-R1f.placeholder" = "URL chiave privata";
-
 /* Class = "UITabBarItem"; title = "Settings"; ObjectID = "6Xa-be-Z8g"; */
 "6Xa-be-Z8g.title" = "Impostazioni";
 
 /* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "9yM-Mg-Cg8"; */
 "9yM-Mg-Cg8.title" = "Indietro";
 
-/* Class = "UILabel"; text = "Select file ..."; ObjectID = "9KE-VA-cx2"; */
-"9KE-VA-cx2.text" = "Scegli file ...";
-
-/* Class = "UILabel"; text = "Private Key URL"; ObjectID = "C2w-dd-roS"; */
-"C2w-dd-roS.text" = "URL chiave privata";
-
 /* Class = "UINavigationItem"; title = "Password Store"; ObjectID = "Cio-ZG-zCS"; */
 "Cio-ZG-zCS.title" = "Password Store";
-
-/* Class = "UINavigationItem"; title = "SSH Key"; ObjectID = "DrT-Wk-L5K"; */
-"DrT-Wk-L5K.title" = "Chiave SSH";
 
 /* Class = "UILabel"; text = "Title"; ObjectID = "Eu3-i0-M5v"; */
 "Eu3-i0-M5v.text" = "Titolo";
@@ -32,47 +17,11 @@
 /* Class = "UINavigationItem"; title = "Scan OTP QR Codes"; ObjectID = "Hlb-5I-bfE"; */
 "Hlb-5I-bfE.title" = "Scannerizza codici QR OTP";
 
-/* Class = "UINavigationItem"; title = "Scan QR Code"; ObjectID = "JIs-3z-Tmr"; */
-"JIs-3z-Tmr.title" = "Scannerizza codice QR";
-
 /* Class = "UINavigationItem"; title = "Add Password"; ObjectID = "KOg-Gn-Buk"; */
 "KOg-Gn-Buk.title" = "Aggiungi password";
 
-/* Class = "UILabel"; text = "Select file ..."; ObjectID = "Ka2-8Z-fwx"; */
-"Ka2-8Z-fwx.text" = "Scegli file ...";
-
-/* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "M32-yr-IfE"; */
-"M32-yr-IfE.text" = "Chiavi armatura ASCII";
-
-/* Class = "UITableViewSection"; headerTitle = "ASCII-Armor Public Key"; ObjectID = "MZz-mp-v5N"; */
-"MZz-mp-v5N.headerTitle" = "Chiave pubblica armatura ASCII";
-
 /* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "New-sD-9Z1"; */
 "New-sD-9Z1.title" = "Indietro";
-
-/* Class = "UILabel"; text = "Private Key URL"; ObjectID = "Qht-RC-Yeg"; */
-"Qht-RC-Yeg.text" = "URL chiave privata";
-
-/* Class = "UITableViewSection"; headerTitle = "PRIVATE KEY"; ObjectID = "RFc-J6-hAe"; */
-"RFc-J6-hAe.headerTitle" = "CHIAVE PRIVATA";
-
-/* Class = "UITextField"; placeholder = "Public Key URL"; ObjectID = "Rb8-zs-TGa"; */
-"Rb8-zs-TGa.placeholder" = "URL chiave pubblica";
-
-/* Class = "UILabel"; text = "scanner output"; ObjectID = "U8O-Md-w8e"; */
-"U8O-Md-w8e.text" = "Uscita dello scanner";
-
-/* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "V4w-cf-d9g"; */
-"V4w-cf-d9g.title" = "Chiave PGP";
-
-/* Class = "UILabel"; text = "Import Keys From Files"; ObjectID = "XU8-Io-n0h"; */
-"XU8-Io-n0h.text" = "Importa chiavi da File";
-
-/* Class = "UILabel"; text = "Select file ..."; ObjectID = "XVY-Dj-6Mx"; */
-"XVY-Dj-6Mx.text" = "Scegli file ...";
-
-/* Class = "UITableViewSection"; headerTitle = "PUBLIC KEY"; ObjectID = "Y8H-cb-G2j"; */
-"Y8H-cb-G2j.headerTitle" = "CHIAVE PUBBLICA";
 
 /* Class = "UITabBarItem"; title = "Settings"; ObjectID = "YLZ-cr-akY"; */
 "YLZ-cr-akY.title" = "Impostazioni";
@@ -80,39 +29,12 @@
 /* Class = "UINavigationItem"; title = "Raw Password"; ObjectID = "c13-zM-tLf"; */
 "c13-zM-tLf.title" = "Password in originale";
 
-/* Class = "UITextField"; placeholder = "Private Key URL"; ObjectID = "cGJ-1g-Ztc"; */
-"cGJ-1g-Ztc.placeholder" = "URL chiave privata";
-
-/* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "cMp-Iy-NUj"; */
-"cMp-Iy-NUj.text" = "Chiavi armatura ASCII";
-
-/* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "cd7-0l-AZW"; */
-"cd7-0l-AZW.text" = "Chiavi armatura ASCII";
-
-/* Class = "UILabel"; text = "Public Key URL"; ObjectID = "dWi-eh-7Eq"; */
-"dWi-eh-7Eq.text" = "URL chiave pubblica";
-
-/* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "eK3-bb-419"; */
-"eK3-bb-419.title" = "Chiave PGP";
-
 /* Class = "UITabBarItem"; title = "Passwords"; ObjectID = "gNg-YT-cGW"; */
 "gNg-YT-cGW.title" = "Password";
-
-/* Class = "UINavigationItem"; title = "SSH Key"; ObjectID = "gNq-BH-pj8"; */
-"gNq-BH-pj8.title" = "Chiave SSH";
-
-/* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "i78-t7-fP9"; */
-"i78-t7-fP9.text" = "Chiavi armatura ASCII";
 
 /* Class = "UILabel"; text = "scanner output"; ObjectID = "lOI-p4-BGb"; */
 "lOI-p4-BGb.text" = "Uscita dello scanner";
 
 /* Class = "UIViewController"; title = "Raw Password"; ObjectID = "mlB-OK-hLo"; */
 "mlB-OK-hLo.title" = "Password in originale";
-
-/* Class = "UITableViewSection"; headerTitle = "ASCII-ARMOR PRIVATE KEY"; ObjectID = "sxk-Yb-Y3x"; */
-"sxk-Yb-Y3x.headerTitle" = "CHIAVE PRIVATA ARMATURA ASCII";
-
-/* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "waZ-gh-rQt"; */
-"waZ-gh-rQt.title" = "Chiave PGP";
 

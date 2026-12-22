@@ -237,7 +237,11 @@ final class SmokeTests: XCTestCase {
         app.cells.staticTexts["PGP Key"].tap()
         armorKeyAction().tap()
         app.navigationBars["PGP Key"].waitToExist()
-        app.staticTexts["Scan Public Key QR codes"].tap()
+        let scan = app.staticTexts["Scan Public Key QR codes"]
+        for _ in 0 ..< 3 where !scan.isHittable {
+            app.collectionViews.firstMatch.swipeUp()
+        }
+        scan.tap()
         app.navigationBars["Scan QR Code"].waitToExist()
         goBack(to: "PGP Key")
         goBack(to: "Settings")

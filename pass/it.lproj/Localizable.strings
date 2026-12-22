@@ -389,3 +389,14 @@ Infine, copiarla in una posizione a cui File abbia accesso.";
 "Security" = "SICUREZZA";
 "PasscodeLock" = "Codice di blocco";
 "About" = "Informazioni";
+
+"AsciiArmorKeys" = "Chiavi armatura ASCII";
+"ImportKeysFromFiles" = "Importa chiavi da File";
+"AsciiArmorPublicKey" = "Chiave pubblica armatura ASCII";
+"AsciiArmorPrivateKey" = "CHIAVE PRIVATA ARMATURA ASCII";
+"PublicKey" = "CHIAVE PUBBLICA";
+"PrivateKey" = "CHIAVE PRIVATA";
+"SelectFile" = "Scegli file ...";
+"PublicKeyUrl" = "URL chiave pubblica";
+"PrivateKeyUrl" = "URL chiave privata";
+"ScanQrCode" = "Scannerizza codice QR";

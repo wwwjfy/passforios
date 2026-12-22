@@ -306,9 +306,9 @@ struct GitRepositorySettingsView: View {
     }
 
     @ViewBuilder private var sshKeyActions: some View {
-        Button(SSHKeyURLImportTableViewController.menuLabel) { model.showSSHKeyForm?(.url) }
-        Button(SSHKeyArmorImportTableViewController.menuLabel) { model.showSSHKeyForm?(.armor) }
-        Button(SSHKeyFileImportTableViewController.menuLabel) { model.showSSHKeyForm?(.file) }
+        Button(SSHKeyURLImportModel.menuLabel) { model.showSSHKeyForm?(.url) }
+        Button(SSHKeyArmorImportModel.menuLabel) { model.showSSHKeyForm?(.armor) }
+        Button(SSHKeyFileImportModel.menuLabel) { model.showSSHKeyForm?(.file) }
         let fileSharing = model.fileSharingSSHKeyImporter
         if fileSharing.isReadyToUse() {
             Button("\(FileSharingSSHKeyImporter.menuLabel) (\("Import".localize()))") {

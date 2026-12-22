@@ -13,12 +13,6 @@ import SafariServices
 import SwiftUI
 import UIKit
 
-/// A screen of the Settings tab that asks the coordinator to show other screens.
-@MainActor
-protocol SettingsCoordinated: AnyObject {
-    var coordinator: SettingsCoordinator? { get set }
-}
-
 /// A form that reports its Save button to whoever showed it.
 @MainActor
 protocol SaveReporting: AnyObject {
@@ -40,13 +34,11 @@ final class SettingsCoordinator: NSObject {
 
     let splitViewController: UISplitViewController
     private let environment: AppEnvironment
-    private let storyboard: UIStoryboard
     var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
-    init(splitViewController: UISplitViewController, environment: AppEnvironment, storyboard: UIStoryboard = UIStoryboard(name: "Main", bundle: nil)) {
+    init(splitViewController: UISplitViewController, environment: AppEnvironment) {
         self.splitViewController = splitViewController
         self.environment = environment
-        self.storyboard = storyboard
         super.init()
     }
 
@@ -134,11 +126,21 @@ final class SettingsCoordinator: NSObject {
     func importPGPKey(using form: KeyImportForm) {
         switch form {
         case .url:
-            showPGPKeyForm(instantiate("pgpKeyURLImport") as PGPKeyURLImportTableViewController)
+            let model = PGPKeyURLImportModel(environment: environment)
+            showPGPKeyForm(model, host { _ in PGPKeyURLImportView(model: model) })
         case .armor:
-            showPGPKeyForm(instantiate("pgpKeyArmorImport") as PGPKeyArmorImportTableViewController)
+            let model = PGPKeyArmorImportModel(environment: environment)
+            let form = host { _ in PGPKeyArmorImportView(model: model) }
+            model.scanQRCode = { [weak self, weak form, weak model] keyType in
+                guard let self, let form else {
+                    return
+                }
+                scanKeyQRCode(keyType, from: form) { model?.scanned($0, as: keyType) }
+            }
+            showPGPKeyForm(model, form)
         case .file:
-            showPGPKeyForm(instantiate("pgpKeyFileImport") as PGPKeyFileImportTableViewController)
+            let model = PGPKeyFileImportModel(environment: environment)
+            showPGPKeyForm(model, host { _ in PGPKeyFileImportView(model: model) })
         }
     }
 
@@ -146,11 +148,21 @@ final class SettingsCoordinator: NSObject {
     func importSSHKey(using form: KeyImportForm, for gitRepository: GitRepositorySettingsModel, from source: UIViewController) {
         switch form {
         case .url:
-            showSSHKeyForm(instantiate("sshKeyURLImport") as SSHKeyURLImportTableViewController, for: gitRepository, from: source)
+            let model = SSHKeyURLImportModel(environment: environment)
+            showSSHKeyForm(model, host { _ in SSHKeyURLImportView(model: model) }, for: gitRepository, from: source)
         case .armor:
-            showSSHKeyForm(instantiate("sshKeyArmorImport") as SSHKeyArmorImportTableViewController, for: gitRepository, from: source)
+            let model = SSHKeyArmorImportModel(environment: environment)
+            let form = host { _ in SSHKeyArmorImportView(model: model) }
+            model.scanQRCode = { [weak self, weak form, weak model] in
+                guard let self, let form else {
+                    return
+                }
+                scanKeyQRCode(.sshPrivate, from: form) { model?.privateKey = $0 }
+            }
+            showSSHKeyForm(model, form, for: gitRepository, from: source)
         case .file:
-            showSSHKeyForm(instantiate("sshKeyFileImport") as SSHKeyFileImportTableViewController, for: gitRepository, from: source)
+            let model = SSHKeyFileImportModel(environment: environment)
+            showSSHKeyForm(model, host { _ in SSHKeyFileImportView(model: model) }, for: gitRepository, from: source)
         }
     }
 
@@ -210,14 +222,21 @@ final class SettingsCoordinator: NSObject {
         }
     }
 
-    /// Pushes the key QR code scanner onto `form`; scanned codes go to `form`.
-    func scanKeyQRCode(for form: UIViewController & QRScannerControllerDelegate) {
-        let scanner: QRScannerController = instantiate("keyQRScanner")
-        scanner.delegate = form
-        form.show(scanner, sender: form)
+    /// Pushes the QR code scanner for a key onto `form`; returns to `form` with the key once all its codes are scanned.
+    func scanKeyQRCode(_ keyType: ScannableKeyType, from form: UIViewController, onScanned: @escaping (String) -> Void) {
+        var scanner = QRKeyScanner(keyType: keyType)
+        let model = QRScannerModel { scanner.add(segment: $0).unrolled }
+        model.onAccept = { [weak form, progressPresenter] _ in
+            onScanned(scanner.scannedKey)
+            progressPresenter.flashSuccess("Done".localize())
+            if let form {
+                Self.return(to: form)
+            }
+        }
+        form.show(host { _ in QRScannerView(model: model, title: "ScanQrCode".localize()) }, sender: form)
     }
 
-    private func showPGPKeyForm(_ form: some UIViewController & PGPKeyImporter & SaveReporting) {
+    private func showPGPKeyForm(_ form: some PGPKeyImporter & SaveReporting, _ viewController: UIViewController) {
         form.onSave = { [weak self, weak form] in
             guard let self, let form, form.isReadyToUse() else {
                 return
@@ -225,11 +244,12 @@ final class SettingsCoordinator: NSObject {
             Task { [settings] in await settings?.savePGPKey(using: form) }
             returnToSettings()
         }
-        showDetail(form)
+        showDetail(viewController)
     }
 
     private func showSSHKeyForm(
-        _ form: some UIViewController & SSHKeyImporter & SaveReporting,
+        _ form: some SSHKeyImporter & SaveReporting,
+        _ viewController: UIViewController,
         for gitRepository: GitRepositorySettingsModel,
         from source: UIViewController
     ) {
@@ -240,7 +260,7 @@ final class SettingsCoordinator: NSObject {
             Task { await gitRepository.importSSHKey(using: form) }
             Self.return(to: source)
         }
-        source.show(form, sender: source)
+        source.show(viewController, sender: source)
     }
 
     private func makeGeneralSettings() -> UIViewController {
@@ -288,13 +308,6 @@ final class SettingsCoordinator: NSObject {
 
     private static func `return`(to viewController: UIViewController) {
         viewController.navigationController?.popToViewController(viewController, animated: true)
-    }
-
-    private func instantiate<ViewController: UIViewController>(_ identifier: String) -> ViewController {
-        let viewController = storyboard.instantiateViewController(withIdentifier: identifier) as! ViewController
-        environment.inject(into: viewController)
-        (viewController as? SettingsCoordinated)?.coordinator = self
-        return viewController
     }
 }
 

@@ -393,3 +393,14 @@ wird überprüft, dass nicht aus Versehen der Unterschlüssel für Authentifizie
 "Security" = "SICHERHEIT";
 "PasscodeLock" = "Passwortsperre";
 "About" = "Über die App";
+
+"AsciiArmorKeys" = "Schlüssel im ASCII-Format";
+"ImportKeysFromFiles" = "Schlüssel aus Dateien importieren";
+"AsciiArmorPublicKey" = "Öffentlicher Schlüssel im ASCII-Format";
+"AsciiArmorPrivateKey" = "PRIVATER SCHLÜSSEL IM ASCII-FORMAT";
+"PublicKey" = "ÖFFENTLICHER SCHLÜSSEL";
+"PrivateKey" = "PRIVATER SCHLÜSSEL";
+"SelectFile" = "Datei auswählen ...";
+"PublicKeyUrl" = "URL des öffentlichen Schlüssels";
+"PrivateKeyUrl" = "URL des privaten Schlüssels";
+"ScanQrCode" = "Scanne einen QR-Code";

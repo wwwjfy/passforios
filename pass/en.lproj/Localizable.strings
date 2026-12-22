@@ -393,3 +393,14 @@ Finally, copy them to a location accessible by the Files app.";
 "Security" = "SECURITY";
 "PasscodeLock" = "Passcode Lock";
 "About" = "About";
+
+"AsciiArmorKeys" = "ASCII-Armor Keys";
+"ImportKeysFromFiles" = "Import Keys From Files";
+"AsciiArmorPublicKey" = "ASCII-Armor Public Key";
+"AsciiArmorPrivateKey" = "ASCII-ARMOR PRIVATE KEY";
+"PublicKey" = "PUBLIC KEY";
+"PrivateKey" = "PRIVATE KEY";
+"SelectFile" = "Select file ...";
+"PublicKeyUrl" = "Public Key URL";
+"PrivateKeyUrl" = "Private Key URL";
+"ScanQrCode" = "Scan QR Code";

@@ -51,7 +51,7 @@ final class SettingsCoordinatorTest: XCTestCase {
         try assertShows(UIHostingController<GitRepositorySettingsView>.self, coordinator)
         navigation.importPGPKey(.armor)
         settle(coordinator)
-        try assertShows(PGPKeyArmorImportTableViewController.self, coordinator)
+        try assertShows(UIHostingController<PGPKeyArmorImportView>.self, coordinator)
         navigation.showAdvanced()
         settle(coordinator)
         try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
@@ -101,30 +101,30 @@ final class SettingsCoordinatorTest: XCTestCase {
 
         coordinator.importPGPKey(using: .url)
         settle(coordinator)
-        XCTAssertNotNil(try assertShows(PGPKeyURLImportTableViewController.self, coordinator).onSave)
+        XCTAssertNotNil(try assertShows(UIHostingController<PGPKeyURLImportView>.self, coordinator).rootView.model.onSave)
         coordinator.importPGPKey(using: .armor)
         settle(coordinator)
-        let armor = try assertShows(PGPKeyArmorImportTableViewController.self, coordinator)
+        let armor = try assertShows(UIHostingController<PGPKeyArmorImportView>.self, coordinator).rootView.model
         XCTAssertNotNil(armor.onSave)
-        XCTAssertTrue(armor.coordinator === coordinator)
+        XCTAssertNotNil(armor.scanQRCode)
         coordinator.importPGPKey(using: .file)
         settle(coordinator)
-        XCTAssertNotNil(try assertShows(PGPKeyFileImportTableViewController.self, coordinator).onSave)
+        XCTAssertNotNil(try assertShows(UIHostingController<PGPKeyFileImportView>.self, coordinator).rootView.model.onSave)
     }
 
     func testSavingAnIncompletePGPKeyFormStaysOnIt() throws {
         let coordinator = try makeCoordinator()
         coordinator.importPGPKey(using: .armor)
         settle(coordinator)
-        let armor = try assertShows(PGPKeyArmorImportTableViewController.self, coordinator)
+        let armor = try assertShows(UIHostingController<PGPKeyArmorImportView>.self, coordinator).rootView.model
         let navigationController = try XCTUnwrap(coordinator.navigationController)
         let depth = navigationController.viewControllers.count
 
-        armor.onSave?()
+        armor.save()
         settle(coordinator)
 
         XCTAssertEqual(navigationController.viewControllers.count, depth)
-        XCTAssertTrue(armor.presentedViewController is UIAlertController)
+        XCTAssertEqual(armor.alert?.title, "CannotSave".localize())
     }
 
     func testCloningReturnsToTheSettingsList() throws {
@@ -146,17 +146,17 @@ final class SettingsCoordinatorTest: XCTestCase {
         settle(coordinator)
         let gitRepository = try assertShows(UIHostingController<GitRepositorySettingsView>.self, coordinator)
 
-        for (form, expected) in [
-            (SettingsCoordinator.KeyImportForm.url, SSHKeyURLImportTableViewController.self as UIViewController.Type),
-            (.armor, SSHKeyArmorImportTableViewController.self),
-            (.file, SSHKeyFileImportTableViewController.self),
-        ] {
+        let forms: [(SettingsCoordinator.KeyImportForm, (UIViewController) -> SaveReporting?)] = [
+            (.url, { ($0 as? UIHostingController<SSHKeyURLImportView>)?.rootView.model }),
+            (.armor, { ($0 as? UIHostingController<SSHKeyArmorImportView>)?.rootView.model }),
+            (.file, { ($0 as? UIHostingController<SSHKeyFileImportView>)?.rootView.model }),
+        ]
+        for (form, model) in forms {
             gitRepository.rootView.model.showSSHKeyForm?(form)
             settle(coordinator)
             let shown = try XCTUnwrap(topViewController(after: gitRepository))
-            XCTAssertTrue(type(of: shown) == expected, "\(shown) is no \(expected)")
-            XCTAssertNotNil((shown as? SaveReporting)?.onSave)
-            XCTAssertTrue((shown as? EnvironmentReceiving)?.environment === environment)
+            let saveReporting = try XCTUnwrap(model(shown), "\(shown) is no \(form) form")
+            XCTAssertNotNil(saveReporting.onSave)
         }
     }
 
@@ -217,17 +217,42 @@ final class SettingsCoordinatorTest: XCTestCase {
         }
     }
 
-    func testScanKeyQRCodePushesTheScannerOntoTheForm() throws {
+    func testScanningAKeyQRCodeFillsTheFormAndReturnsToIt() throws {
         let coordinator = try makeCoordinator()
+        let progressPresenter = RecordingProgressPresenter()
+        coordinator.progressPresenter = progressPresenter
         coordinator.importPGPKey(using: .armor)
         settle(coordinator)
-        let armor = try assertShows(PGPKeyArmorImportTableViewController.self, coordinator)
+        let armor = try assertShows(UIHostingController<PGPKeyArmorImportView>.self, coordinator)
 
-        coordinator.scanKeyQRCode(for: armor)
+        armor.rootView.model.scanQRCode?(.pgpPublic)
         settle(coordinator)
+        let scanner = try XCTUnwrap(topViewController(after: armor) as? UIHostingController<QRScannerView>)
+        let key = "-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n-----END PGP PUBLIC KEY BLOCK-----"
+        scanner.rootView.model.detected(.code(key))
 
-        let scanner = try XCTUnwrap(topViewController(after: armor) as? QRScannerController)
-        XCTAssertTrue(scanner.delegate === armor)
+        XCTAssertEqual(armor.rootView.model.publicKey, key)
+        XCTAssertEqual(progressPresenter.calls.first, .success("Done".localize()))
+        waitUntil { self.topViewController(after: armor) == nil }
+    }
+
+    func testScanningAnSSHKeyQRCodeReplacesTheKey() throws {
+        let coordinator = try makeCoordinator()
+        coordinator.progressPresenter = RecordingProgressPresenter()
+        coordinator.showGitRepositorySettings()
+        settle(coordinator)
+        let gitRepository = try assertShows(UIHostingController<GitRepositorySettingsView>.self, coordinator)
+        gitRepository.rootView.model.showSSHKeyForm?(.armor)
+        settle(coordinator)
+        let armor = try XCTUnwrap(topViewController(after: gitRepository) as? UIHostingController<SSHKeyArmorImportView>)
+        armor.rootView.model.privateKey = "old"
+
+        armor.rootView.model.scanQRCode?()
+        settle(coordinator)
+        let scanner = try XCTUnwrap(topViewController(after: armor) as? UIHostingController<QRScannerView>)
+        scanner.rootView.model.detected(.code("-----BEGIN OPENSSH PRIVATE KEY-----\nkey\n-----END OPENSSH PRIVATE KEY-----"))
+
+        XCTAssertEqual(armor.rootView.model.privateKey, "-----BEGIN OPENSSH PRIVATE KEY-----\nkey\n-----END OPENSSH PRIVATE KEY-----")
     }
 
     private func makeCoordinator() throws -> SettingsCoordinator {
@@ -251,9 +276,6 @@ final class SettingsCoordinatorTest: XCTestCase {
         let shown = try XCTUnwrap(descendants(of: coordinator.splitViewController).compactMap { $0 as? ViewController }.last)
         if let receiving = shown as? EnvironmentReceiving {
             XCTAssertTrue(receiving.environment === environment)
-        }
-        if let coordinated = shown as? SettingsCoordinated {
-            XCTAssertTrue(coordinated.coordinator === coordinator)
         }
         return shown
     }
