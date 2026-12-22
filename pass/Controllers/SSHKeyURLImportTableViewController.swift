@@ -49,7 +49,7 @@ class SSHKeyURLImportTableViewController: AutoCellHeightUITableViewController, E
     }
 }
 
-extension SSHKeyURLImportTableViewController: KeyImporter {
+extension SSHKeyURLImportTableViewController: SSHKeyImporter {
     static let keySource = KeySource.url
     static let label = "DownloadFromUrl".localize()
 

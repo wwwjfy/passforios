@@ -264,13 +264,13 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
 
     @IBAction
     private func importSSHKey(segue: UIStoryboardSegue) {
-        guard let sourceController = segue.source as? KeyImporter, sourceController.isReadyToUse() else {
+        guard let sourceController = segue.source as? SSHKeyImporter, sourceController.isReadyToUse() else {
             return
         }
         importSSHKey(using: sourceController)
     }
 
-    private func importSSHKey(using keyImporter: KeyImporter) {
+    private func importSSHKey(using keyImporter: SSHKeyImporter) {
         Task {
             do {
                 try await keyImporter.importKeys()
@@ -363,7 +363,7 @@ class GitRepositorySettingsTableViewController: UITableViewController, Environme
     }
 }
 
-extension GitRepositorySettingsTableViewController: KeyImporter {
+extension GitRepositorySettingsTableViewController: SSHKeyImporter {
     static let keySource = KeySource.itunes
     static let label = "ITunesFileSharing".localize()
 

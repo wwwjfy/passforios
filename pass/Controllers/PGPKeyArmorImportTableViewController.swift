@@ -113,9 +113,8 @@ extension PGPKeyArmorImportTableViewController: PGPKeyImporter {
         return true
     }
 
-    func importKeys() throws {
-        try environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: armorPublicKey ?? "")
-        try environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: armorPrivateKey ?? "")
+    func readKeys() -> (publicKey: String, privateKey: String?) {
+        (armorPublicKey ?? "", armorPrivateKey ?? "")
     }
 
     func saveImportedKeys() {

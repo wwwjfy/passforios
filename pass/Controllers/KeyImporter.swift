@@ -19,7 +19,10 @@ protocol KeyImporter {
     static var menuLabel: String { get }
 
     func isReadyToUse() -> Bool
+}
 
+@MainActor
+protocol SSHKeyImporter: KeyImporter {
     func importKeys() async throws
 }
 

@@ -63,7 +63,7 @@ extension SSHKeyFileImportTableViewController: UIDocumentPickerDelegate {
     }
 }
 
-extension SSHKeyFileImportTableViewController: KeyImporter {
+extension SSHKeyFileImportTableViewController: SSHKeyImporter {
     static let keySource = KeySource.file
     static let label = "LoadFromFiles".localize()
 

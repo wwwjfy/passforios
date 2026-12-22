@@ -47,16 +47,17 @@ extension PGPKeyURLImportTableViewController: PGPKeyImporter {
             && (Defaults.isYubiKeyEnabled || validate(pgpKeyURLText: pgpPrivateKeyURLTextField.text ?? "") != nil)
     }
 
-    func importKeys() async throws {
+    func readKeys() async throws -> (publicKey: String, privateKey: String?) {
+        guard let pgpPublicKeyURL else {
+            throw AppError.keyImport
+        }
+        var privateKey: String?
         if let pgpPrivateKeyURL {
             Defaults.pgpPrivateKeyURL = pgpPrivateKeyURL
-            try await environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: pgpPrivateKeyURL)
+            privateKey = try await KeyFileManager.readKey(from: pgpPrivateKeyURL)
         }
-
-        if let pgpPublicKeyURL {
-            Defaults.pgpPublicKeyURL = pgpPublicKeyURL
-            try await environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: pgpPublicKeyURL)
-        }
+        Defaults.pgpPublicKeyURL = pgpPublicKeyURL
+        return try await (KeyFileManager.readKey(from: pgpPublicKeyURL), privateKey)
     }
 
     func doAfterImport() {

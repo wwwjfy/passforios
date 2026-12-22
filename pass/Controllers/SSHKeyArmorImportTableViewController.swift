@@ -83,7 +83,7 @@ class SSHKeyArmorImportTableViewController: AutoCellHeightUITableViewController,
     private func cancelSSHScanner(segue _: UIStoryboardSegue) {}
 }
 
-extension SSHKeyArmorImportTableViewController: KeyImporter {
+extension SSHKeyArmorImportTableViewController: SSHKeyImporter {
     static let keySource = KeySource.armor
     static let label = "AsciiArmorEncryptedKey".localize()
 

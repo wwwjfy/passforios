@@ -10,6 +10,9 @@ import PassStorage
 
 @MainActor
 protocol PGPKeyImporter: KeyImporter {
+    /// A `nil` private key keeps the stored one.
+    func readKeys() async throws -> (publicKey: String, privateKey: String?)
+
     func doAfterImport()
 }
 

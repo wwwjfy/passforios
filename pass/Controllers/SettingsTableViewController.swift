@@ -50,17 +50,15 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
         progressPresenter.setAppearance(.light)
         progressPresenter.show(status: "FetchingPgpKey".localize())
         Task {
-            Defaults.pgpKeySource = type(of: keyImporter).keySource
             do {
-                // Remove exiting passphrase
-                keychain.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
-                try await keyImporter.importKeys()
-                try await environment.pgpAgent.initKeys()
+                let keys = try await keyImporter.readKeys()
+                try await environment.pgpAgent.importKeys(publicArmoredKey: keys.publicKey, privateArmoredKey: keys.privateKey)
+                Defaults.pgpKeySource = type(of: keyImporter).keySource
                 setPGPKeyTableViewCellDetailText()
                 progressPresenter.flashSuccess("Success".localize())
                 keyImporter.doAfterImport()
             } catch {
-                pgpKeyTableViewCell.detailTextLabel?.text = "NotSet".localize()
+                setPGPKeyTableViewCellDetailText()
                 Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
             }
         }
@@ -320,9 +318,16 @@ extension SettingsTableViewController: PGPKeyImporter {
         environment.keyFileManager(for: PGPKey.PUBLIC).doesKeyFileExist() && environment.keyFileManager(for: PGPKey.PRIVATE).doesKeyFileExist()
     }
 
-    func importKeys() throws {
-        try environment.keyFileManager(for: PGPKey.PUBLIC).importKeyFromFileSharing()
-        try environment.keyFileManager(for: PGPKey.PRIVATE).importKeyFromFileSharing()
+    func readKeys() throws -> (publicKey: String, privateKey: String?) {
+        try (
+            environment.keyFileManager(for: PGPKey.PUBLIC).readKeyFromFileSharing(),
+            environment.keyFileManager(for: PGPKey.PRIVATE).readKeyFromFileSharing()
+        )
+    }
+
+    func doAfterImport() {
+        try? environment.keyFileManager(for: PGPKey.PUBLIC).removeKeyFileFromFileSharing()
+        try? environment.keyFileManager(for: PGPKey.PRIVATE).removeKeyFileFromFileSharing()
     }
 
     func saveImportedKeys() {

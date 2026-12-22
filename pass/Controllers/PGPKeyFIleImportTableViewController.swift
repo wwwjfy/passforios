@@ -90,13 +90,11 @@ extension PGPKeyFileImportTableViewController: PGPKeyImporter {
         validate(key: publicKey) && (Defaults.isYubiKeyEnabled || validate(key: privateKey))
     }
 
-    func importKeys() throws {
-        if let publicKey {
-            try environment.keyFileManager(for: PGPKey.PUBLIC).importKey(from: publicKey)
+    func readKeys() throws -> (publicKey: String, privateKey: String?) {
+        guard let publicKey else {
+            throw AppError.keyImport
         }
-        if let privateKey {
-            try environment.keyFileManager(for: PGPKey.PRIVATE).importKey(from: privateKey)
-        }
+        return (publicKey, privateKey)
     }
 
     func doAfterImport() {
