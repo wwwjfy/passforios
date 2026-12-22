@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		07BC5583DB00FF36D1DF54E1 /* PasswordsViewControllerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8561CE4A01738F4C77A7B072 /* PasswordsViewControllerTest.swift */; };
+		13C930EBCD4ECBA8EC7A32B5 /* PasswordsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC6D48908B4508EEEFD2789A /* PasswordsCoordinator.swift */; };
 		21901B863247E5040426138D /* TestModeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0587C24F0712AFC283C5DF /* TestModeApp.swift */; };
 		26D02A889A80D440BC12AEA6 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */; };
 		2AAA18BF141D4716CEB5342A /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = BE518B847A091CCC2FA5E34A /* PassUI */; };
@@ -65,6 +66,7 @@
 		A2A7813F1E97DBD9001311F5 /* QRScannerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2A7813E1E97DBD9001311F5 /* QRScannerController.swift */; };
 		A8BF5E65B9FA457874EDD797 /* LabelTableViewCellTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6ADEC70A3E329F739EA246 /* LabelTableViewCellTest.swift */; };
 		A9CD7CFD17106022C22752CA /* ProgressPresentingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396A4416E44B7AAAC2BD9F15 /* ProgressPresentingTest.swift */; };
+		B6020217C3C613177F40810F /* PasswordsCoordinatorTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE0E7710A8CEBDC51CFD959 /* PasswordsCoordinatorTest.swift */; };
 		B70C62D6741EAC8A9B4C99B5 /* CredentialProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8F9F3F25A1A91F0027CE15 /* CredentialProvider.swift */; };
 		B7A1C0DE2F0000010000AA01 /* UIWindow+PrivacyCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A1C0DE2F0000010000AA02 /* UIWindow+PrivacyCover.swift */; };
 		B7A1C0DE2F0000010000AA03 /* SearchShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A1C0DE2F0000010000AA04 /* SearchShortcut.swift */; };
@@ -198,6 +200,7 @@
 		5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CryptoTokenKit.framework; path = System/Library/Frameworks/CryptoTokenKit.framework; sourceTree = SDKROOT; };
 		6106A1228E4AD617DDC7CA59 /* ProgressHUDTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUDTest.swift; sourceTree = "<group>"; };
 		6D6ADEC70A3E329F739EA246 /* LabelTableViewCellTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LabelTableViewCellTest.swift; sourceTree = "<group>"; };
+		6FE0E7710A8CEBDC51CFD959 /* PasswordsCoordinatorTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsCoordinatorTest.swift; sourceTree = "<group>"; };
 		8561CE4A01738F4C77A7B072 /* PasswordsViewControllerTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsViewControllerTest.swift; sourceTree = "<group>"; };
 		92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressPresenting.swift; sourceTree = "<group>"; };
 		9A1EF0B324C50DD80074FEAC /* passBeta.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = passBeta.entitlements; sourceTree = "<group>"; };
@@ -229,6 +232,7 @@
 		B7A1C0DE2F0000010000AA06 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		C4B14899F23C4ABEE3C14E02 /* ProgressHUDView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUDView.swift; sourceTree = "<group>"; };
 		C4FBDF3A58296422B705E55A /* SyncRepositoryIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncRepositoryIntent.swift; sourceTree = "<group>"; };
+		CC6D48908B4508EEEFD2789A /* PasswordsCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsCoordinator.swift; sourceTree = "<group>"; };
 		D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Packages/Tests/PassTestKeys/TestPGPKeysRSA2048.swift; sourceTree = SOURCE_ROOT; };
 		DC037CA51E4B883900609409 /* OpenSourceComponentsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceComponentsTableViewController.swift; sourceTree = "<group>"; };
 		DC037CA71E4B898100609409 /* BasicStaticTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BasicStaticTableViewController.swift; sourceTree = "<group>"; };
@@ -409,6 +413,7 @@
 				F4F213C599BEDBCD42593B6E /* AppKeychainTest.swift */,
 				3E44C59763C9551E38D3A621 /* GlobalsTest.swift */,
 				6106A1228E4AD617DDC7CA59 /* ProgressHUDTest.swift */,
+				6FE0E7710A8CEBDC51CFD959 /* PasswordsCoordinatorTest.swift */,
 			);
 			name = Helpers;
 			path = Helpers;
@@ -555,6 +560,7 @@
 			children = (
 				9AFC87E025B3B556008D6060 /* Services */,
 				DC19400C1E4B39400077E0A3 /* Controllers */,
+				FBD657D6E0BA1E12F6D17D7A /* Coordinators */,
 				DC19400E1E4B3A610077E0A3 /* Helpers */,
 				3005F35224B13BF3000519B5 /* Models */,
 				DC19400F1E4B3A9E0077E0A3 /* Views */,
@@ -592,6 +598,15 @@
 			);
 			name = passUITests;
 			path = passUITests;
+			sourceTree = "<group>";
+		};
+		FBD657D6E0BA1E12F6D17D7A /* Coordinators */ = {
+			isa = PBXGroup;
+			children = (
+				CC6D48908B4508EEEFD2789A /* PasswordsCoordinator.swift */,
+			);
+			name = Coordinators;
+			path = Coordinators;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -951,6 +966,7 @@
 				7E692B0FD55682BF9C160761 /* GlobalsTest.swift in Sources */,
 				900C87F7A9F50CB169DCD861 /* ProgressHUDTest.swift in Sources */,
 				2BBB67F613C1272C47953D12 /* SyncRepositoryIntentTest.swift in Sources */,
+				B6020217C3C613177F40810F /* PasswordsCoordinatorTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1013,6 +1029,7 @@
 				F2137FAFD24CA7E99CA8D79C /* ProgressHUD.swift in Sources */,
 				9CCD52D681C50323299245E1 /* ProgressHUDView.swift in Sources */,
 				6884EBB2E433087BFCE6102F /* SyncRepositoryIntent.swift in Sources */,
+				13C930EBCD4ECBA8EC7A32B5 /* PasswordsCoordinator.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

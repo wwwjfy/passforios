@@ -17,6 +17,7 @@ import UIKit
 
 class PasswordDetailTableViewController: UITableViewController, UIGestureRecognizerDelegate, AlertPresenting, EnvironmentReceiving {
     var environment: AppEnvironment!
+    weak var coordinator: PasswordsCoordinator?
 
     var passwordEntity: PasswordEntity? {
         didSet {
@@ -181,16 +182,16 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
 
     @objc
     private func pressEdit(_: Any?) {
-        performSegue(withIdentifier: "editPasswordSegue", sender: self)
+        guard let password else {
+            return
+        }
+        coordinator?.editPassword(password, from: self)
     }
 
-    @IBAction
-    private func cancelEditPassword(segue _: UIStoryboardSegue) {}
-
-    @IBAction
-    private func saveEditPassword(segue _: UIStoryboardSegue) {
-        if password!.changed != 0 {
-            saveEditPassword(password: password!)
+    func saveEditedPassword(_ password: Password) {
+        self.password = password
+        if password.changed != 0 {
+            saveEditPassword(password: password)
         }
     }
 
@@ -219,8 +220,7 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         }
     }
 
-    @IBAction
-    private func deletePassword(segue _: UIStoryboardSegue) {
+    func deletePassword() {
         Task {
             do {
                 try await passwordStore.delete(passwordEntity: passwordEntity!)
@@ -280,23 +280,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         tableData.append(section)
     }
 
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        environment.inject(into: segue.destination)
-        if segue.identifier == "editPasswordSegue" {
-            if let controller = segue.destination as? UINavigationController {
-                if let editController = controller.viewControllers.first as? EditPasswordTableViewController {
-                    editController.password = password
-                }
-            }
-        } else if segue.identifier == "showRawPasswordSegue" {
-            if let controller = segue.destination as? UINavigationController {
-                if let controller = controller.viewControllers.first as? RawPasswordViewController {
-                    controller.password = password
-                }
-            }
-        }
-    }
-
     @objc
     private func tapMenu(recognizer: UITapGestureRecognizer) {
         if recognizer.state == UIGestureRecognizer.State.ended {
@@ -316,9 +299,6 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
         }
         return true
     }
-
-    @IBAction
-    private func back(segue _: UIStoryboardSegue) {}
 
     func getNextHOTP() {
         guard password != nil, passwordEntity != nil, password?.otpType == .hotp else {
@@ -472,8 +452,8 @@ class PasswordDetailTableViewController: UITableViewController, UIGestureRecogni
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         let section = tableData[indexPath.section]
         if section.type == .misc {
-            if section.item[indexPath.row].title == "ShowRaw".localize() {
-                performSegue(withIdentifier: "showRawPasswordSegue", sender: self)
+            if section.item[indexPath.row].title == "ShowRaw".localize(), let password {
+                coordinator?.showRawPassword(password)
             }
         }
         tableView.deselectRow(at: indexPath, animated: true)

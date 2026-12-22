@@ -14,6 +14,7 @@ import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
+    private var passwordsCoordinator: PasswordsCoordinator?
 
     private var environment: AppEnvironment {
         (UIApplication.shared.delegate as! AppDelegate).environment
@@ -33,6 +34,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         if let rootViewController = window?.rootViewController {
             environment.inject(into: rootViewController)
+            startPasswordsCoordinator(in: rootViewController)
         }
         presentPasscodeLock()
         if let shortcutItem = connectionOptions.shortcutItem, SearchShortcut.matches(shortcutItem) {
@@ -65,6 +67,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_: UIScene) {
         window?.hidePrivacyCover()
+    }
+
+    private func startPasswordsCoordinator(in rootViewController: UIViewController) {
+        passwordsCoordinator = PasswordsCoordinator(passwordsTabIn: rootViewController, environment: environment)
+        passwordsCoordinator?.start()
     }
 
     private func presentPasscodeLock() {

@@ -22,4 +22,9 @@ class RawPasswordViewController: UIViewController {
         rawPasswordTextView.text = password?.plainText
         rawPasswordTextView.textColor = Colors.label
     }
+
+    @IBAction
+    private func back(_: Any) {
+        dismiss(animated: true)
+    }
 }

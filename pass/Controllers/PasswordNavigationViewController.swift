@@ -15,16 +15,11 @@ import PassUI
 import UIKit
 import UserNotifications
 
-extension UIStoryboard {
-    static var passwordNavigationViewController: PasswordNavigationViewController {
-        UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "passwordNavigation") as! PasswordNavigationViewController
-    }
-}
-
 class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
     @IBOutlet var tableView: UITableView!
 
     var environment: AppEnvironment!
+    weak var coordinator: PasswordsCoordinator?
 
     private var passwordStore: PasswordStore {
         environment.passwordStore
@@ -251,9 +246,11 @@ class PasswordNavigationViewController: UIViewController, EnvironmentReceiving {
 
     @objc
     func addPasswordAction(_: Any?) {
-        if shouldPerformSegue(withIdentifier: "addPasswordSegue", sender: self) {
-            performSegue(withIdentifier: "addPasswordSegue", sender: self)
+        guard environment.pgpAgent.isPrepared, passwordStore.isRepositoryOpen else {
+            Utils.alert(title: "CannotAddPassword".localize(), message: "MakeSurePgpAndGitProperlySet.".localize(), controller: self)
+            return
         }
+        coordinator?.addPassword(inFolder: parentPasswordEntity?.path, from: self)
     }
 
     @objc
@@ -333,18 +330,15 @@ extension PasswordNavigationViewController: UITableViewDelegate {
     }
 
     func showDir(in entry: PasswordTableEntry) {
-        let passwordNavigationViewController = UIStoryboard.passwordNavigationViewController
-        environment.inject(into: passwordNavigationViewController)
-        passwordNavigationViewController.parentPasswordEntity = entry.passwordEntity
-        navigationController?.pushViewController(passwordNavigationViewController, animated: true)
+        coordinator?.showFolder(entry.passwordEntity)
     }
 
     func showPasswordDetail(at entry: PasswordTableEntry) {
-        let segueIdentifier = "showPasswordDetail"
-        let sender = entry.passwordEntity
-        if shouldPerformSegue(withIdentifier: segueIdentifier, sender: sender) {
-            performSegue(withIdentifier: segueIdentifier, sender: sender)
+        guard Defaults.isYubiKeyEnabled || environment.pgpAgent.isPrepared else {
+            Utils.alert(title: "CannotShowPassword".localize(), message: "PgpKeyNotSet.".localize(), controller: self)
+            return
         }
+        coordinator?.showPassword(entry.passwordEntity)
     }
 
     func tableView(_: UITableView, estimatedHeightForRowAt _: IndexPath) -> CGFloat {
@@ -361,54 +355,6 @@ extension PasswordNavigationViewController: UITableViewDelegate {
 
     func tableView(_: UITableView, estimatedHeightForHeaderInSection _: Int) -> CGFloat {
         UITableView.automaticDimension
-    }
-}
-
-extension PasswordNavigationViewController {
-    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
-        environment.inject(into: segue.destination)
-        if segue.identifier == "showPasswordDetail" {
-            if let viewController = segue.destination as? PasswordDetailTableViewController {
-                viewController.passwordEntity = sender as? PasswordEntity
-            }
-        } else if segue.identifier == "addPasswordSegue" {
-            if let navController = segue.destination as? UINavigationController,
-               let viewController = navController.topViewController as? AddPasswordTableViewController,
-               let path = parentPasswordEntity?.path {
-                viewController.defaultDirPrefix = "\(path)/"
-            }
-        }
-    }
-
-    override func shouldPerformSegue(withIdentifier identifier: String, sender _: Any?) -> Bool {
-        if identifier == "showPasswordDetail" {
-            guard Defaults.isYubiKeyEnabled || environment.pgpAgent.isPrepared else {
-                Utils.alert(title: "CannotShowPassword".localize(), message: "PgpKeyNotSet.".localize(), controller: self)
-                return false
-            }
-        } else if identifier == "addPasswordSegue" {
-            guard environment.pgpAgent.isPrepared, passwordStore.isRepositoryOpen else {
-                Utils.alert(title: "CannotAddPassword".localize(), message: "MakeSurePgpAndGitProperlySet.".localize(), controller: self)
-                return false
-            }
-        }
-        return true
-    }
-
-    @IBAction
-    private func cancelAddPassword(segue _: UIStoryboardSegue) {}
-
-    @IBAction
-    private func cancelEditPassword(segue _: UIStoryboardSegue) {}
-
-    @IBAction
-    private func saveEditPassword(segue _: UIStoryboardSegue) {}
-
-    @IBAction
-    private func saveAddPassword(segue: UIStoryboardSegue) {
-        if let controller = segue.source as? AddPasswordTableViewController {
-            passwordManager.addPassword(with: controller.password!)
-        }
     }
 }
 

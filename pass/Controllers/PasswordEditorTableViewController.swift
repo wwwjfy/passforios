@@ -39,6 +39,7 @@ protocol PasswordSettingSliderTableViewCellDelegate: AnyObject {
 class PasswordEditorTableViewController: UITableViewController {
     var tableData = [[[PasswordEditorCellKey: Any]]]()
     var password: Password?
+    weak var coordinator: PasswordsCoordinator?
 
     private var navigationItemTitle: String?
 
@@ -262,15 +263,18 @@ class PasswordEditorTableViewController: UITableViewController {
             let alert = UIAlertController(title: "DeletePassword?".localize(), message: nil, preferredStyle: UIAlertController.Style.alert)
             alert.addAction(
                 UIAlertAction(title: "Delete".localize(), style: UIAlertAction.Style.destructive) { [unowned self] _ in
-                    performSegue(withIdentifier: "deletePasswordSegue", sender: self)
+                    didConfirmDeletion()
                 }
             )
             alert.addAction(UIAlertAction.cancel())
             present(alert, animated: true, completion: nil)
         } else if selectedCell == scanQRCodeCell {
-            performSegue(withIdentifier: "showQRScannerSegue", sender: self)
+            coordinator?.scanOTPQRCode(for: self)
         }
     }
+
+    /// Called when the user confirms deleting the password being edited.
+    func didConfirmDeletion() {}
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
@@ -340,18 +344,6 @@ class PasswordEditorTableViewController: UITableViewController {
 
         // reload the additions cell
         additionsCell?.setContent(content: additionsString)
-    }
-
-    override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
-        if segue.identifier == "showQRScannerSegue" {
-            if let navController = segue.destination as? UINavigationController {
-                if let viewController = navController.topViewController as? QRScannerController {
-                    viewController.delegate = self
-                }
-            } else if let viewController = segue.destination as? QRScannerController {
-                viewController.delegate = self
-            }
-        }
     }
 
     func getNamePath() -> (String, String) {
