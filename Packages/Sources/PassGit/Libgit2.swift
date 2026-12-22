@@ -7,11 +7,11 @@
 //
 
 import Foundation
-import PassCore
 
 // libgit2 is built by scripts/libgit2_build.sh into an xcframework holding it, libssh2 and the OpenSSL libcrypto
 // libssh2 needs.
 import Libgit2
+import PassCore
 
 // MARK: - Library lifecycle
 

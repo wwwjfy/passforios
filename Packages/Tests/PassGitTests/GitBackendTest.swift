@@ -6,9 +6,8 @@
 //
 
 import PassCore
-import XCTest
-
 import PassGit
+import XCTest
 
 final class GitBackendTest: XCTestCase {
     private let fileManager = FileManager.default
