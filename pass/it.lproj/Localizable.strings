@@ -360,3 +360,7 @@ per ottenere la sottochiave pubblica e quella privata di criptazione in questo f
   $ gpg --show-keys subkey
 
 Infine, copiarla in una posizione a cui File abbia accesso.";
+
+"General" = "Generali";
+"AboutTitle" = "Informazioni";
+"RecentCommitLog" = "Log dei commit recenti";

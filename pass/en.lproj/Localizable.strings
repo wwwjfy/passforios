@@ -364,3 +364,7 @@ to get the public and the encryption private subkeys in this specific format. Us
   $ gpg --show-keys subkey
 
 Finally, copy them to a location accessible by the Files app.";
+
+"General" = "General";
+"AboutTitle" = "About";
+"RecentCommitLog" = "Recent Commit Log";

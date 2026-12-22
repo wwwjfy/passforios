@@ -17,9 +17,6 @@
 /* Class = "UILabel"; text = "Git Signature"; ObjectID = "87a-xY-AbR"; */
 "87a-xY-AbR.text" = "Firma Git";
 
-/* Class = "UILabel"; text = "Bob Sun"; ObjectID = "8Dc-U9-AVf"; */
-"8Dc-U9-AVf.text" = "Bob Sun";
-
 /* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "9yM-Mg-Cg8"; */
 "9yM-Mg-Cg8.title" = "Indietro";
 
@@ -47,14 +44,8 @@
 /* Class = "UILabel"; text = "SSH Key"; ObjectID = "Ezz-76-a53"; */
 "Ezz-76-a53.text" = "Chiave SSH";
 
-/* Class = "UILabel"; text = "2017/04/04"; ObjectID = "GLC-qL-55P"; */
-"GLC-qL-55P.text" = "04/04/2017";
-
 /* Class = "UILabel"; text = "Off"; ObjectID = "HXb-ZX-HUv"; */
 "HXb-ZX-HUv.text" = "Disattivato";
-
-/* Class = "UIBarButtonItem"; title = "About"; ObjectID = "HhH-eq-XdK"; */
-"HhH-eq-XdK.title" = "Informazioni";
 
 /* Class = "UINavigationItem"; title = "Edit Password"; ObjectID = "Hj9-Iq-kId"; */
 "Hj9-Iq-kId.title" = "Modifica password";
@@ -80,9 +71,6 @@
 /* Class = "UILabel"; text = "Select file ..."; ObjectID = "Ka2-8Z-fwx"; */
 "Ka2-8Z-fwx.text" = "Scegli file ...";
 
-/* Class = "UILabel"; text = "Edit password for baidu.com using Pass for iOS."; ObjectID = "L1p-Dm-Mnh"; */
-"L1p-Dm-Mnh.text" = "Modifica password per baidu.com con Pass per iOS.";
-
 /* Class = "UILabel"; text = "Password"; ObjectID = "LfQ-Af-j2O"; */
 "LfQ-Af-j2O.text" = "Password";
 
@@ -100,9 +88,6 @@
 
 /* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "New-sD-9Z1"; */
 "New-sD-9Z1.title" = "Indietro";
-
-/* Class = "UINavigationItem"; title = "About"; ObjectID = "Pel-JD-Z5x"; */
-"Pel-JD-Z5x.title" = "Informazioni";
 
 /* Class = "UILabel"; text = "Private Key URL"; ObjectID = "Qht-RC-Yeg"; */
 "Qht-RC-Yeg.text" = "URL chiave privata";
@@ -155,12 +140,6 @@
 /* Class = "UITextField"; placeholder = "email"; ObjectID = "YY9-za-MNV"; */
 "YY9-za-MNV.placeholder" = "email";
 
-/* Class = "UINavigationItem"; title = "General"; ObjectID = "aAM-Iw-iBA"; */
-"aAM-Iw-iBA.title" = "Generali";
-
-/* Class = "UINavigationItem"; title = "Recent Commit Log"; ObjectID = "aRM-mj-MAt"; */
-"aRM-mj-MAt.title" = "Log dei commit recenti";
-
 /* Class = "UITableViewSection"; headerTitle = "Password Store Data"; ObjectID = "aVR-FE-jMg"; */
 "aVR-FE-jMg.headerTitle" = "Dati di Password Store";
 
@@ -176,17 +155,11 @@
 /* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "cd7-0l-AZW"; */
 "cd7-0l-AZW.text" = "Chiavi armatura ASCII";
 
-/* Class = "UINavigationItem"; title = "About Repository"; ObjectID = "cjL-hB-P6y"; */
-"cjL-hB-P6y.title" = "Informazioni sul repository";
-
 /* Class = "UILabel"; text = "General"; ObjectID = "dOt-Rj-vWD"; */
 "dOt-Rj-vWD.text" = "Generali";
 
 /* Class = "UILabel"; text = "Public Key URL"; ObjectID = "dWi-eh-7Eq"; */
 "dWi-eh-7Eq.text" = "URL chiave pubblica";
-
-/* Class = "UINavigationItem"; title = "Open Source Components"; ObjectID = "duN-f7-Rak"; */
-"duN-f7-Rak.title" = "Componenti open source";
 
 /* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "eK3-bb-419"; */
 "eK3-bb-419.title" = "Chiave PGP";
@@ -226,9 +199,6 @@
 
 /* Class = "UIViewController"; title = "Raw Password"; ObjectID = "mlB-OK-hLo"; */
 "mlB-OK-hLo.title" = "Password in originale";
-
-/* Class = "UINavigationItem"; title = "Special Thanks"; ObjectID = "oKe-r8-1EF"; */
-"oKe-r8-1EF.title" = "Ringraziamenti speciali";
 
 /* Class = "UILabel"; text = "About"; ObjectID = "oqz-Hr-RAl"; */
 "oqz-Hr-RAl.text" = "Informazioni";

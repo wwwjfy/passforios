@@ -232,66 +232,6 @@
             </objects>
             <point key="canvasLocation" x="2390" y="3510"/>
         </scene>
-        <!--Recent Commit Log-->
-        <scene sceneID="pc3-11-f5B">
-            <objects>
-                <tableViewController storyboardIdentifier="commitLogs" id="Tou-Dd-HI3" customClass="CommitLogsTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="default" rowHeight="54" sectionHeaderHeight="28" estimatedSectionHeaderHeight="-1" sectionFooterHeight="28" estimatedSectionFooterHeight="-1" id="ZfX-el-epa">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <prototypes>
-                            <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="commitLogCell" id="OfB-1N-1Am">
-                                <rect key="frame" x="0.0" y="50" width="390" height="54"/>
-                                <autoresizingMask key="autoresizingMask"/>
-                                <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" tableViewCell="OfB-1N-1Am" id="fh0-au-C6q">
-                                    <rect key="frame" x="0.0" y="0.0" width="390" height="54"/>
-                                    <autoresizingMask key="autoresizingMask"/>
-                                    <subviews>
-                                        <label opaque="NO" userInteractionEnabled="NO" tag="201" contentMode="left" verticalHuggingPriority="251" preservesSuperviewLayoutMargins="YES" text="2017/04/04" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="GLC-qL-55P">
-                                            <rect key="frame" x="93" y="11" width="277" height="15"/>
-                                            <fontDescription key="fontDescription" name=".AppleSystemUIFont" family=".AppleSystemUIFont" pointSize="12"/>
-                                            <color key="textColor" white="0.33333333333333331" alpha="1" colorSpace="calibratedWhite"/>
-                                            <nil key="highlightedColor"/>
-                                        </label>
-                                        <label opaque="NO" userInteractionEnabled="NO" tag="202" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" preservesSuperviewLayoutMargins="YES" text="Edit password for baidu.com using Pass for iOS." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="L1p-Dm-Mnh">
-                                            <rect key="frame" x="20" y="29" width="350" height="14"/>
-                                            <fontDescription key="fontDescription" type="system" pointSize="14"/>
-                                            <nil key="textColor"/>
-                                            <nil key="highlightedColor"/>
-                                        </label>
-                                        <label opaque="NO" userInteractionEnabled="NO" tag="200" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" preservesSuperviewLayoutMargins="YES" text="Bob Sun" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="8Dc-U9-AVf">
-                                            <rect key="frame" x="20" y="11" width="63" height="15"/>
-                                            <fontDescription key="fontDescription" type="system" weight="medium" pointSize="16"/>
-                                            <nil key="textColor"/>
-                                            <nil key="highlightedColor"/>
-                                        </label>
-                                    </subviews>
-                                    <constraints>
-                                        <constraint firstItem="8Dc-U9-AVf" firstAttribute="top" secondItem="fh0-au-C6q" secondAttribute="topMargin" id="1dT-RL-jhj"/>
-                                        <constraint firstItem="L1p-Dm-Mnh" firstAttribute="leading" secondItem="fh0-au-C6q" secondAttribute="leadingMargin" id="8pY-Pm-qCp"/>
-                                        <constraint firstAttribute="bottomMargin" secondItem="L1p-Dm-Mnh" secondAttribute="bottom" id="9eJ-Ui-jwc"/>
-                                        <constraint firstItem="GLC-qL-55P" firstAttribute="bottom" secondItem="8Dc-U9-AVf" secondAttribute="bottom" id="J42-q1-fgm"/>
-                                        <constraint firstItem="L1p-Dm-Mnh" firstAttribute="top" secondItem="8Dc-U9-AVf" secondAttribute="bottom" constant="3" id="POO-2y-jTe"/>
-                                        <constraint firstItem="8Dc-U9-AVf" firstAttribute="leading" secondItem="fh0-au-C6q" secondAttribute="leadingMargin" id="QhN-qU-XQI"/>
-                                        <constraint firstItem="GLC-qL-55P" firstAttribute="leading" secondItem="8Dc-U9-AVf" secondAttribute="trailing" constant="10" id="c0m-Ek-fgR"/>
-                                        <constraint firstAttribute="trailingMargin" secondItem="GLC-qL-55P" secondAttribute="trailing" id="fVZ-IO-EuO"/>
-                                        <constraint firstAttribute="trailingMargin" secondItem="L1p-Dm-Mnh" secondAttribute="trailing" id="fg0-Ee-sVU"/>
-                                        <constraint firstAttribute="topMargin" secondItem="GLC-qL-55P" secondAttribute="top" id="iTJ-Ur-uyf"/>
-                                    </constraints>
-                                </tableViewCellContentView>
-                            </tableViewCell>
-                        </prototypes>
-                        <connections>
-                            <outlet property="dataSource" destination="Tou-Dd-HI3" id="e7Z-Ot-QFH"/>
-                            <outlet property="delegate" destination="Tou-Dd-HI3" id="uOc-cq-8aH"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="Recent Commit Log" id="aRM-mj-MAt"/>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="dk5-pb-UNe" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="6989.8550724637689" y="1495.9239130434785"/>
-        </scene>
         <!--Git Server-->
         <scene sceneID="Obl-ql-ILG">
             <objects>
@@ -859,27 +799,6 @@ Secret Question 1: What is your childhood best friend's most bizarre superhero f
             </objects>
             <point key="canvasLocation" x="6082.608695652174" y="632.60869565217399"/>
         </scene>
-        <!--About Repository-->
-        <scene sceneID="u1v-BP-jaG">
-            <objects>
-                <tableViewController storyboardIdentifier="aboutRepository" id="RcF-UZ-Tde" customClass="AboutRepositoryTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="static" style="insetGrouped" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="18" estimatedSectionHeaderHeight="-1" sectionFooterHeight="18" estimatedSectionFooterHeight="-1" id="N9j-TZ-iRz">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <sections/>
-                        <connections>
-                            <outlet property="dataSource" destination="RcF-UZ-Tde" id="6CM-db-c3d"/>
-                            <outlet property="delegate" destination="RcF-UZ-Tde" id="cb8-q4-IKM"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="About Repository" id="cjL-hB-P6y">
-                        <barButtonItem key="backBarButtonItem" title="About" id="HhH-eq-XdK"/>
-                    </navigationItem>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="2jy-oC-WQa" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="5860.8695652173919" y="1495.9239130434785"/>
-        </scene>
         <!--SSH Key-->
         <scene sceneID="7pC-mh-aE6">
             <objects>
@@ -972,25 +891,6 @@ Secret Question 1: What is your childhood best friend's most bizarre superhero f
                 <placeholder placeholderIdentifier="IBFirstResponder" id="eY3-aM-BJB" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="6990" y="2239"/>
-        </scene>
-        <!--General-->
-        <scene sceneID="fho-xr-1Ah">
-            <objects>
-                <tableViewController storyboardIdentifier="generalSettings" id="ljx-el-KZL" customClass="GeneralSettingsTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="static" style="insetGrouped" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="18" estimatedSectionHeaderHeight="-1" sectionFooterHeight="18" estimatedSectionFooterHeight="-1" id="G4A-0X-Zjh">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <sections/>
-                        <connections>
-                            <outlet property="dataSource" destination="ljx-el-KZL" id="Hkh-wI-19b"/>
-                            <outlet property="delegate" destination="ljx-el-KZL" id="suq-rR-a60"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="General" largeTitleDisplayMode="never" id="aAM-Iw-iBA"/>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="j75-mg-v75" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="4752.1739130434789" y="1495.9239130434785"/>
         </scene>
         <!--Advanced-->
         <scene sceneID="ipZ-fd-H8e">
@@ -1126,63 +1026,6 @@ Secret Question 1: What is your childhood best friend's most bizarre superhero f
                 <placeholder placeholderIdentifier="IBFirstResponder" id="adh-5o-YYB" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="4752.1739130434789" y="5331.521739130435"/>
-        </scene>
-        <!--About-->
-        <scene sceneID="f2e-C6-oxy">
-            <objects>
-                <tableViewController storyboardIdentifier="about" id="ZcQ-fs-QEW" customClass="AboutTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="static" style="insetGrouped" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="18" estimatedSectionHeaderHeight="-1" sectionFooterHeight="18" estimatedSectionFooterHeight="-1" id="lgX-PP-fpo">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <sections/>
-                        <connections>
-                            <outlet property="dataSource" destination="ZcQ-fs-QEW" id="P1E-c6-ZLb"/>
-                            <outlet property="delegate" destination="ZcQ-fs-QEW" id="GET-cd-P5Q"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="About" largeTitleDisplayMode="never" id="Pel-JD-Z5x"/>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="FCD-7i-hMu" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="4752.1739130434789" y="6499.7282608695659"/>
-        </scene>
-        <!--Open Source Components-->
-        <scene sceneID="UFV-eK-lKM">
-            <objects>
-                <tableViewController storyboardIdentifier="openSourceComponents" id="yb5-mG-DI8" customClass="OpenSourceComponentsTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="static" style="insetGrouped" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="18" estimatedSectionHeaderHeight="-1" sectionFooterHeight="18" estimatedSectionFooterHeight="-1" id="cOA-yg-82R">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <sections/>
-                        <connections>
-                            <outlet property="dataSource" destination="yb5-mG-DI8" id="F7k-27-4pE"/>
-                            <outlet property="delegate" destination="yb5-mG-DI8" id="3cg-Q8-PH5"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="Open Source Components" id="duN-f7-Rak"/>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="AWL-FF-UWb" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="5860.8695652173919" y="6187.5000000000009"/>
-        </scene>
-        <!--Special Thanks-->
-        <scene sceneID="FNS-LJ-tzc">
-            <objects>
-                <tableViewController storyboardIdentifier="specialThanks" id="NEk-KW-Ogp" customClass="SpecialThanksTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="static" style="insetGrouped" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="18" estimatedSectionHeaderHeight="-1" sectionFooterHeight="18" estimatedSectionFooterHeight="-1" id="uG9-rr-A6j">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <sections/>
-                        <connections>
-                            <outlet property="dataSource" destination="NEk-KW-Ogp" id="rvE-X4-Y5A"/>
-                            <outlet property="delegate" destination="NEk-KW-Ogp" id="t0u-jo-vLh"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="Special Thanks" id="oKe-r8-1EF"/>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="Z6I-8E-8pB" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="5860.8695652173919" y="7021.467391304348"/>
         </scene>
         <!--PGP Key-->
         <scene sceneID="Jmv-A6-Wr1">
@@ -1558,7 +1401,6 @@ Secret Question 1: What is your childhood best friend's most bizarre superhero f
                     </navigationBar>
                     <nil name="viewControllers"/>
                     <connections>
-                        <segue destination="ljx-el-KZL" kind="relationship" relationship="rootViewController" id="yqd-o3-osr"/>
                     </connections>
                 </navigationController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="5oJ-VM-g5J" userLabel="First Responder" sceneMemberID="firstResponder"/>

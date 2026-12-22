@@ -7,6 +7,7 @@
 
 import PassServices
 import PassStorage
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -35,8 +36,7 @@ final class SettingsCoordinatorTest: XCTestCase {
 
         let settings = try XCTUnwrap(coordinator.navigationController?.viewControllers.first as? SettingsTableViewController)
         XCTAssertTrue(settings.coordinator === coordinator)
-        let general = try XCTUnwrap(descendants(of: coordinator.splitViewController).compactMap { $0 as? GeneralSettingsTableViewController }.first)
-        XCTAssertTrue(general.coordinator === coordinator)
+        XCTAssertEqual(descendants(of: coordinator.splitViewController).compactMap { $0 as? UIHostingController<GeneralSettingsView> }.count, 1)
     }
 
     func testFindsNoSettingsTabElsewhere() {
@@ -48,7 +48,7 @@ final class SettingsCoordinatorTest: XCTestCase {
 
         coordinator.showGeneralSettings()
         settle(coordinator)
-        try assertShows(GeneralSettingsTableViewController.self, coordinator)
+        try assertShows(UIHostingController<GeneralSettingsView>.self, coordinator)
         coordinator.showGitRepositorySettings()
         settle(coordinator)
         try assertShows(GitRepositorySettingsTableViewController.self, coordinator)
@@ -57,7 +57,7 @@ final class SettingsCoordinatorTest: XCTestCase {
         try assertShows(AdvancedSettingsTableViewController.self, coordinator)
         coordinator.showAbout()
         settle(coordinator)
-        try assertShows(AboutTableViewController.self, coordinator)
+        try assertShows(UIHostingController<AboutView>.self, coordinator)
     }
 
     func testShowsThePGPKeyImportForms() throws {
@@ -152,13 +152,13 @@ final class SettingsCoordinatorTest: XCTestCase {
         let coordinator = try makeCoordinator()
         coordinator.showAbout()
         settle(coordinator)
-        let about = try assertShows(AboutTableViewController.self, coordinator)
+        let about = try assertShows(UIHostingController<AboutView>.self, coordinator)
 
         for (page, expected) in [
-            (SettingsCoordinator.Page.openSourceComponents, OpenSourceComponentsTableViewController.self as UIViewController.Type),
-            (.specialThanks, SpecialThanksTableViewController.self),
-            (.aboutRepository, AboutRepositoryTableViewController.self),
-            (.commitLogs, CommitLogsTableViewController.self),
+            (SettingsCoordinator.Page.openSourceComponents, UIHostingController<OpenSourceComponentsView>.self as UIViewController.Type),
+            (.specialThanks, UIHostingController<SpecialThanksView>.self),
+            (.aboutRepository, UIHostingController<AboutRepositoryView>.self),
+            (.commitLogs, UIHostingController<CommitLogsView>.self),
         ] {
             coordinator.show(page, from: about)
             settle(coordinator)

@@ -5,7 +5,12 @@
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import MessageUI
+import PassCore
 import PassServices
+import PassUI
+import SafariServices
+import SwiftUI
 import UIKit
 
 /// A screen of the Settings tab that asks the coordinator to show other screens.
@@ -23,13 +28,13 @@ protocol SaveReporting: AnyObject {
 /// Shows the screens of the Settings tab: the detail screens next to the settings list, the PGP and SSH key import
 /// forms, the git signature form and the screens below General and About.
 @MainActor
-final class SettingsCoordinator {
+final class SettingsCoordinator: NSObject {
     enum KeyImportForm {
         case url, armor, file
     }
 
     /// Screens pushed from a static table.
-    enum Page: String {
+    enum Page {
         case aboutRepository, commitLogs, openSourceComponents, specialThanks
     }
 
@@ -41,6 +46,7 @@ final class SettingsCoordinator {
         self.splitViewController = splitViewController
         self.environment = environment
         self.storyboard = storyboard
+        super.init()
     }
 
     /// Finds the Settings tab's split view controller among the children of `rootViewController`.
@@ -63,15 +69,17 @@ final class SettingsCoordinator {
         navigationController?.viewControllers.first as? SettingsTableViewController
     }
 
-    /// Takes over the screens the storyboard already built: the settings list and the first detail screen.
+    /// Takes over the settings list the storyboard already built and shows General next to it.
     func start() {
         Self.descendants(of: splitViewController)
             .compactMap { $0 as? SettingsCoordinated }
             .forEach { $0.coordinator = self }
+        (splitViewController.viewControllers.dropFirst().first as? UINavigationController)?
+            .setViewControllers([makeGeneralSettings()], animated: false)
     }
 
     func showGeneralSettings() {
-        showDetail(instantiate("generalSettings"))
+        showDetail(makeGeneralSettings())
     }
 
     /// Shows the git server form; after a clone the settings list shows the new server.
@@ -89,7 +97,9 @@ final class SettingsCoordinator {
     }
 
     func showAbout() {
-        showDetail(instantiate("about"))
+        showDetail(host { [weak self] source in
+            AboutView(open: { self?.open($0) }, show: { page in source().map { self?.show(page, from: $0) } })
+        })
     }
 
     /// Shows a PGP key import form; the settings list imports the keys it reads.
@@ -130,7 +140,47 @@ final class SettingsCoordinator {
     }
 
     func show(_ page: Page, from source: UIViewController) {
-        source.show(instantiate(page.rawValue), sender: source)
+        let passwordStore = environment.passwordStore
+        let viewController =
+            switch page {
+            case .aboutRepository:
+                host { [weak self] source in
+                    AboutRepositoryView(model: AboutRepositoryModel(passwordStore: passwordStore)) {
+                        source().map { self?.show(.commitLogs, from: $0) }
+                    }
+                }
+            case .commitLogs:
+                host { _ in CommitLogsView(model: CommitLogsModel(passwordStore: passwordStore)) }
+            case .openSourceComponents:
+                host { [weak self] _ in OpenSourceComponentsView { self?.open($0) } }
+            case .specialThanks:
+                host { [weak self] _ in SpecialThanksView { self?.open($0) } }
+            }
+        source.show(viewController, sender: source)
+    }
+
+    /// Opens a web page in Safari or writes an email to a `mailto:` address (copied when Mail is not set up).
+    func open(_ link: URL) {
+        switch link.scheme {
+        case "mailto":
+            let components = URLComponents(url: link, resolvingAgainstBaseURL: false)
+            let recipient = components?.path ?? ""
+            guard MFMailComposeViewController.canSendMail() else {
+                Utils.copyToPasteboard(textToCopy: recipient)
+                Utils.alert(title: "CannotOpenMail".localize(), message: "CopiedEmail".localize(recipient), controller: presenter)
+                return
+            }
+            let mail = MFMailComposeViewController()
+            mail.mailComposeDelegate = self
+            mail.setToRecipients([recipient])
+            mail.setSubject(components?.queryItems?.first?.value ?? "")
+            mail.setMessageBody("", isHTML: false)
+            presenter.present(mail, animated: true)
+        case "http", "https":
+            presenter.present(SFSafariViewController(url: link), animated: true)
+        default:
+            break
+        }
     }
 
     /// Pushes the key QR code scanner onto `form`; scanned codes go to `form`.
@@ -162,6 +212,30 @@ final class SettingsCoordinator {
         gitRepository.show(form, sender: gitRepository)
     }
 
+    private func makeGeneralSettings() -> UIViewController {
+        let model = GeneralSettingsModel(environment: environment)
+        return host { [weak self] source in
+            GeneralSettingsView(model: model) { source().map { self?.show(.aboutRepository, from: $0) } }
+        }
+    }
+
+    /// Hosts a SwiftUI screen; `content` gets the hosting controller, to show further screens from it.
+    private func host(_ content: (_ source: @escaping () -> UIViewController?) -> some View) -> UIViewController {
+        weak var hostingController: UIViewController?
+        let host = UIHostingController(rootView: content { hostingController })
+        hostingController = host
+        return host
+    }
+
+    /// Presents on top of the Settings tab, or on top of what it already presents.
+    private var presenter: UIViewController {
+        var presenter: UIViewController = splitViewController
+        while let presented = presenter.presentedViewController, !presented.isBeingDismissed {
+            presenter = presented
+        }
+        return presenter
+    }
+
     private func showDetail(_ viewController: UIViewController) {
         let container = UINavigationController(rootViewController: viewController)
         settings?.showDetailViewController(container, sender: settings)
@@ -186,5 +260,11 @@ final class SettingsCoordinator {
 
     private static func descendants(of viewController: UIViewController) -> [UIViewController] {
         [viewController] + viewController.children.flatMap(descendants(of:))
+    }
+}
+
+extension SettingsCoordinator: @MainActor MFMailComposeViewControllerDelegate {
+    func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith _: MFMailComposeResult, error _: Error?) {
+        controller.dismiss(animated: true)
     }
 }
