@@ -10,7 +10,7 @@ import XCTest
 
 extension XCTestCase {
     /// Async variant of `XCTAssertThrowsError`.
-    nonisolated(nonsending) func assertThrowsError(_ body: nonisolated(nonsending)() async throws -> some Any, check: (Error) -> Void, file: StaticString = #filePath, line: UInt = #line) async {
+    nonisolated(nonsending) func assertThrowsError(_ body: nonisolated(nonsending) () async throws -> some Any, check: (Error) -> Void, file: StaticString = #filePath, line: UInt = #line) async {
         do {
             _ = try await body()
             XCTFail("Expected an error", file: file, line: line)

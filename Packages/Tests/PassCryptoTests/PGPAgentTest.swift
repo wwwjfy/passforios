@@ -98,36 +98,46 @@ final class PGPAgentTest: XCTestCase {
     func testNoPrivateKey() async throws {
         try KeyFileManager(keyType: PGPKey.PUBLIC, keyPath: "", keyHandler: keychain.add).importKey(from: RSA2048.publicKey)
         XCTAssertFalse(pgpAgent.isPrepared)
-        await assertThrowsError({ try await pgpAgent.initKeys() }, check: {
+        await assertThrowsError {
+            try await pgpAgent.initKeys()
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.keyImport)
-        })
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint) }, check: {
+        }
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint)
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.keyImport)
-        })
+        }
     }
 
     func testInterchangePublicAndPrivateKey() async throws {
         try importKeys(RSA2048.privateKey, RSA2048.publicKey)
         XCTAssert(pgpAgent.isPrepared)
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint) }, check: {
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint)
+        } check: {
             XCTAssert($0.localizedDescription.contains("gopenpgp: unable to add locked key to a keyring"))
-        })
+        }
     }
 
     func testIncompatibleKeyTypes() async throws {
         try importKeys(ED25519.publicKey, RSA2048.privateKey)
         XCTAssert(pgpAgent.isPrepared)
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint, encryptKeyID: RSA2048.fingerprint) }, check: {
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint, encryptKeyID: RSA2048.fingerprint)
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.keyExpiredOrIncompatible)
-        })
+        }
     }
 
     func testCorruptedKey() async throws {
         try importKeys(RSA2048.publicKey.replacingOccurrences(of: "1", with: ""), RSA2048.privateKey)
         XCTAssert(pgpAgent.isPrepared)
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint) }, check: {
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint)
+        } check: {
             XCTAssertEqual($0 as? AppError, .keyImport)
-        })
+        }
     }
 
     func testEmptyArmoredKey() async throws {
@@ -136,15 +146,21 @@ final class PGPAgentTest: XCTestCase {
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n-----END PGP PRIVATE KEY BLOCK-----\n"
         )
         XCTAssert(pgpAgent.isPrepared)
-        await assertThrowsError({ try await pgpAgent.initKeys() }, check: {
+        await assertThrowsError {
+            try await pgpAgent.initKeys()
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.keyImport)
-        })
-        await assertThrowsError({ try await pgpAgent.getShortKeyID() }, check: {
+        }
+        await assertThrowsError {
+            try await pgpAgent.getShortKeyID()
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.keyImport)
-        })
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint) }, check: {
+        }
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint)
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.keyImport)
-        })
+        }
     }
 
     func testTruncatedKey() async throws {
@@ -153,9 +169,11 @@ final class PGPAgentTest: XCTestCase {
             String(RSA2048.privateKey.prefix(300)) + "\n-----END PGP PRIVATE KEY BLOCK-----\n"
         )
         XCTAssert(pgpAgent.isPrepared)
-        await assertThrowsError({ try await pgpAgent.getShortKeyID() }, check: {
+        await assertThrowsError {
+            try await pgpAgent.getShortKeyID()
+        } check: {
             XCTAssertEqual($0 as? AppError, .keyImport)
-        })
+        }
     }
 
     func testUnsupportedStoredKeyIsReportedAndKept() async throws {
@@ -163,15 +181,21 @@ final class PGPAgentTest: XCTestCase {
         try importKeys(key.publicKey, key.privateKey)
         let provider = TestPassphraseProvider { _ in key.passphrase }
 
-        await assertThrowsError({ try await pgpAgent.initKeys() }, check: {
+        await assertThrowsError {
+            try await pgpAgent.initKeys()
+        } check: {
             XCTAssertEqual($0 as? AppError, .pgpKeyNotSupported)
-        })
-        await assertThrowsError({ try await pgpAgent.encrypt(plainData: testData) }, check: {
+        }
+        await assertThrowsError {
+            try await pgpAgent.encrypt(plainData: testData)
+        } check: {
             XCTAssertEqual($0 as? AppError, .pgpKeyNotSupported)
-        })
-        await assertThrowsError({ try await pgpAgent.decrypt(encryptedData: testData, passphraseProvider: provider) }, check: {
+        }
+        await assertThrowsError {
+            try await pgpAgent.decrypt(encryptedData: testData, passphraseProvider: provider)
+        } check: {
             XCTAssertEqual($0 as? AppError, .pgpKeyNotSupported)
-        })
+        }
 
         XCTAssertEqual(provider.requests, [])
         XCTAssertEqual(keychain.get(for: PGPKey.PUBLIC.getKeychainKey()), key.publicKey)
@@ -215,9 +239,11 @@ final class PGPAgentTest: XCTestCase {
         ]
 
         for pair in unreadablePairs {
-            await assertThrowsError({ try await pgpAgent.importKeys(publicArmoredKey: pair.publicKey, privateArmoredKey: pair.privateKey) }, check: {
+            await assertThrowsError {
+                try await pgpAgent.importKeys(publicArmoredKey: pair.publicKey, privateArmoredKey: pair.privateKey)
+            } check: {
                 XCTAssertEqual($0 as? AppError, pair.error)
-            })
+            }
         }
 
         XCTAssertEqual(keychain.get(for: PGPKey.PUBLIC.getKeychainKey()), RSA2048.publicKey)
@@ -265,9 +291,11 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(decrypted, testData)
         keychain.removeContent(for: PGPKey.PUBLIC.getKeychainKey())
         keychain.removeContent(for: PGPKey.PRIVATE.getKeychainKey())
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint) }, check: {
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint)
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.keyImport)
-        })
+        }
     }
 
     func testNoDecryptionWithIncorrectPassphrase() async throws {
@@ -282,9 +310,11 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(correctPassphrase.requests.count, 1)
 
         // Provide the wrong passphrase.
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint, passphraseProvider: incorrectPassphrase) }, check: {
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: RSA2048.fingerprint, passphraseProvider: incorrectPassphrase)
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.wrongPassphrase)
-        })
+        }
         XCTAssertEqual(incorrectPassphrase.requests.count, 1)
 
         // Ask for the passphrase because the previous decryption has failed.
@@ -328,9 +358,11 @@ final class PGPAgentTest: XCTestCase {
         let correctPassphrase = TestPassphraseProvider { _ in requestPGPKeyPassphrase(keyID: RSA2048.fingerprint) }
 
         settings.isRememberPGPPassphraseOn = false
-        await assertThrowsError({ try await basicEncryptDecrypt(using: pgpAgent, keyID: keyID, passphraseProvider: incorrectPassphrase) }, check: {
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: keyID, passphraseProvider: incorrectPassphrase)
+        } check: {
             XCTAssertEqual($0 as! AppError, AppError.wrongPassphrase)
-        })
+        }
         XCTAssertEqual(incorrectPassphrase.requests, [TestPassphraseProvider.Request(request: .pgpKey(keyID: keyID), prefill: nil)])
         XCTAssertNil(keychain.get(for: passphraseKey))
 

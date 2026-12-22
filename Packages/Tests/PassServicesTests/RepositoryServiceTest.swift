@@ -39,9 +39,21 @@ final class RepositoryServiceTest: XCTestCase {
         XCTAssertFalse(repository.isOpen)
         let numberOfCommits = await repository.numberOfCommits
         XCTAssertNil(numberOfCommits)
-        await assertThrowsError({ try await repository.localCommits() }, check: { XCTAssertEqual($0 as? AppError, .repositoryNotSet) })
-        await assertThrowsError({ try await repository.reset() }, check: { XCTAssertEqual($0 as? AppError, .repositoryNotSet) })
-        await assertThrowsError({ try await repository.save(Data(), at: "a.gpg", message: "message") }, check: { XCTAssertEqual($0 as? AppError, .repositoryNotSet) })
+        await assertThrowsError {
+            try await repository.localCommits()
+        } check: {
+            XCTAssertEqual($0 as? AppError, .repositoryNotSet)
+        }
+        await assertThrowsError {
+            try await repository.reset()
+        } check: {
+            XCTAssertEqual($0 as? AppError, .repositoryNotSet)
+        }
+        await assertThrowsError {
+            try await repository.save(Data(), at: "a.gpg", message: "message")
+        } check: {
+            XCTAssertEqual($0 as? AppError, .repositoryNotSet)
+        }
         XCTAssertFalse(repository.exists)
     }
 
@@ -81,7 +93,11 @@ final class RepositoryServiceTest: XCTestCase {
         try await clone(into: repository)
         let missingRemoteURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
 
-        await assertThrowsError({ try await clone(into: repository, from: missingRemoteURL) }, check: { _ in })
+        await assertThrowsError {
+            try await clone(into: repository, from: missingRemoteURL)
+        } check: {
+            _ in
+        }
 
         XCTAssertFalse(repository.exists)
         XCTAssertFalse(repository.isOpen)

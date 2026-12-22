@@ -22,7 +22,7 @@ final class PasswordStoreTest: XCTestCase {
     private let localRepoURL: URL = Globals.sharedContainerURL.appendingPathComponent("Library/password-store-test/")
 
     private var environment: AppEnvironment!
-    private var passwordStore: PasswordStore! = nil
+    private var passwordStore: PasswordStore!
 
     override func setUp() async throws {
         try await super.setUp()
@@ -202,9 +202,11 @@ final class PasswordStoreTest: XCTestCase {
         _ = try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "foobar"))
         let numLocalCommitsBefore = await passwordStore.numberOfLocalCommits
 
-        await assertThrowsError({ try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "other")) }, check: { error in
+        await assertThrowsError {
+            try await passwordStore.add(password: Password(name: "test", path: "test.gpg", plainText: "other"))
+        } check: { error in
             XCTAssertEqual(error as? AppError, .passwordDuplicated)
-        })
+        }
 
         let decrypted = try await decrypt(path: "test.gpg")
         XCTAssertEqual(decrypted.plainText, "foobar")
@@ -308,10 +310,12 @@ final class PasswordStoreTest: XCTestCase {
         let events = passwordStore.events()
 
         let entity = passwordStore.fetchPasswordEntity(with: "personal")
-        await assertThrowsError({ try await passwordStore.delete(passwordEntity: entity!) }, check: { error in
+        await assertThrowsError {
+            try await passwordStore.delete(passwordEntity: entity!)
+        } check: { error in
             XCTAssertTrue(error is AppError, "Unexpected error type: \(type(of: error))")
             XCTAssertEqual(error as? AppError, .cannotDeleteNonEmptyDirectory)
-        })
+        }
 
         XCTAssertNotNil(passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: localRepoURL.appendingPathComponent("personal/github.com.gpg").path))
@@ -398,10 +402,12 @@ final class PasswordStoreTest: XCTestCase {
         let directoryEntity = passwordStore.fetchPasswordEntity(with: "personal")!
         let editedPassword = Password(name: "new name", path: "new name", plainText: "")
         editedPassword.changed = PasswordChange.path.rawValue
-        await assertThrowsError({ try await passwordStore.edit(passwordEntity: directoryEntity, password: editedPassword) }, check: { error in
+        await assertThrowsError {
+            try await passwordStore.edit(passwordEntity: directoryEntity, password: editedPassword)
+        } check: { error in
             XCTAssertTrue(error is AppError, "Unexpected error type: \(type(of: error))")
             XCTAssertEqual(error as? AppError, .other(message: "Cannot edit a directory"))
-        })
+        }
 
         XCTAssertNotNil(passwordStore.fetchPasswordEntity(with: "personal"))
         let numberOfCommits = await passwordStore.numberOfCommits
