@@ -12,7 +12,7 @@ import XCTest
 enum TestModeApp {
     static let passwords = [
         "github.gpg": "github-secret\nusername: octocat\nurl: https://github.com",
-        "email/work.gpg": "work-secret\nusername: alice@example.com",
+        "email/work.gpg": "work-secret\nusername: alice@example.com\nurl: https://login.example.com/accounts/sign-in/continue?redirect=%2Fdashboard%2Fsettings%2Fsecurity",
     ]
 
     static func launch() throws -> XCUIApplication {

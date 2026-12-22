@@ -554,6 +554,7 @@ private struct PasswordFieldRow: View {
                         .foregroundStyle(.secondary)
                     content
                 }
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }

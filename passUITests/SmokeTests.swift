@@ -62,6 +62,19 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(titleCell.images.firstMatch.exists)
     }
 
+    /// Centered lines would leave the left edge of the wrapped URL's last line blank.
+    func testWrappedFieldValueIsLeftAligned() throws {
+        entry("email").tap()
+        entry("work").tap()
+        let url = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'https://login.example.com'")).firstMatch
+        url.waitToExist()
+        XCTAssertGreaterThan(url.frame.height, 2 * app.staticTexts["alice@example.com"].frame.height)
+
+        let image = try XCTUnwrap(url.screenshot().image.cgImage)
+        let lastLine = CGRect(x: 0, y: image.height * 4 / 5, width: image.width / 10, height: image.height / 5)
+        XCTAssertTrue(try hasInk(in: image, rect: lastLine))
+    }
+
     func testAddPasswordCancel() {
         app.navigationBars["Password Store"].buttons["add"].tap()
         let cancel = app.navigationBars.buttons["Cancel"]
@@ -383,6 +396,18 @@ final class SmokeTests: XCTestCase {
     /// List rows carry a sync marker and, after a comma, the folder or the number of entries ("↻ email, 1").
     private func entry(_ name: String) -> XCUIElement {
         app.collectionViews.buttons.matching(NSPredicate(format: "label ENDSWITH %@ OR label CONTAINS %@", " " + name, " " + name + ",")).firstMatch
+    }
+
+    private func hasInk(in image: CGImage, rect: CGRect) throws -> Bool {
+        let cropped = try XCTUnwrap(image.cropping(to: rect))
+        let width = cropped.width, height = cropped.height
+        var gray = [UInt8](repeating: 255, count: width * height)
+        let context = try XCTUnwrap(CGContext(
+            data: &gray, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.draw(cropped, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return gray.contains { $0 < 128 }
     }
 
     private func dismissAlert() {
