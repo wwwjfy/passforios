@@ -23,7 +23,7 @@ final class ProgressHUDView: UIView {
     private static let ringSize: CGFloat = 48
 
     let panel = UIVisualEffectView()
-    /// `nil` follows the system appearance and lets touches through.
+    /// `nil` follows the system appearance.
     var appearance: ProgressAppearance?
 
     var status: String {
@@ -75,7 +75,7 @@ final class ProgressHUDView: UIView {
         }
 
         updateColors()
-        updateInteraction()
+        updateAccessibilityLabels()
     }
 
     /// Fades the content rather than the panel, because a translucent `UIVisualEffectView` loses its blur.
@@ -106,20 +106,14 @@ final class ProgressHUDView: UIView {
         dimmingView.backgroundColor = appearance == nil ? .clear : .black.withAlphaComponent(0.4)
     }
 
-    private func updateInteraction() {
-        let isBlocking = appearance != nil
-        isUserInteractionEnabled = isBlocking
-        accessibilityViewIsModal = isBlocking
-
-        // When blocking, VoiceOver reads the status wherever the user touches.
-        dimmingView.isAccessibilityElement = isBlocking
-        panel.isAccessibilityElement = !isBlocking
-        for view in [dimmingView, panel] {
-            view.accessibilityLabel = status.components(separatedBy: .newlines).joined(separator: " ")
-        }
+    private func updateAccessibilityLabels() {
+        dimmingView.accessibilityLabel = status.components(separatedBy: .newlines).joined(separator: " ")
     }
 
     private func setUpViews() {
+        // The overlay blocks touches, so VoiceOver reads the status wherever the user touches.
+        accessibilityViewIsModal = true
+        dimmingView.isAccessibilityElement = true
         dimmingView.frame = bounds
         dimmingView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(dimmingView)

@@ -77,19 +77,17 @@ final class ProgressHUDTest: XCTestCase {
         XCTAssertGreaterThan(panel.bounds.height, 100)
     }
 
-    func testBlocksTouchesOnceAnAppearanceIsSet() throws {
+    func testBlocksTouchesWhetherOrNotAnAppearanceIsSet() throws {
         let center = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
         let corner = CGPoint(x: 20, y: 20)
 
         hud.show(status: "Loading")
-        XCTAssertIdentical(window.hitTest(center, with: nil), button)
+        try assertBlocks([center, corner])
+        XCTAssertTrue(try XCTUnwrap(overlay).accessibilityViewIsModal)
 
         hud.setAppearance(.dark)
         hud.show(status: "Loading")
-        for point in [center, corner] {
-            let hit = try XCTUnwrap(window.hitTest(point, with: nil))
-            XCTAssertTrue(hit.isDescendant(of: try XCTUnwrap(overlay)))
-        }
+        try assertBlocks([center, corner])
     }
 
     func testDismissUnblocksAndRunsCompletion() async {
@@ -168,6 +166,14 @@ final class ProgressHUDTest: XCTestCase {
 
         hud.showProgress(0.1, status: "Pulling")
         XCTAssertEqual(announcements, ["Password Copied\nCounter Updated", "Pulling"])
+    }
+
+    private func assertBlocks(_ points: [CGPoint], file: StaticString = #filePath, line: UInt = #line) throws {
+        let overlay = try XCTUnwrap(overlay, file: file, line: line)
+        for point in points {
+            let hit = try XCTUnwrap(window.hitTest(point, with: nil), file: file, line: line)
+            XCTAssertTrue(hit.isDescendant(of: overlay), file: file, line: line)
+        }
     }
 
     private func dismiss() async {

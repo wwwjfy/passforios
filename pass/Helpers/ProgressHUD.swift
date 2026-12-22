@@ -42,7 +42,7 @@ final class ProgressHUD: ProgressPresenting {
             .last { $0.isKeyWindow && !$0.isHidden && $0.alpha > 0 && $0.windowLevel == .normal }
     }
 
-    /// Until this is called, the HUD follows the system appearance and lets touches through.
+    /// Until this is called, the HUD follows the system appearance.
     func setAppearance(_ appearance: ProgressAppearance) {
         overlay.appearance = appearance
     }
