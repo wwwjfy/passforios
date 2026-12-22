@@ -13,7 +13,7 @@ import XCTest
 @testable import PassStorage
 
 final class PasswordEntityTest: CoreDataTestCase {
-    func testFetchAll() throws {
+    func testFetchAll() {
         let context = controller.viewContext()
         let expectedCount = 5
         (0 ..< expectedCount).forEach { index in
@@ -26,7 +26,7 @@ final class PasswordEntityTest: CoreDataTestCase {
         PasswordEntity.deleteAll(in: context)
     }
 
-    func testTotalNumber() throws {
+    func testTotalNumber() {
         let context = controller.viewContext()
         PasswordEntity.insert(name: "1", path: "path1", isDir: false, into: context)
         PasswordEntity.insert(name: "2", path: "path2", isDir: false, into: context)
@@ -35,7 +35,7 @@ final class PasswordEntityTest: CoreDataTestCase {
         PasswordEntity.deleteAll(in: context)
     }
 
-    func testFetchUnsynced() throws {
+    func testFetchUnsynced() {
         let context = controller.viewContext()
         let syncedPasswordEntity = PasswordEntity.insert(name: "1", path: "path", isDir: false, into: context)
         syncedPasswordEntity.isSynced = true
@@ -51,7 +51,7 @@ final class PasswordEntityTest: CoreDataTestCase {
         PasswordEntity.deleteAll(in: context)
     }
 
-    func testFetchByPath() throws {
+    func testFetchByPath() {
         let context = controller.viewContext()
         PasswordEntity.insert(name: "1", path: "path1", isDir: false, into: context)
         PasswordEntity.insert(name: "2", path: "path2", isDir: true, into: context)
@@ -60,7 +60,7 @@ final class PasswordEntityTest: CoreDataTestCase {
         XCTAssertEqual(passwordEntity.name, "1")
     }
 
-    func testFetchByParent() throws {
+    func testFetchByParent() {
         let context = controller.viewContext()
         let parent = PasswordEntity.insert(name: "parent", path: "path1", isDir: true, into: context)
         let child1 = PasswordEntity.insert(name: "child1", path: "path2", isDir: false, into: context)
@@ -72,7 +72,7 @@ final class PasswordEntityTest: CoreDataTestCase {
         XCTAssertEqual(childern.count, 2)
     }
 
-    func testDeleteRecursively() throws {
+    func testDeleteRecursively() {
         let context = controller.viewContext()
 
         let parent = PasswordEntity.insert(name: "parent", path: "path1", isDir: true, into: context)

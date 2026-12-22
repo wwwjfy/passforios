@@ -99,8 +99,8 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
         self.cancelButton = cancelButton
 
         // Display the Pass icon in the middle of the screen
-        let appIcon = UIImage(named: "PasscodeLockViewIcon", in: .module, compatibleWith: nil)
-        let appIconSize = (appIcon?.size.height) ?? 0
+        let appIcon = UIImage(resource: .passcodeLockViewIcon)
+        let appIconSize = appIcon.size.height
         let appIconView = UIImageView(image: appIcon)
         appIconView.translatesAutoresizingMaskIntoConstraints = false
         appIconView.layer.cornerRadius = appIconSize / 5

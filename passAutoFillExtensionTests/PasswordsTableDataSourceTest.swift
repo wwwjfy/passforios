@@ -141,7 +141,7 @@ final class PasswordsTableDataSourceTest: XCTestCase {
         XCTAssertEqual(titles(dataSource, section: 0), ["github", "github.com"])
     }
 
-    func testCellShowsTitleAndSyncMarker() throws {
+    func testCellShowsTitleAndSyncMarker() {
         let dataSource = PasswordsTableDataSource(entries: [factory.entry("synced.gpg"), factory.entry("pending.gpg", isSynced: false)])
 
         let synced = dataSource.tableView(tableView, cellForRowAt: IndexPath(row: 0, section: 0))

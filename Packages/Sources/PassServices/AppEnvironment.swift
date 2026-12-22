@@ -55,11 +55,7 @@ public final class AppEnvironment: Sendable {
         }
         Migrations(settings: settings, keyStore: keychain).run()
         let environment = AppEnvironment(settings: settings, keychain: keychain, persistence: PersistenceController(), pasteboard: pasteboard)
-        do {
-            try UITestMode.seed(environment)
-        } catch {
-            fatalError("UI test mode setup failed: \(error)")
-        }
+        UITestMode.seed(environment)
         return environment
     }
 

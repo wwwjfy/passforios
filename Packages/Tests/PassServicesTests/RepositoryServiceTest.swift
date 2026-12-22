@@ -95,9 +95,7 @@ final class RepositoryServiceTest: XCTestCase {
 
         await assertThrowsError {
             try await clone(into: repository, from: missingRemoteURL)
-        } check: {
-            _ in
-        }
+        } check: { _ in }
 
         XCTAssertFalse(repository.exists)
         XCTAssertFalse(repository.isOpen)
@@ -167,7 +165,7 @@ final class RepositoryServiceTest: XCTestCase {
     }
 
     @MainActor
-    func testGitOperationsRunOffTheMainThread() async throws {
+    func testGitOperationsRunOffTheMainThread() async {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
 
         let isMainThread = await Self.isMainThread(on: repository)

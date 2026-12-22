@@ -41,7 +41,7 @@ final class UITestModeTest: XCTestCase {
         )
 
         try UITestMode.reset(settings: settings, keychain: keychain, environment: processEnvironment)
-        try UITestMode.seed(environment, from: processEnvironment)
+        UITestMode.seed(environment, from: processEnvironment)
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path), "reset() must not touch anything outside test mode")
         XCTAssertEqual(keychain.get(for: "key"), "value")

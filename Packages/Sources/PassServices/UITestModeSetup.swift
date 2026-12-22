@@ -35,7 +35,7 @@ extension UITestMode {
 
     /// Seeds the keys from the process `environment` and indexes the passwords `reset` committed. Does nothing unless test
     /// mode is enabled.
-    static func seed(_ appEnvironment: AppEnvironment, from environment: [String: String] = ProcessInfo.processInfo.environment) throws {
+    static func seed(_ appEnvironment: AppEnvironment, from environment: [String: String] = ProcessInfo.processInfo.environment) {
         #if DEBUG
             guard isEnabled, let keys = keys(in: environment) else {
                 return
