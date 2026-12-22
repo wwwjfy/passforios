@@ -2,7 +2,7 @@
 
 set -euox pipefail
 
-GOPENPGP_VERSION="v2.10.0-passforios"
+GOPENPGP_VERSION="v2.11.1"
 GOMOBILE_VERSION="v0.0.0-20261210021432-8278c22f72ca"
 IOS_DEPLOYMENT_TARGET="27.0"
 
@@ -17,7 +17,7 @@ mkdir -p "$OUTPUT_PATH"
 mkdir -p "$CHECKOUT_PATH"
 
 rm -rf "$GOPENPGP_PATH"
-git clone --depth 1 --branch "$GOPENPGP_VERSION" https://github.com/mssun/gopenpgp.git "$GOPENPGP_PATH"
+git clone --depth 1 --branch "$GOPENPGP_VERSION" https://github.com/ProtonMail/gopenpgp.git "$GOPENPGP_PATH"
 
 pushd "$GOPENPGP_PATH"
 mkdir -p dist
