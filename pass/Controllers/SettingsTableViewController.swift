@@ -58,6 +58,7 @@ class SettingsTableViewController: UITableViewController, UITabBarControllerDele
                 progressPresenter.flashSuccess("Success".localize())
                 keyImporter.doAfterImport()
             } catch {
+                progressPresenter.dismiss()
                 setPGPKeyTableViewCellDetailText()
                 Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: self, completion: nil)
             }
