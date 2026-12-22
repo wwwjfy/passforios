@@ -23,8 +23,15 @@ public final class KeyFileManager: Sendable {
     }
 
     public func importKeyFromFileSharing() throws {
-        let keyFileContent = try String(contentsOfFile: keyPath, encoding: .ascii)
-        try importKey(from: keyFileContent)
+        try importKey(from: readKeyFromFileSharing())
+        try removeKeyFileFromFileSharing()
+    }
+
+    public func readKeyFromFileSharing() throws -> String {
+        try String(contentsOfFile: keyPath, encoding: .ascii)
+    }
+
+    public func removeKeyFileFromFileSharing() throws {
         try FileManager.default.removeItem(atPath: keyPath)
     }
 
@@ -35,10 +42,13 @@ public final class KeyFileManager: Sendable {
         keyHandler(string, keyType.getKeychainKey())
     }
 
-    /// Downloads the key in the background.
     public func importKey(from url: URL) async throws {
-        let key = try await Task.detached(priority: .userInitiated) { try String(contentsOf: url, encoding: .ascii) }.value
-        try importKey(from: key)
+        try await importKey(from: Self.readKey(from: url))
+    }
+
+    /// Downloads the key in the background.
+    public static func readKey(from url: URL) async throws -> String {
+        try await Task.detached(priority: .userInitiated) { try String(contentsOf: url, encoding: .ascii) }.value
     }
 
     public func doesKeyFileExist() -> Bool {

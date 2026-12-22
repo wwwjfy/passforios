@@ -32,6 +32,24 @@ final class KeyFileManagerTest: XCTestCase {
         XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), "content")
     }
 
+    func testReadKeyFromFileSharingKeepsFileUntilRemoved() throws {
+        FileManager.default.createFile(atPath: Self.filePath, contents: Data("content".utf8), attributes: nil)
+
+        XCTAssertEqual(try Self.keyFileManager.readKeyFromFileSharing(), "content")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: Self.filePath))
+
+        try Self.keyFileManager.removeKeyFileFromFileSharing()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: Self.filePath))
+    }
+
+    func testReadKeyFromURL() async throws {
+        FileManager.default.createFile(atPath: Self.filePath, contents: Data("content".utf8), attributes: nil)
+
+        let key = try await KeyFileManager.readKey(from: URL(fileURLWithPath: Self.filePath))
+
+        XCTAssertEqual(key, "content")
+    }
+
     func testErrorReadingFile() throws {
         XCTAssertThrowsError(try Self.keyFileManager.importKeyFromFileSharing())
     }
