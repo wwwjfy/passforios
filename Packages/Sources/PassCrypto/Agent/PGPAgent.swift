@@ -32,14 +32,15 @@ public actor PGPAgent {
     }
 
     /// Stores the keys and forgets remembered passphrases only if both keys load; otherwise the stored keys and passphrases
-    /// stay. A `nil` private key keeps the stored one. An empty private key is allowed (YubiKey only).
+    /// stay. A `nil` private key keeps the stored one. An empty private key is allowed (YubiKey only); any other private
+    /// text must yield private keys only.
     public func importKeys(publicArmoredKey: String, privateArmoredKey: String?) throws {
         let privateArmoredKey = privateArmoredKey ?? keyStore.get(for: PGPKey.PRIVATE.getKeychainKey()) ?? ""
         guard (publicArmoredKey + privateArmoredKey).unicodeScalars.allSatisfy(\.isASCII) else {
             throw AppError.encoding
         }
         let pgpInterface = try makePGPInterface(publicArmoredKey: publicArmoredKey, privateArmoredKey: privateArmoredKey)
-        guard !pgpInterface.keyID.isEmpty else {
+        guard !pgpInterface.keyID.isEmpty, pgpInterface.hasWellFormedPrivateKeys else {
             throw AppError.keyImport
         }
         keyStore.add(string: publicArmoredKey, for: PGPKey.PUBLIC.getKeychainKey())

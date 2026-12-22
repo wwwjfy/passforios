@@ -26,8 +26,13 @@ struct GopenPGPInterface: PGPInterface {
     /// key may decrypt them.
     private var usesAllKeys = false
 
+    private(set) var hasWellFormedPrivateKeys = true
+
     init(publicArmoredKey: String, privateArmoredKey: String) throws {
         let privateBlocks = extractKeysFromArmored(str: privateArmoredKey)
+        if !privateArmoredKey.trimmed.isEmpty {
+            self.hasWellFormedPrivateKeys = !privateBlocks.isEmpty && Self.hasOnlyCompleteBlocks(privateArmoredKey)
+        }
 
         for block in extractKeysFromArmored(str: publicArmoredKey) {
             let keys = try Self.readKeys(from: block, privateBlocks: privateBlocks)
@@ -44,6 +49,7 @@ struct GopenPGPInterface: PGPInterface {
                 Self.add(key, to: &privateKeys)
             }
         }
+        self.hasWellFormedPrivateKeys = hasWellFormedPrivateKeys && privateKeys.allSatisfy { $0.key.isPrivate() }
     }
 
     private static func add(_ key: CryptoKey, to entries: inout [KeyEntry]) {
@@ -85,6 +91,15 @@ struct GopenPGPInterface: PGPInterface {
             .first(where: key.isPublicPart)
             .flatMap(readKey)
             .flatMap { try? $0.toPublic() }
+    }
+
+    /// Whether every BEGIN line is followed by its END line, e.g. not lost from the end of a paste.
+    private static func hasOnlyCompleteBlocks(_ armoredKey: String) -> Bool {
+        let isBegin = armoredKey.splitByNewline()
+            .map { $0.trimmed.uppercased() }
+            .filter { $0.hasPrefix("-----BEGIN PGP") || $0.hasPrefix("-----END PGP") }
+            .map { $0.hasPrefix("-----BEGIN PGP") }
+        return isBegin.count.isMultiple(of: 2) && isBegin.enumerated().allSatisfy { $0.element == $0.offset.isMultiple(of: 2) }
     }
 
     func extractKeysFromArmored(str: String) -> [String] {

@@ -234,6 +234,11 @@ final class PGPAgentTest: XCTestCase {
             UnreadablePair(publicKey: ED25519.publicKey.replacingOccurrences(of: "1", with: ""), privateKey: ED25519.privateKey, error: .keyImport),
             UnreadablePair(publicKey: ED25519.publicKey, privateKey: String(ED25519.privateKey.prefix(300)) + "\n-----END PGP PRIVATE KEY BLOCK-----\n", error: .keyImport),
             UnreadablePair(publicKey: "not a key", privateKey: ED25519.privateKey, error: .keyImport),
+            UnreadablePair(publicKey: ED25519.publicKey, privateKey: ED25519.privateKey.replacingOccurrences(of: "-----END PGP PRIVATE KEY BLOCK-----", with: ""), error: .keyImport),
+            UnreadablePair(publicKey: ED25519.publicKey, privateKey: ED25519.privateKey + "\n" + ED25519.privateKey.prefix(300), error: .keyImport),
+            UnreadablePair(publicKey: ED25519.publicKey, privateKey: "not a key", error: .keyImport),
+            UnreadablePair(publicKey: ED25519.privateKey, privateKey: ED25519.publicKey, error: .keyImport),
+            UnreadablePair(publicKey: ED25519.publicKey, privateKey: ED25519.publicKey, error: .keyImport),
             UnreadablePair(publicKey: "", privateKey: "", error: .keyImport),
             UnreadablePair(publicKey: ED25519.publicKey + "≠", privateKey: ED25519.privateKey, error: .encoding),
         ]
@@ -265,6 +270,21 @@ final class PGPAgentTest: XCTestCase {
         XCTAssert(pgpAgent.isPrepared)
         let encrypted = try await pgpAgent.encrypt(plainData: testData, keyID: ED25519.fingerprint)
         XCTAssertFalse(encrypted.isEmpty)
+    }
+
+    func testImportKeysWithCardStubPrivateKey() async throws {
+        try await pgpAgent.importKeys(publicArmoredKey: CARD_STUB.publicKey, privateArmoredKey: CARD_STUB.privateKey)
+
+        XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), CARD_STUB.privateKey)
+    }
+
+    func testImportKeysWithPublicBlockBeforePrivateKey() async throws {
+        let privateText = ED25519.publicKey + "\n" + ED25519.privateKey
+
+        try await pgpAgent.importKeys(publicArmoredKey: ED25519.publicKey, privateArmoredKey: privateText)
+
+        let decrypted = try await basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint)
+        XCTAssertEqual(decrypted, testData)
     }
 
     func testImportKeysWithoutPrivateKeyKeepsStoredPrivateKey() async throws {

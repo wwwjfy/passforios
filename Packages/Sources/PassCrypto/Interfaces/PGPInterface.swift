@@ -20,6 +20,9 @@ public protocol PGPInterface {
     var keyID: [String] { get }
 
     var shortKeyID: [String] { get }
+
+    /// Whether the private text is blank or consists of complete armored blocks that hold private keys only.
+    var hasWellFormedPrivateKeys: Bool { get }
 }
 
 /// Throws `AppError.pgpKeyNotSupported` for keys GopenPGP rejects, and `AppError.keyImport` for malformed ones.
