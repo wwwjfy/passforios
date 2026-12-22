@@ -35,12 +35,13 @@ public final class PasscodeLock: Sendable {
         keyStore.removeContent(for: Self.identifier)
     }
 
-    /// Moves a passcode that early versions kept in the settings into the keychain.
-    static func importLegacyPasscode(settings: Settings, keyStore: KeyStore) {
+    /// Moves a passcode that early versions kept in the settings into the keychain. The setting is cleared only once the
+    /// passcode is stored.
+    static func importLegacyPasscode(settings: Settings, keyStore: KeyStore) throws {
         guard let passcode = settings.passcodeKey else {
             return
         }
-        try? keyStore.add(string: passcode, for: identifier)
+        try keyStore.add(string: passcode, for: identifier)
         settings.passcodeKey = nil
     }
 }
