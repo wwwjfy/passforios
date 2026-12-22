@@ -1830,7 +1830,7 @@
 			repositoryURL = "https://github.com/SimplyDanny/SwiftLintPlugins.git";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.58.0;
+				minimumVersion = 0.65.1;
 			};
 		};
 		307CA2322CF348260099F6DE /* XCRemoteSwiftPackageReference "SwiftFormat" */ = {
@@ -1838,7 +1838,7 @@
 			repositoryURL = "https://github.com/nicklockwood/SwiftFormat";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.55.2;
+				minimumVersion = 0.63.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
