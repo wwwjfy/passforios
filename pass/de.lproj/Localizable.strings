@@ -404,3 +404,6 @@ wird überprüft, dass nicht aus Versehen der Unterschlüssel für Authentifizie
 "PublicKeyUrl" = "URL des öffentlichen Schlüssels";
 "PrivateKeyUrl" = "URL des privaten Schlüssels";
 "ScanQrCode" = "Scanne einen QR-Code";
+
+"Copy" = "Kopieren";
+"Edit" = "Bearbeiten";

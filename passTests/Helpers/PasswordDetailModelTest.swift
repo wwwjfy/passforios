@@ -1,0 +1,365 @@
+//
+//  PasswordDetailModelTest.swift
+//  passTests
+//
+//  Copyright © 2026 Bob Sun. All rights reserved.
+//
+
+import PassCore
+import PassServices
+import PassStorage
+import XCTest
+
+@testable import Pass
+
+@MainActor
+final class PasswordDetailModelTest: XCTestCase {
+    private struct FixedPassphrase: PassphraseProvider {
+        let passphrase: String
+
+        func passphrase(for _: PassphraseRequest, prefill _: String?) -> String? {
+            passphrase
+        }
+    }
+
+    private final class Navigation {
+        var edited: [Password] = []
+        var shownRaw: [Password] = []
+        var opened: [URL] = []
+        var leaves = 0
+        var leavesToRoot = 0
+    }
+
+    private static let totp = "otpauth://totp/test?secret=JBSWY3DPEHPK3PXP"
+    private static let hotp = "otpauth://hotp/test?secret=JBSWY3DPEHPK3PXP&counter=1"
+
+    private var test: TestEnvironment!
+    private var progress: RecordingProgressPresenter!
+    private var navigation: Navigation!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        test = TestEnvironment(withRepository: true)
+        progress = RecordingProgressPresenter()
+        navigation = Navigation()
+        try await test.environment.pgpAgent.importKeys(publicArmoredKey: PGP_RSA2048_PUBLIC_KEY, privateArmoredKey: PGP_RSA2048_PRIVATE_KEY)
+    }
+
+    override func tearDown() async throws {
+        test.removeRepository()
+        test = nil
+        try await super.tearDown()
+    }
+
+    private func makeModel(
+        plainText: String,
+        passphrase: String = "passforios",
+        supportsYubiKey: Bool = false,
+        yubiKeyDecrypt: @escaping PasswordDetailModel.YubiKeyDecrypt = { _, _ in Data() }
+    ) async throws -> PasswordDetailModel {
+        let password = Password(name: "github", path: "github.gpg", plainText: plainText)
+        let added = try await test.environment.passwordStore.add(password: password)
+        let entity = try XCTUnwrap(added)
+        let model = PasswordDetailModel(
+            environment: test.environment,
+            entity: entity,
+            progressPresenter: progress,
+            makePassphraseProvider: { FixedPassphrase(passphrase: passphrase) },
+            supportsYubiKey: supportsYubiKey,
+            yubiKeyDecrypt: yubiKeyDecrypt
+        )
+        var modelNavigation = PasswordDetailModel.Navigation()
+        modelNavigation.edit = { [navigation] in navigation?.edited.append($0) }
+        modelNavigation.showRaw = { [navigation] in navigation?.shownRaw.append($0) }
+        modelNavigation.open = { [navigation] in navigation?.opened.append($0) }
+        modelNavigation.leave = { [navigation] in navigation?.leaves += 1 }
+        modelNavigation.leaveToRoot = { [navigation] in navigation?.leavesToRoot += 1 }
+        model.navigation = modelNavigation
+        return model
+    }
+
+    private func titles(_ section: PasswordDetailModel.Section) -> [String] {
+        section.fields.map(\.title)
+    }
+
+    private func field(_ title: String, in model: PasswordDetailModel) throws -> PasswordDetailModel.Field {
+        try XCTUnwrap(model.sections.flatMap(\.fields).first { $0.title == title })
+    }
+
+    private func decryptAgain(_ model: PasswordDetailModel) async throws -> String {
+        let entity = try XCTUnwrap(model.entity)
+        return try await test.environment.passwordStore.decrypt(passwordEntity: entity, passphraseProvider: FixedPassphrase(passphrase: "passforios")).plainText
+    }
+
+    func testDecryptShowsTheFieldsInSections() async throws {
+        let model = try await makeModel(plainText: "secret\nusername: octocat\nurl: https://github.com\nnote: hi\n")
+        XCTAssertNil(model.password)
+
+        await model.decrypt()
+
+        XCTAssertEqual(model.sections.map(\.id), ["main", "additions"])
+        XCTAssertEqual(titles(model.sections[0]), ["username", "password"])
+        XCTAssertEqual(model.sections[0].fields.map(\.content), ["octocat", "secret"])
+        XCTAssertEqual(titles(model.sections[1]), ["url", "note"])
+        XCTAssertEqual(model.sections[1].header, "Additions".localize())
+        XCTAssertEqual(model.name, "github ↻")
+        XCTAssertEqual(model.lastUpdated, "JustNow".localize())
+        XCTAssertEqual(model.numberOfHiddenFields, 0)
+    }
+
+    func testHiddenFieldsAreLeftOutAndCounted() async throws {
+        test.settings.isHideUnknownOn = true
+        test.settings.isHideOTPOn = true
+        let model = try await makeModel(plainText: "secret\njust a line\n\(Self.totp)\nnote: hi\n")
+
+        await model.decrypt()
+
+        XCTAssertEqual(model.sections.map(\.id), ["main", PasswordDetailModel.Section.oneTimePasswordID, "additions"])
+        XCTAssertEqual(titles(model.sections[2]), ["note"])
+        XCTAssertEqual(model.numberOfHiddenFields, 2)
+    }
+
+    func testPasswordAndHOTPStayConcealedUntilRevealed() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+        let password = try field("password", in: model)
+        let hotp = try XCTUnwrap(model.sections.first { $0.id == PasswordDetailModel.Section.oneTimePasswordID }?.fields.first)
+
+        XCTAssertEqual(password.kind, .password)
+        XCTAssertEqual(hotp.kind, .hotp)
+        XCTAssertEqual(model.displayedContent(of: password), Globals.passwordDots)
+        XCTAssertEqual(model.displayedContent(of: hotp), Globals.oneTimePasswordDots)
+
+        model.toggleReveal(password)
+        XCTAssertEqual(model.displayedContent(of: password), "secret")
+        XCTAssertEqual(model.displayedContent(of: hotp), Globals.oneTimePasswordDots)
+
+        model.toggleReveal(password)
+        XCTAssertEqual(model.displayedContent(of: password), Globals.passwordDots)
+    }
+
+    func testFieldKinds() {
+        func kind(_ title: String) -> PasswordDetailModel.FieldKind {
+            PasswordDetailModel.Field(id: "", title: title, content: "").kind
+        }
+        XCTAssertEqual(kind("Password"), .password)
+        XCTAssertEqual(kind("HmacBased".localize()), .hotp)
+        XCTAssertEqual(kind("Login URL"), .url)
+        XCTAssertEqual(kind("username"), .other)
+    }
+
+    func testCopyUsesThePasteboard() async throws {
+        let model = try await makeModel(plainText: "secret\nusername: octocat\n")
+        await model.decrypt()
+
+        try model.copy(field("username", in: model))
+
+        XCTAssertEqual(test.pasteboard.copied, ["octocat"])
+    }
+
+    func testOpeningALinkCopiesThePasswordAndOpensTheWebAddress() async throws {
+        let model = try await makeModel(plainText: "secret\nurl: github.com\n")
+        await model.decrypt()
+
+        try model.openLink(of: field("url", in: model))
+
+        XCTAssertEqual(test.pasteboard.copied, ["secret"])
+        XCTAssertEqual(navigation.opened, [URL(string: "https://github.com")!])
+        XCTAssertEqual(PasswordDetailModel.webAddress(from: "HTTP://example.com"), "HTTP://example.com")
+        XCTAssertEqual(PasswordDetailModel.webAddress(from: "example.com/login"), "https://example.com/login")
+    }
+
+    func testTheTOTPRefreshesUntilItsTaskIsCancelled() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.totp)\n")
+        await model.decrypt()
+        let otpSection = try XCTUnwrap(model.sections.first { $0.id == PasswordDetailModel.Section.oneTimePasswordID })
+
+        model.refreshOneTimePassword()
+
+        let refreshed = try XCTUnwrap(model.sections.first { $0.id == PasswordDetailModel.Section.oneTimePasswordID })
+        XCTAssertEqual(refreshed.fields.map(\.id), otpSection.fields.map(\.id))
+        XCTAssertEqual(refreshed.fields.first?.content.count, 6)
+
+        let refreshing = Task { await model.refreshOneTimePasswordEverySecond() }
+        refreshing.cancel()
+        await refreshing.value
+    }
+
+    func testNextHOTPCopiesTheCodeAndCommitsTheCounter() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+
+        await model.copyNextHOTP()
+
+        let copied = try XCTUnwrap(test.pasteboard.copied.compactMap(\.self).last)
+        XCTAssertEqual(copied.count, 6)
+        XCTAssertEqual(model.sections.first { $0.id == PasswordDetailModel.Section.oneTimePasswordID }?.fields.first?.content, copied)
+        XCTAssertEqual(progress.calls, [.success("PasswordCopied".localize() | "CounterUpdated".localize()), .dismiss(1, hasCompletion: false)])
+        let stored = try await decryptAgain(model)
+        XCTAssertTrue(stored.contains("counter=2"), stored)
+    }
+
+    func testNextHOTPOfAnotherPasswordShowsAnError() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.totp)\n")
+        await model.decrypt()
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(model.alert?.message, "GetNextPasswordOfNonHotp.".localize())
+        XCTAssertEqual(test.pasteboard.copied, [])
+    }
+
+    func testSavingAnEditCommitsIt() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "changed\nusername: octocat\n")
+
+        await model.saveEdited(password)
+
+        XCTAssertEqual(progress.calls, [.show("Saving".localize()), .success("Success".localize()), .dismiss(1, hasCompletion: false)])
+        XCTAssertEqual(titles(model.sections[0]), ["username", "password"])
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "changed\nusername: octocat\n")
+    }
+
+    func testSavingARenameFollowsTheNewEntity() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "gitlab", path: "gitlab.gpg", plainText: "secret\n")
+
+        await model.saveEdited(password)
+
+        XCTAssertEqual(model.entity?.path, "gitlab.gpg")
+        XCTAssertNil(test.environment.passwordStore.fetchPasswordEntity(with: "github.gpg"))
+    }
+
+    func testSavingAnUnchangedPasswordDoesNothing() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+
+        try await model.saveEdited(XCTUnwrap(model.password))
+
+        XCTAssertEqual(progress.calls, [])
+    }
+
+    func testDeleteRemovesThePasswordAndLeaves() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+
+        await model.delete()
+
+        XCTAssertEqual(navigation.leaves, 1)
+        XCTAssertNil(test.environment.passwordStore.fetchPasswordEntity(with: "github.gpg"))
+    }
+
+    func testAFailedDecryptionOffersToTryAgainOrLeave() async throws {
+        let model = try await makeModel(plainText: "secret\n", passphrase: "wrong")
+
+        await model.decrypt()
+
+        let alert = try XCTUnwrap(model.alert)
+        XCTAssertEqual(alert.title, "CannotShowPassword".localize())
+        XCTAssertEqual(alert.actions.map(\.title), ["Cancel".localize(), "TryAgain".localize()])
+        XCTAssertNil(model.password)
+        alert.actions[0].perform()
+        XCTAssertEqual(navigation.leaves, 1)
+    }
+
+    func testChoosingAKeyRetriesWithIt() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        var chosen: [String] = []
+
+        await model.chooseKey { chosen.append($0) }
+
+        let choice = try XCTUnwrap(model.keyChoice)
+        XCTAssertEqual(choice.keyIDs.count, 1)
+        choice.choose(choice.keyIDs[0])
+        let retried = expectation(for: NSPredicate { _, _ in chosen == choice.keyIDs }, evaluatedWith: nil)
+        await fulfillment(of: [retried], timeout: 5)
+        choice.cancel()
+        XCTAssertEqual(navigation.leaves, 1)
+    }
+
+    func testTheYubiKeyDecryptsWithTheEnteredPIN() async throws {
+        test.settings.isYubiKeyEnabled = true
+        let received = Received()
+        let model = try await makeModel(plainText: "secret\n", supportsYubiKey: true) { data, pin in
+            await received.record(data: data, pin: pin)
+            return Data("yubi-secret\nusername: octocat\n".utf8)
+        }
+
+        await model.load()
+        XCTAssertTrue(model.isRequestingYubiKeyPIN)
+        model.yubiKeyPIN = "123456"
+        await model.submitYubiKeyPIN()
+
+        XCTAssertEqual(model.sections[0].fields.map(\.content), ["octocat", "yubi-secret"])
+        let pin = await received.pin
+        let data = await received.data
+        XCTAssertEqual(pin, "123456")
+        XCTAssertEqual(data, try Data(contentsOf: test.repositoryURL.appendingPathComponent("github.gpg")))
+    }
+
+    func testAYubiKeyFailureLeavesAfterTheAlert() async throws {
+        test.settings.isYubiKeyEnabled = true
+        let model = try await makeModel(plainText: "secret\n", supportsYubiKey: true) { _, _ in
+            throw AppError.yubiKey(.connection(message: "lost"))
+        }
+
+        await model.load()
+        await model.submitYubiKeyPIN()
+
+        let alert = try XCTUnwrap(model.alert)
+        XCTAssertEqual(alert.actions.map(\.title), ["Ok".localize()])
+        alert.actions[0].perform()
+        XCTAssertEqual(navigation.leaves, 1)
+        XCTAssertNil(model.password)
+    }
+
+    func testCancellingThePINLeaves() async throws {
+        test.settings.isYubiKeyEnabled = true
+        let model = try await makeModel(plainText: "secret\n", supportsYubiKey: true)
+
+        await model.load()
+        model.cancelYubiKeyPIN()
+
+        XCTAssertEqual(navigation.leaves, 1)
+    }
+
+    func testReturningToTheAppLeavesWhenThePasswordIsGone() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        await test.environment.passwordStore.index.delete(path: "github.gpg")
+
+        await model.reloadAfterPossibleUpdate()
+
+        XCTAssertEqual(navigation.leavesToRoot, 1)
+    }
+
+    func testEditAndRawNeedTheDecryptedPassword() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        model.edit()
+        model.showRaw()
+        XCTAssertTrue(navigation.edited.isEmpty)
+        XCTAssertTrue(navigation.shownRaw.isEmpty)
+
+        await model.decrypt()
+        model.edit()
+        model.showRaw()
+
+        XCTAssertTrue(navigation.edited.first === model.password)
+        XCTAssertTrue(navigation.shownRaw.first === model.password)
+    }
+}
+
+private actor Received {
+    private(set) var data: Data?
+    private(set) var pin: String?
+
+    func record(data: Data, pin: String) {
+        self.data = data
+        self.pin = pin
+    }
+}

@@ -68,9 +68,32 @@ final class PasswordsCoordinator: NSObject {
     }
 
     func showPassword(_ passwordEntity: PasswordEntity) {
-        let detail: PasswordDetailTableViewController = instantiate("passwordDetail")
-        detail.coordinator = self
-        detail.passwordEntity = passwordEntity
+        weak var hostingController: UIViewController?
+        let model = PasswordDetailModel(
+            environment: environment,
+            entity: passwordEntity,
+            progressPresenter: progressPresenter,
+            makePassphraseProvider: { AlertPassphraseProvider(controller: hostingController ?? UIViewController()) }
+        )
+        var navigation = PasswordDetailModel.Navigation()
+        navigation.edit = { [weak self, weak model] password in
+            model.map { self?.editPassword(password, from: $0) }
+        }
+        navigation.showRaw = { [weak self] in self?.showRawPassword($0) }
+        navigation.open = { UIApplication.shared.open($0) }
+        navigation.leave = { [weak self] in
+            guard let self, let hostingController, navigationController.topViewController === hostingController else {
+                return
+            }
+            navigationController.popViewController(animated: true)
+        }
+        navigation.leaveToRoot = { [weak self] in
+            self?.navigationController.popToRootViewController(animated: true)
+        }
+        model.navigation = navigation
+        let detail = UIHostingController(rootView: PasswordDetailView(model: model))
+        detail.navigationItem.largeTitleDisplayMode = .never
+        hostingController = detail
         navigationController.pushViewController(detail, animated: true)
     }
 
@@ -94,7 +117,7 @@ final class PasswordsCoordinator: NSObject {
     }
 
     /// Presents the edit form for the password `detail` shows; `detail` saves or deletes it.
-    func editPassword(_ password: Password, from detail: PasswordDetailTableViewController) {
+    func editPassword(_ password: Password, from detail: PasswordDetailModel) {
         let editor: EditPasswordTableViewController = instantiate("editPassword")
         editor.coordinator = self
         editor.password = password
@@ -104,18 +127,20 @@ final class PasswordsCoordinator: NSObject {
             case .cancel:
                 break
             case let .save(password):
-                detail?.saveEditedPassword(password)
+                Task { await detail?.saveEdited(password) }
             case .delete:
-                detail?.deletePassword()
+                Task { await detail?.delete() }
             }
         }
         present(editor)
     }
 
     func showRawPassword(_ password: Password) {
-        let raw: RawPasswordViewController = instantiate("rawPassword")
-        raw.password = password
-        let container = UINavigationController(rootViewController: raw)
+        let container = UINavigationController()
+        let raw = UIHostingController(rootView: RawPasswordView(password: password) { [weak container] in
+            container?.dismiss(animated: true)
+        })
+        container.viewControllers = [raw]
         container.modalTransitionStyle = .flipHorizontal
         navigationController.present(container, animated: true)
     }

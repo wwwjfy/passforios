@@ -2,9 +2,6 @@
 /* Class = "UITabBarItem"; title = "Settings"; ObjectID = "6Xa-be-Z8g"; */
 "6Xa-be-Z8g.title" = "Einstellungen";
 
-/* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "9yM-Mg-Cg8"; */
-"9yM-Mg-Cg8.title" = "Zurück";
-
 /* Class = "UINavigationItem"; title = "Edit Password"; ObjectID = "Hj9-Iq-kId"; */
 "Hj9-Iq-kId.title" = "Passwort bearbeiten";
 
@@ -17,15 +14,9 @@
 /* Class = "UITabBarItem"; title = "Settings"; ObjectID = "YLZ-cr-akY"; */
 "YLZ-cr-akY.title" = "Einstellungen";
 
-/* Class = "UINavigationItem"; title = "Raw Password"; ObjectID = "c13-zM-tLf"; */
-"c13-zM-tLf.title" = "Reines Passwort";
-
 /* Class = "UITabBarItem"; title = "Passwords"; ObjectID = "gNg-YT-cGW"; */
 "gNg-YT-cGW.title" = "Passwörter";
 
 /* Class = "UILabel"; text = "scanner output"; ObjectID = "lOI-p4-BGb"; */
 "lOI-p4-BGb.text" = "Ausgabe des Scanners";
-
-/* Class = "UIViewController"; title = "Raw Password"; ObjectID = "mlB-OK-hLo"; */
-"mlB-OK-hLo.title" = "Reines Passwort";
 

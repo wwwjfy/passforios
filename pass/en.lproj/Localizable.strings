@@ -404,3 +404,6 @@ Finally, copy them to a location accessible by the Files app.";
 "PublicKeyUrl" = "Public Key URL";
 "PrivateKeyUrl" = "Private Key URL";
 "ScanQrCode" = "Scan QR Code";
+
+"Copy" = "Copy";
+"Edit" = "Edit";

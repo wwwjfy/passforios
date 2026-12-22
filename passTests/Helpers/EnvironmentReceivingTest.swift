@@ -28,28 +28,8 @@ final class EnvironmentReceivingTest: XCTestCase {
 
         XCTAssertTrue(receiver.environment === environment)
     }
-
-    func testLabelCellCopiesThroughTheInjectedPasteboard() throws {
-        let nib = UINib(nibName: "LabelTableViewCell", bundle: Bundle(for: LabelTableViewCell.self))
-        let cell = try XCTUnwrap(nib.instantiate(withOwner: nil).first as? LabelTableViewCell)
-        let pasteboard = RecordingPasteboard()
-        cell.pasteboard = pasteboard
-        cell.cellData = LabelTableViewCellData(title: "user", content: "alice")
-
-        cell.copy(nil)
-
-        XCTAssertEqual(pasteboard.copied, ["alice"])
-    }
 }
 
 private final class ReceivingViewController: UIViewController, EnvironmentReceiving {
     var environment: AppEnvironment!
-}
-
-private final class RecordingPasteboard: Pasteboard {
-    private(set) var copied: [String?] = []
-
-    func copy(textToCopy: String?, expirationTime _: Double) {
-        copied.append(textToCopy)
-    }
 }

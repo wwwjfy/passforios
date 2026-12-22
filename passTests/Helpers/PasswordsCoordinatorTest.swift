@@ -8,6 +8,7 @@
 import PassCore
 import PassServices
 import PassStorage
+import PassUI
 import SwiftUI
 import UIKit
 import XCTest
@@ -122,10 +123,32 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
         coordinator.showPassword(entity)
 
-        let detail = try XCTUnwrap(navigationController.viewControllers.last as? PasswordDetailTableViewController)
-        XCTAssertTrue(detail.passwordEntity === entity)
-        XCTAssertTrue(detail.coordinator === coordinator)
-        XCTAssertTrue(detail.environment === environment)
+        let detail = try XCTUnwrap(detailModel(of: navigationController.viewControllers.last))
+        XCTAssertTrue(detail.entity === entity)
+    }
+
+    func testTheDetailLeavesOnlyWhenItIsOnTop() async throws {
+        let (coordinator, navigationController) = try makeCoordinator()
+        coordinator.showPassword(PasswordEntity.insert(name: "github", path: "github.gpg", isDir: false, into: persistence.viewContext()))
+        let detail = try XCTUnwrap(detailModel(of: navigationController.viewControllers.last))
+        navigationController.pushViewController(UIViewController(), animated: false)
+
+        detail.navigation.leave()
+        XCTAssertEqual(navigationController.viewControllers.count, 3)
+
+        navigationController.popViewController(animated: false)
+        detail.navigation.leave()
+        await waitUntilRoot(navigationController)
+    }
+
+    func testTheDetailOpensTheEditForm() throws {
+        let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        coordinator.showPassword(PasswordEntity.insert(name: "github", path: "github.gpg", isDir: false, into: persistence.viewContext()))
+        let detail = try XCTUnwrap(detailModel(of: navigationController.viewControllers.last))
+        let password = Password(name: "github", path: "github.gpg", plainText: "secret\n")
+
+        detail.navigation.edit(password)
+        XCTAssertTrue(presentedRoot(of: navigationController) is EditPasswordTableViewController)
     }
 
     func testAddPasswordPresentsTheFormPrefilledWithTheFolder() throws {
@@ -161,7 +184,7 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
     func testSavingTheEditFormHandsThePasswordToTheDetail() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
-        let detail = PasswordDetailTableViewController()
+        let detail = makeDetailModel()
         let password = Password(name: "github", path: "github.gpg", plainText: "secret\n")
 
         coordinator.editPassword(password, from: detail)
@@ -170,13 +193,14 @@ final class PasswordsCoordinatorTest: XCTestCase {
         XCTAssertTrue(editor.coordinator === coordinator)
         editor.onFinish?(.save(password))
 
-        XCTAssertTrue(detail.password === password)
+        let handed = expectation(for: NSPredicate { _, _ in detail.password === password }, evaluatedWith: nil)
+        wait(for: [handed], timeout: 5)
         waitUntilDismissed(navigationController)
     }
 
     func testCancellingTheEditFormLeavesTheDetailAlone() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
-        let detail = PasswordDetailTableViewController()
+        let detail = makeDetailModel()
 
         coordinator.editPassword(Password(name: "github", path: "github.gpg", plainText: "secret\n"), from: detail)
         let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? EditPasswordTableViewController)
@@ -192,10 +216,13 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
         coordinator.showRawPassword(password)
 
-        let presented = try XCTUnwrap(navigationController.presentedViewController)
+        let presented = try XCTUnwrap(navigationController.presentedViewController as? UINavigationController)
         XCTAssertEqual(presented.modalTransitionStyle, .flipHorizontal)
-        let raw = try XCTUnwrap((presented as? UINavigationController)?.viewControllers.first as? RawPasswordViewController)
-        XCTAssertTrue(raw.password === password)
+        let raw = try XCTUnwrap(presented.viewControllers.first as? UIHostingController<RawPasswordView>)
+        XCTAssertTrue(raw.rootView.password === password)
+
+        raw.rootView.onBack()
+        waitUntilDismissed(navigationController)
     }
 
     func testScanOTPQRCodePushesTheScannerOntoTheForm() throws {
@@ -235,6 +262,21 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
     private func model(of viewController: UIViewController?) -> PasswordListModel? {
         (viewController as? UIHostingController<PasswordListView>)?.rootView.model
+    }
+
+    private func detailModel(of viewController: UIViewController?) -> PasswordDetailModel? {
+        (viewController as? UIHostingController<PasswordDetailView>)?.rootView.model
+    }
+
+    private func makeDetailModel() -> PasswordDetailModel {
+        let entity = PasswordEntity.insert(name: "github", path: "github.gpg", isDir: false, into: persistence.viewContext())
+        return PasswordDetailModel(
+            environment: environment,
+            entity: entity,
+            progressPresenter: RecordingProgressPresenter(),
+            makePassphraseProvider: { AlertPassphraseProvider(controller: UIViewController()) },
+            supportsYubiKey: false
+        )
     }
 
     private func presentedRoot(of navigationController: UINavigationController) -> UIViewController? {

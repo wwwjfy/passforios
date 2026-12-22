@@ -42,10 +42,13 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["username"].exists)
         XCTAssertFalse(app.staticTexts["github-secret"].exists)
 
-        app.staticTexts["••••••••••••"].tap()
-        app.menuItems["Copy"].waitToExist()
-        app.menuItems["Reveal"].tap()
+        app.cells.containing(.staticText, identifier: "••••••••••••").firstMatch.tap()
+        app.buttons["Copy"].waitToExist()
+        app.buttons.matching(NSPredicate(format: "label == 'Reveal' AND identifier != 'toggleReveal'")).firstMatch.tap()
         app.staticTexts["github-secret"].waitToExist()
+
+        app.buttons["toggleReveal"].tap()
+        app.staticTexts["••••••••••••"].waitToExist()
     }
 
     func testOpenPasswordInFolder() {
@@ -142,10 +145,10 @@ final class SmokeTests: XCTestCase {
 
     func testShowRawPasswordAndGoBack() {
         entry("github").tap()
-        app.staticTexts["Show Raw"].tap()
+        app.buttons["Show Raw"].tap()
         let raw = app.navigationBars["github"]
         raw.waitToExist()
-        XCTAssertTrue((app.textViews.firstMatch.value as? String)?.hasPrefix("github-secret") == true)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'github-secret'")).firstMatch.exists)
         raw.buttons["Back"].tap()
 
         XCTAssertTrue(raw.waitForNonExistence(timeout: 5))

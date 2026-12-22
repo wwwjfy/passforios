@@ -400,3 +400,6 @@ Infine, copiarla in una posizione a cui File abbia accesso.";
 "PublicKeyUrl" = "URL chiave pubblica";
 "PrivateKeyUrl" = "URL chiave privata";
 "ScanQrCode" = "Scannerizza codice QR";
+
+"Copy" = "Copia";
+"Edit" = "Modifica";

@@ -31,6 +31,7 @@
 		30C25DBD21F3599E00BB27BB /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 30C25DBF21F3599E00BB27BB /* InfoPlist.strings */; };
 		30D01F9D816476205F69076E /* SSHKeyImportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DA507EE161E457F3B4C774 /* SSHKeyImportViews.swift */; };
 		32C796ACE082832A770179BE /* EnvironmentReceiving.swift in Sources */ = {isa = PBXBuildFile; fileRef = F53619C67ADD5252DB560DC2 /* EnvironmentReceiving.swift */; };
+		345A523AAFC9D2628DBC6F74 /* PasswordDetailModelTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E04AB94ADD6930ED44089EB /* PasswordDetailModelTest.swift */; };
 		3709ABFAB2157CBA7AD5C898 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 289926C4470081ADADEE7946 /* AboutView.swift */; };
 		3743DDE61B3C2FB29F4B0599 /* PasswordsTableDataSourceTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE80103411CA0B93BC1EB768 /* PasswordsTableDataSourceTest.swift */; };
 		376D76C893B728BF422ABE27 /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = B6037873E814E94AD3CA2993 /* PassUI */; };
@@ -63,6 +64,7 @@
 		9617636EF70F637B8382018E /* AdvancedSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00A72DFC9347DF17C4B7E2C /* AdvancedSettingsView.swift */; };
 		96DA6DECE7E9DC40ACC4D9E8 /* PasswordListModelTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BB1D7A5431D2BA10E948B1 /* PasswordListModelTest.swift */; };
 		97847D85AF53E6C276FA74A7 /* ProgressPresenting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */; };
+		99FF2F52BBC51E85287DF9E2 /* PasswordDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1569E7036079DB75D4A8BC7 /* PasswordDetailView.swift */; };
 		9A55C158259E785600FA8FD9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC917BDD1E2E8231000FDF54 /* Assets.xcassets */; };
 		9A5865F025AA944B006719C2 /* SearchPassword.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9A5865EF25AA944B006719C2 /* SearchPassword.storyboard */; };
 		9A8F9F4025A1A91F0027CE15 /* CredentialProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8F9F3F25A1A91F0027CE15 /* CredentialProvider.swift */; };
@@ -77,7 +79,6 @@
 		A2802BFA1E70813A00879216 /* SliderTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = A2802BF81E70813A00879216 /* SliderTableViewCell.xib */; };
 		A2A61C201EEFABAD00CFE063 /* UtilsExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2A61C1F1EEFABAD00CFE063 /* UtilsExtension.swift */; };
 		A2A7813F1E97DBD9001311F5 /* QRScannerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2A7813E1E97DBD9001311F5 /* QRScannerController.swift */; };
-		A8BF5E65B9FA457874EDD797 /* LabelTableViewCellTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6ADEC70A3E329F739EA246 /* LabelTableViewCellTest.swift */; };
 		A9CD7CFD17106022C22752CA /* ProgressPresentingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396A4416E44B7AAAC2BD9F15 /* ProgressPresentingTest.swift */; };
 		B6020217C3C613177F40810F /* PasswordsCoordinatorTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE0E7710A8CEBDC51CFD959 /* PasswordsCoordinatorTest.swift */; };
 		B70C62D6741EAC8A9B4C99B5 /* CredentialProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8F9F3F25A1A91F0027CE15 /* CredentialProvider.swift */; };
@@ -95,22 +96,17 @@
 		DC037CC01E4ED4E100609409 /* TextViewTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DC037CBE1E4ED4E100609409 /* TextViewTableViewCell.xib */; };
 		DC30F83829BED4E2001EB12B /* PasswordGeneratorUISwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC30F83729BED4E2001EB12B /* PasswordGeneratorUISwitch.swift */; };
 		DC30F83A29BED611001EB12B /* PasswordGeneratorUISlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC30F83929BED611001EB12B /* PasswordGeneratorUISlider.swift */; };
-		DC4914961E434301007FF592 /* LabelTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC4914941E434301007FF592 /* LabelTableViewCell.swift */; };
-		DC4914991E434600007FF592 /* PasswordDetailTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC4914981E434600007FF592 /* PasswordDetailTableViewController.swift */; };
 		DC917BD71E2E8231000FDF54 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC917BD61E2E8231000FDF54 /* AppDelegate.swift */; };
 		DC917BDC1E2E8231000FDF54 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = DC917BDA1E2E8231000FDF54 /* Main.storyboard */; };
 		DC917BDE1E2E8231000FDF54 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC917BDD1E2E8231000FDF54 /* Assets.xcassets */; };
 		DC917BE11E2E8231000FDF54 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = DC917BDF1E2E8231000FDF54 /* LaunchScreen.storyboard */; };
-		DCC441521E8F6C06008A90C4 /* RawPasswordViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCC441511E8F6C06008A90C4 /* RawPasswordViewController.swift */; };
 		DCD3C65E1EFB9BB400CBE842 /* SettingsSplitViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD3C65D1EFB9BB400CBE842 /* SettingsSplitViewController.swift */; };
-		DCDDEAB01E4639F300F68193 /* LabelTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DCDDEAAF1E4639F300F68193 /* LabelTableViewCell.xib */; };
-		DCDDEAB31E4896BF00F68193 /* PasswordDetailTitleTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCDDEAB11E4896BF00F68193 /* PasswordDetailTitleTableViewCell.swift */; };
 		DCFB779E1E4F40C7008DE471 /* FillPasswordTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFB779C1E4F40C7008DE471 /* FillPasswordTableViewCell.swift */; };
 		DCFB779F1E4F40C7008DE471 /* FillPasswordTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DCFB779D1E4F40C7008DE471 /* FillPasswordTableViewCell.xib */; };
-		DCFB77A31E500D9C008DE471 /* PasswordDetailTitleTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DCFB77A21E500D9C008DE471 /* PasswordDetailTitleTableViewCell.xib */; };
 		DCFB77A71E502DF9008DE471 /* EditPasswordTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFB77A61E502DF9008DE471 /* EditPasswordTableViewController.swift */; };
 		DCFB77A91E502FF6008DE471 /* PasswordEditorTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFB77A81E502FF6008DE471 /* PasswordEditorTableViewController.swift */; };
 		E468938E66D5426C90BF9D07 /* AboutRepositoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A0B6D761D5F9D925E5DD3DF /* AboutRepositoryView.swift */; };
+		E6ABA688065DDBDA16E4DE45 /* ActionAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29924AADE574C0155D6249B8 /* ActionAlert.swift */; };
 		F2137FAFD24CA7E99CA8D79C /* ProgressHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DDD7BA36F79D7F1577E0EB1 /* ProgressHUD.swift */; };
 		F41A66B8C1B35AC58D840C70 /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = D856874B31F7181A5623C895 /* PassUI */; };
 		F5CCA2289E38B878F0416D1C /* KeyImportModelTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9808265053DFCF53E2F415B5 /* KeyImportModelTest.swift */; };
@@ -177,6 +173,7 @@
 		19154A77429DFA072681E69F /* Packages */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper; name = Packages; path = Packages; sourceTree = "<group>"; };
 		191C1BF53C88198568C3A5F7 /* PasswordEntryFactory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordEntryFactory.swift; sourceTree = "<group>"; };
 		289926C4470081ADADEE7946 /* AboutView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		29924AADE574C0155D6249B8 /* ActionAlert.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActionAlert.swift; sourceTree = "<group>"; };
 		2EE664487FA99038F67B9679 /* GitRepositorySettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GitRepositorySettingsView.swift; sourceTree = "<group>"; };
 		30650E7223F847FC005CCD5E /* KeyImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyImporter.swift; sourceTree = "<group>"; };
 		3066AD6723EE0D6500F65535 /* PGPKeyImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGPKeyImporter.swift; sourceTree = "<group>"; };
@@ -198,6 +195,7 @@
 		396A4416E44B7AAAC2BD9F15 /* ProgressPresentingTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressPresentingTest.swift; sourceTree = "<group>"; };
 		3E44C59763C9551E38D3A621 /* GlobalsTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlobalsTest.swift; sourceTree = "<group>"; };
 		4DDD7BA36F79D7F1577E0EB1 /* ProgressHUD.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUD.swift; sourceTree = "<group>"; };
+		4E04AB94ADD6930ED44089EB /* PasswordDetailModelTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordDetailModelTest.swift; sourceTree = "<group>"; };
 		4F689296813263993C75A7C9 /* KeyImportRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyImportRows.swift; sourceTree = "<group>"; };
 		5356807AA39F8A70E1E05EBB /* CredentialProviderTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CredentialProviderTest.swift; sourceTree = "<group>"; };
 		5725D3584F88DE4051228357 /* EnvironmentReceivingTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EnvironmentReceivingTest.swift; sourceTree = "<group>"; };
@@ -205,7 +203,6 @@
 		5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CryptoTokenKit.framework; path = System/Library/Frameworks/CryptoTokenKit.framework; sourceTree = SDKROOT; };
 		6106A1228E4AD617DDC7CA59 /* ProgressHUDTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUDTest.swift; sourceTree = "<group>"; };
 		67BB1D7A5431D2BA10E948B1 /* PasswordListModelTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordListModelTest.swift; sourceTree = "<group>"; };
-		6D6ADEC70A3E329F739EA246 /* LabelTableViewCellTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LabelTableViewCellTest.swift; sourceTree = "<group>"; };
 		6FE0E7710A8CEBDC51CFD959 /* PasswordsCoordinatorTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsCoordinatorTest.swift; sourceTree = "<group>"; };
 		753F7ED131D2AFA8F54AAC72 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		79BBD2A01CBB47CC08FE1223 /* SettingsRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsRows.swift; sourceTree = "<group>"; };
@@ -244,6 +241,7 @@
 		B7A1C0DE2F0000010000AA02 /* UIWindow+PrivacyCover.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIWindow+PrivacyCover.swift"; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA04 /* SearchShortcut.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchShortcut.swift; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA06 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		C1569E7036079DB75D4A8BC7 /* PasswordDetailView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordDetailView.swift; sourceTree = "<group>"; };
 		C4B14899F23C4ABEE3C14E02 /* ProgressHUDView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUDView.swift; sourceTree = "<group>"; };
 		C4FBDF3A58296422B705E55A /* SyncRepositoryIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncRepositoryIntent.swift; sourceTree = "<group>"; };
 		CC6D48908B4508EEEFD2789A /* PasswordsCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsCoordinator.swift; sourceTree = "<group>"; };
@@ -264,21 +262,15 @@
 		DC30F93829C6385F001EB12B /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = it; path = it.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		DC30F93929C6386E001EB12B /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DC30F93A29C63875001EB12B /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		DC4914941E434301007FF592 /* LabelTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LabelTableViewCell.swift; sourceTree = "<group>"; };
-		DC4914981E434600007FF592 /* PasswordDetailTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasswordDetailTableViewController.swift; sourceTree = "<group>"; };
 		DC917BD31E2E8231000FDF54 /* Pass.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pass.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DC917BD61E2E8231000FDF54 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		DC917BDB1E2E8231000FDF54 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		DC917BDD1E2E8231000FDF54 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DC917BE01E2E8231000FDF54 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		DC917BE21E2E8231000FDF54 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		DCC441511E8F6C06008A90C4 /* RawPasswordViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RawPasswordViewController.swift; sourceTree = "<group>"; };
 		DCD3C65D1EFB9BB400CBE842 /* SettingsSplitViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsSplitViewController.swift; sourceTree = "<group>"; };
-		DCDDEAAF1E4639F300F68193 /* LabelTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = LabelTableViewCell.xib; sourceTree = "<group>"; };
-		DCDDEAB11E4896BF00F68193 /* PasswordDetailTitleTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasswordDetailTitleTableViewCell.swift; sourceTree = "<group>"; };
 		DCFB779C1E4F40C7008DE471 /* FillPasswordTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FillPasswordTableViewCell.swift; sourceTree = "<group>"; };
 		DCFB779D1E4F40C7008DE471 /* FillPasswordTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = FillPasswordTableViewCell.xib; sourceTree = "<group>"; };
-		DCFB77A21E500D9C008DE471 /* PasswordDetailTitleTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = PasswordDetailTitleTableViewCell.xib; sourceTree = "<group>"; };
 		DCFB77A61E502DF9008DE471 /* EditPasswordTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EditPasswordTableViewController.swift; sourceTree = "<group>"; };
 		DCFB77A81E502FF6008DE471 /* PasswordEditorTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasswordEditorTableViewController.swift; sourceTree = "<group>"; };
 		E00A72DFC9347DF17C4B7E2C /* AdvancedSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdvancedSettingsView.swift; sourceTree = "<group>"; };
@@ -429,18 +421,10 @@
 				0AFB487FB7E97D8F206E5BA6 /* SettingsModelTest.swift */,
 				9808265053DFCF53E2F415B5 /* KeyImportModelTest.swift */,
 				67BB1D7A5431D2BA10E948B1 /* PasswordListModelTest.swift */,
+				4E04AB94ADD6930ED44089EB /* PasswordDetailModelTest.swift */,
 			);
 			name = Helpers;
 			path = Helpers;
-			sourceTree = "<group>";
-		};
-		B2E31CA3179EBF1BF79C9AB3 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				6D6ADEC70A3E329F739EA246 /* LabelTableViewCellTest.swift */,
-			);
-			name = Views;
-			path = Views;
 			sourceTree = "<group>";
 		};
 		B7D25BA73D3EAC3B736FC5C3 /* passAutoFillExtensionTests */ = {
@@ -483,7 +467,6 @@
 			children = (
 				308800CD24F04E6600E87ED3 /* Models */,
 				DC13B1521E8640810097803F /* Info.plist */,
-				B2E31CA3179EBF1BF79C9AB3 /* Views */,
 				ADB057188262B1526D1413D3 /* Helpers */,
 				F88888F89AC630770CEDB627 /* Intents */,
 			);
@@ -496,11 +479,9 @@
 				DC037CB71E4DD1A500609409 /* AddPasswordTableViewController.swift */,
 				DCFB77A61E502DF9008DE471 /* EditPasswordTableViewController.swift */,
 				30650E7223F847FC005CCD5E /* KeyImporter.swift */,
-				DC4914981E434600007FF592 /* PasswordDetailTableViewController.swift */,
 				DCFB77A81E502FF6008DE471 /* PasswordEditorTableViewController.swift */,
 				3066AD6723EE0D6500F65535 /* PGPKeyImporter.swift */,
 				A2A7813E1E97DBD9001311F5 /* QRScannerController.swift */,
-				DCC441511E8F6C06008A90C4 /* RawPasswordViewController.swift */,
 				DCD3C65D1EFB9BB400CBE842 /* SettingsSplitViewController.swift */,
 			);
 			path = Controllers;
@@ -527,10 +508,6 @@
 			children = (
 				DCFB779C1E4F40C7008DE471 /* FillPasswordTableViewCell.swift */,
 				DCFB779D1E4F40C7008DE471 /* FillPasswordTableViewCell.xib */,
-				DC4914941E434301007FF592 /* LabelTableViewCell.swift */,
-				DCDDEAAF1E4639F300F68193 /* LabelTableViewCell.xib */,
-				DCDDEAB11E4896BF00F68193 /* PasswordDetailTitleTableViewCell.swift */,
-				DCFB77A21E500D9C008DE471 /* PasswordDetailTitleTableViewCell.xib */,
 				A2802BF71E70813A00879216 /* SliderTableViewCell.swift */,
 				A2802BF81E70813A00879216 /* SliderTableViewCell.xib */,
 				306D970D24091CDD006C0E2E /* SwitchTableViewCell.swift */,
@@ -602,6 +579,8 @@
 			isa = PBXGroup;
 			children = (
 				109363F920D2AAF3B04B34ED /* PasswordListView.swift */,
+				29924AADE574C0155D6249B8 /* ActionAlert.swift */,
+				C1569E7036079DB75D4A8BC7 /* PasswordDetailView.swift */,
 			);
 			name = Passwords;
 			path = Passwords;
@@ -866,10 +845,8 @@
 				DC037CBC1E4DD47B00609409 /* TextFieldTableViewCell.xib in Resources */,
 				30BF5EC821EA8FB5000E4154 /* Localizable.strings in Resources */,
 				30C25DBD21F3599E00BB27BB /* InfoPlist.strings in Resources */,
-				DCFB77A31E500D9C008DE471 /* PasswordDetailTitleTableViewCell.xib in Resources */,
 				DC917BDE1E2E8231000FDF54 /* Assets.xcassets in Resources */,
 				30BF5ED721ED2434000E4154 /* Localizable.stringsdict in Resources */,
-				DCDDEAB01E4639F300F68193 /* LabelTableViewCell.xib in Resources */,
 				DC917BDC1E2E8231000FDF54 /* Main.storyboard in Resources */,
 				A2802BFA1E70813A00879216 /* SliderTableViewCell.xib in Resources */,
 				DCFB779F1E4F40C7008DE471 /* FillPasswordTableViewCell.xib in Resources */,
@@ -986,7 +963,6 @@
 			files = (
 				308800D124F0596300E87ED3 /* QRKeyScannerTest.swift in Sources */,
 				308800CF24F04E9900E87ED3 /* ScannableKeyTypeTest.swift in Sources */,
-				A8BF5E65B9FA457874EDD797 /* LabelTableViewCellTest.swift in Sources */,
 				A9CD7CFD17106022C22752CA /* ProgressPresentingTest.swift in Sources */,
 				6118C08A5141BD062B6E35B8 /* AlertPassphraseProviderTest.swift in Sources */,
 				6D1EEB71513360CDE82BF7B4 /* EnvironmentReceivingTest.swift in Sources */,
@@ -1005,6 +981,7 @@
 				F5CCA2289E38B878F0416D1C /* KeyImportModelTest.swift in Sources */,
 				1ED501D0264717D0D05D649E /* TestPGPKeysRSA2048.swift in Sources */,
 				96DA6DECE7E9DC40ACC4D9E8 /* PasswordListModelTest.swift in Sources */,
+				345A523AAFC9D2628DBC6F74 /* PasswordDetailModelTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1019,13 +996,10 @@
 				3066AD6823EE0D6500F65535 /* PGPKeyImporter.swift in Sources */,
 				9AFC880025B51EC3008D6060 /* PasswordEncryptor.swift in Sources */,
 				DC30F83A29BED611001EB12B /* PasswordGeneratorUISlider.swift in Sources */,
-				DC4914961E434301007FF592 /* LabelTableViewCell.swift in Sources */,
 				DCFB77A71E502DF9008DE471 /* EditPasswordTableViewController.swift in Sources */,
-				DCDDEAB31E4896BF00F68193 /* PasswordDetailTitleTableViewCell.swift in Sources */,
 				A2A7813F1E97DBD9001311F5 /* QRScannerController.swift in Sources */,
 				308800C724EDC08D00E87ED3 /* ScannableKeyType.swift in Sources */,
 				308800C324EDA5F600E87ED3 /* QRKeyScanner.swift in Sources */,
-				DC4914991E434600007FF592 /* PasswordDetailTableViewController.swift in Sources */,
 				9AFC87F825B51742008D6060 /* PasswordManager.swift in Sources */,
 				DCD3C65E1EFB9BB400CBE842 /* SettingsSplitViewController.swift in Sources */,
 				A20691F41F2A3D0E0096483D /* SecurePasteboard.swift in Sources */,
@@ -1035,7 +1009,6 @@
 				A2802BF91E70813A00879216 /* SliderTableViewCell.swift in Sources */,
 				30650E7323F847FC005CCD5E /* KeyImporter.swift in Sources */,
 				DC037CB81E4DD1A500609409 /* AddPasswordTableViewController.swift in Sources */,
-				DCC441521E8F6C06008A90C4 /* RawPasswordViewController.swift in Sources */,
 				DC917BD71E2E8231000FDF54 /* AppDelegate.swift in Sources */,
 				B7A1C0DE2F0000010000AA05 /* SceneDelegate.swift in Sources */,
 				DC037CBB1E4DD47B00609409 /* TextFieldTableViewCell.swift in Sources */,
@@ -1062,6 +1035,8 @@
 				9190985C1043F3144ECDD535 /* PGPKeyImportViews.swift in Sources */,
 				30D01F9D816476205F69076E /* SSHKeyImportViews.swift in Sources */,
 				5FC14EB89EA010633F34BE93 /* PasswordListView.swift in Sources */,
+				E6ABA688065DDBDA16E4DE45 /* ActionAlert.swift in Sources */,
+				99FF2F52BBC51E85287DF9E2 /* PasswordDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

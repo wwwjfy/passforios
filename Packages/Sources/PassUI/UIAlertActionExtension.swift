@@ -29,12 +29,6 @@ public extension UIAlertAction {
         UIAlertAction(title: "Ok".localize(), style: .default, handler: handler)
     }
 
-    static func okAndPopView(controller: UIViewController) -> UIAlertAction {
-        ok { _ in
-            controller.navigationController?.popViewController(animated: true)
-        }
-    }
-
     static func selectKey(controller: UIViewController, pgpAgent: PGPAgent, handler: ((UIAlertAction) -> Void)?) -> UIAlertAction {
         UIAlertAction(title: "Select Key", style: .default) { _ in
             Task {

@@ -1,0 +1,644 @@
+//
+//  PasswordDetailView.swift
+//  pass
+//
+//  Copyright © 2026 Bob Sun. All rights reserved.
+//
+
+import Combine
+import Observation
+import PassCore
+import PassCrypto
+import PassServices
+import PassStorage
+import PassUI
+import SwiftUI
+import UIKit
+
+/// A decrypted password: its fields, the one-time password, copying and revealing, and saving the edit form's changes.
+@MainActor
+@Observable
+final class PasswordDetailModel {
+    typealias YubiKeyDecrypt = @Sendable (_ encryptedData: Data, _ pin: String) async throws -> Data
+
+    /// What the detail asks its coordinator to do.
+    struct Navigation {
+        var edit: (Password) -> Void = { _ in }
+        var showRaw: (Password) -> Void = { _ in }
+        /// Returns to the list the password was opened from.
+        var leave: () -> Void = {}
+        /// The password no longer exists.
+        var leaveToRoot: () -> Void = {}
+        var open: (URL) -> Void = { _ in }
+    }
+
+    enum FieldKind {
+        case password, hotp, url, other
+    }
+
+    struct Field: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let content: String
+
+        var kind: FieldKind {
+            if title.caseInsensitiveCompare(Constants.PASSWORD_KEYWORD) == .orderedSame {
+                return .password
+            }
+            if title.caseInsensitiveCompare("HmacBased".localize()) == .orderedSame {
+                return .hotp
+            }
+            if title.lowercased().contains("url") {
+                return .url
+            }
+            return .other
+        }
+
+        var isConcealable: Bool {
+            kind == .password || kind == .hotp
+        }
+    }
+
+    struct Section: Identifiable, Equatable {
+        static let oneTimePasswordID = "otp"
+
+        let id: String
+        let header: String?
+        var fields: [Field]
+
+        init(id: String, fields: [AdditionField], header: String? = nil) {
+            self.id = id
+            self.header = header
+            self.fields = fields.enumerated().map { Field(id: "\(id)-\($0.offset)", title: $0.element.title, content: $0.element.content) }
+        }
+    }
+
+    @ObservationIgnored private let environment: AppEnvironment
+    @ObservationIgnored private let progressPresenter: ProgressPresenting
+    @ObservationIgnored private let makePassphraseProvider: () -> PassphraseProvider
+    @ObservationIgnored private let usesYubiKey: Bool
+    @ObservationIgnored private let yubiKeyDecrypt: YubiKeyDecrypt
+    @ObservationIgnored private var observations: [AnyCancellable] = []
+    @ObservationIgnored private var hasAppeared = false
+    @ObservationIgnored private var areChangesDiscarded = false
+    @ObservationIgnored private var yubiKeyEncryptedData: Data?
+    @ObservationIgnored var navigation = Navigation()
+
+    private var settings: Settings { environment.settings }
+    private var passwordStore: PasswordStore { environment.passwordStore }
+
+    /// Kept so the password can be reloaded after the store re-created its entities.
+    @ObservationIgnored private var path: String
+    private(set) var entity: PasswordEntity? {
+        didSet {
+            if let entity {
+                path = entity.path
+            }
+        }
+    }
+
+    private(set) var password: Password?
+    private(set) var sections: [Section] = []
+    private(set) var numberOfHiddenFields = 0
+    private(set) var lastUpdated: String?
+    private(set) var revealedFields: Set<Field.ID> = []
+    var alert: ActionAlert?
+    var keyChoice: KeyChoice?
+    var isRequestingYubiKeyPIN = false
+    var yubiKeyPIN = ""
+
+    init(
+        environment: AppEnvironment,
+        entity: PasswordEntity,
+        progressPresenter: ProgressPresenting,
+        makePassphraseProvider: @escaping () -> PassphraseProvider,
+        supportsYubiKey: Bool = YubiKeyCapabilities.supportsNFC,
+        yubiKeyDecrypt: @escaping YubiKeyDecrypt = { try await PasswordYubiKeyDecryptor().yubiKeyDecrypt(encryptedData: $0, pin: $1) }
+    ) {
+        self.environment = environment
+        self.entity = entity
+        self.path = entity.path
+        self.progressPresenter = progressPresenter
+        self.usesYubiKey = supportsYubiKey && environment.settings.isYubiKeyEnabled
+        self.yubiKeyDecrypt = yubiKeyDecrypt
+        self.makePassphraseProvider = makePassphraseProvider
+        observeChanges()
+    }
+
+    var name: String {
+        guard let entity else {
+            return ""
+        }
+        return entity.isSynced ? entity.name : "\(entity.name) ↻"
+    }
+
+    var category: String {
+        entity?.dirText ?? ""
+    }
+
+    /// Decrypts on the first appearance; afterwards tells that the local changes were discarded, if they were.
+    func appear() {
+        if !hasAppeared {
+            hasAppeared = true
+            Task { await load() }
+        } else if areChangesDiscarded {
+            alert = ActionAlert(title: "Notice".localize(), message: "PreviousChangesDiscarded.".localize(), actions: [.ok { [weak self] in self?.navigation.leave() }])
+        }
+    }
+
+    /// Decrypts with the YubiKey (after asking for its PIN) or with the imported private key.
+    func load() async {
+        if usesYubiKey {
+            requestYubiKeyPIN()
+        } else {
+            await decrypt()
+        }
+    }
+
+    func decrypt(keyID: String? = nil) async {
+        guard let entity else {
+            alert = ActionAlert(title: "CannotShowPassword".localize(), message: "PasswordDoesNotExist".localize(), actions: [.ok { [weak self] in self?.navigation.leave() }])
+            return
+        }
+        do {
+            let password = try await passwordStore.decrypt(passwordEntity: entity, passphraseProvider: makePassphraseProvider(), keyID: keyID)
+            await show(password)
+        } catch let error as AppError {
+            if case .pgpPrivateKeyNotFound = error {
+                offerKeyChoice(title: "CannotShowPassword".localize(), message: error.localizedDescription) { [weak self] keyID in
+                    await self?.decrypt(keyID: keyID)
+                }
+            } else {
+                offerRetry(after: error)
+            }
+        } catch {
+            offerRetry(after: error)
+        }
+    }
+
+    func submitYubiKeyPIN() async {
+        guard let entity, let encryptedData = yubiKeyEncryptedData else {
+            return
+        }
+        do {
+            let decryptedData = try await yubiKeyDecrypt(encryptedData, yubiKeyPIN)
+            guard let plainText = String(data: decryptedData, encoding: .utf8) else {
+                throw AppError.yubiKey(.decipher(message: "Failed to convert plaintext to string."))
+            }
+            await show(Password(name: entity.name, path: entity.path, plainText: plainText))
+        } catch let error as AppError {
+            showFailure(error)
+        } catch {
+            showFailure(AppError.yubiKey(.other(message: error.localizedDescription)))
+        }
+    }
+
+    func cancelYubiKeyPIN() {
+        navigation.leave()
+    }
+
+    func isRevealed(_ field: Field) -> Bool {
+        revealedFields.contains(field.id)
+    }
+
+    func toggleReveal(_ field: Field) {
+        if revealedFields.remove(field.id) == nil {
+            revealedFields.insert(field.id)
+        }
+    }
+
+    /// The field's text as shown: concealable fields show dots until revealed.
+    func displayedContent(of field: Field) -> String {
+        switch field.kind {
+        case .password where !isRevealed(field):
+            return field.content.isEmpty ? "" : Globals.passwordDots
+        case .hotp where !isRevealed(field):
+            return Globals.oneTimePasswordDots
+        default:
+            return field.content
+        }
+    }
+
+    func copy(_ field: Field) {
+        environment.pasteboard.copy(textToCopy: field.content)
+    }
+
+    /// Copies the password and opens the field's address.
+    func openLink(of field: Field) {
+        guard let url = URL(string: Self.webAddress(from: field.content)) else {
+            alert = ActionAlert(title: "Error".localize(), message: "CannotFindValidUrl".localize(), actions: [.ok()])
+            return
+        }
+        environment.pasteboard.copy(textToCopy: password?.password)
+        navigation.open(url)
+    }
+
+    static func webAddress(from address: String) -> String {
+        let lowercased = address.lowercased()
+        if lowercased.starts(with: "https://") || lowercased.starts(with: "http://") {
+            return address
+        }
+        return "https://\(address)"
+    }
+
+    /// Copies the next HOTP and commits the increased counter.
+    func copyNextHOTP() async {
+        guard let password, let entity, password.otpType == .hotp else {
+            alert = ActionAlert(title: "Error".localize(), message: "GetNextPasswordOfNonHotp.".localize(), actions: [.ok()])
+            return
+        }
+        if let nextPassword = password.getNextHotp() {
+            environment.pasteboard.copy(textToCopy: nextPassword)
+        }
+        rebuild()
+        guard password.changed != 0 else {
+            return
+        }
+        do {
+            self.entity = try await passwordStore.edit(passwordEntity: entity, password: password)
+            progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
+        } catch {
+            progressPresenter.flashError(error.localizedDescription)
+        }
+    }
+
+    /// Updates the TOTP and the time left until it expires.
+    func refreshOneTimePassword() {
+        guard let password, password.otpType == .totp,
+              let index = sections.firstIndex(where: { $0.id == Section.oneTimePasswordID }),
+              let (title, otp) = password.getOtpStrings() else {
+            return
+        }
+        sections[index] = Section(id: Section.oneTimePasswordID, fields: [title => otp], header: sections[index].header)
+    }
+
+    /// Refreshes the TOTP every second until the calling task is cancelled.
+    func refreshOneTimePasswordEverySecond() async {
+        while true {
+            do {
+                try await Task.sleep(for: .seconds(1))
+            } catch {
+                return
+            }
+            refreshOneTimePassword()
+        }
+    }
+
+    func edit() {
+        if let password {
+            navigation.edit(password)
+        }
+    }
+
+    func showRaw() {
+        if let password {
+            navigation.showRaw(password)
+        }
+    }
+
+    /// Takes the password from the edit form and saves it if it changed.
+    func saveEdited(_ password: Password) async {
+        self.password = password
+        if password.changed != 0 {
+            await save(password)
+        }
+    }
+
+    func delete() async {
+        guard let entity else {
+            return
+        }
+        do {
+            try await passwordStore.delete(passwordEntity: entity)
+            navigation.leave()
+        } catch {
+            alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok { [weak self] in self?.navigation.leave() }])
+        }
+    }
+
+    private func save(_ password: Password, keyID: String? = nil) async {
+        guard let entity else {
+            return
+        }
+        progressPresenter.show(status: "Saving".localize())
+        do {
+            self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID)
+            rebuild()
+            progressPresenter.flashSuccess("Success".localize())
+            await refreshLastUpdated()
+        } catch let error as AppError {
+            progressPresenter.dismiss()
+            if case .pgpPublicKeyNotFound = error {
+                offerKeyChoice(title: "Cannot Edit Password", message: error.localizedDescription) { [weak self] keyID in
+                    await self?.save(password, keyID: keyID)
+                }
+            } else {
+                alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok()])
+            }
+        } catch {
+            progressPresenter.dismiss()
+            alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok()])
+        }
+    }
+
+    private func show(_ password: Password) async {
+        self.password = password
+        revealedFields = []
+        rebuild()
+        await refreshLastUpdated()
+    }
+
+    private func refreshLastUpdated() async {
+        if let password {
+            lastUpdated = await passwordStore.getLatestUpdateInfo(path: password.path)
+        }
+    }
+
+    private func rebuild() {
+        guard let password else {
+            return
+        }
+        var main = [AdditionField]()
+        if let username = password.username {
+            main.append(Constants.USERNAME_KEYWORD => username)
+        }
+        if let user = password.user {
+            main.append(Constants.USER_KEYWORD => user)
+        }
+        if let login = password.login {
+            main.append(Constants.LOGIN_KEYWORD => login)
+        }
+        main.append(Constants.PASSWORD_KEYWORD => password.password)
+        var sections = [Section(id: "main", fields: main)]
+        if password.otpType != .none, let (title, otp) = password.getOtpStrings() {
+            sections.append(Section(id: Section.oneTimePasswordID, fields: [title => otp], header: "OneTimePassword".localize()))
+        }
+        let additions = password.getFilteredAdditions(hidingUnknown: settings.isHideUnknownOn, hidingOTP: settings.isHideOTPOn)
+        if !additions.isEmpty {
+            sections.append(Section(id: "additions", fields: additions, header: "Additions".localize()))
+        }
+        self.sections = sections
+        numberOfHiddenFields = (settings.isHideUnknownOn ? password.numberOfUnknowns : 0) + (settings.isHideOTPOn ? password.numberOfOtpRelated : 0)
+    }
+
+    private func requestYubiKeyPIN() {
+        guard let entity, let encryptedData = try? Data(contentsOf: entity.fileURL(in: passwordStore.storeURL)) else {
+            showFailure(AppError.other(message: "PasswordDoesNotExist"))
+            return
+        }
+        yubiKeyEncryptedData = encryptedData
+        yubiKeyPIN = ""
+        isRequestingYubiKeyPIN = true
+    }
+
+    private func showFailure(_ error: AppError) {
+        alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok { [weak self] in self?.navigation.leave() }])
+    }
+
+    private func offerRetry(after error: Error) {
+        alert = ActionAlert(
+            title: "CannotShowPassword".localize(),
+            message: error.localizedDescription,
+            actions: [
+                .cancel { [weak self] in self?.navigation.leave() },
+                ActionAlert.Action(title: "TryAgain".localize()) { [weak self] in
+                    Task { await self?.decrypt() }
+                },
+            ]
+        )
+    }
+
+    /// Offers to pick one of the imported keys for `retry`; cancelling leaves the detail.
+    private func offerKeyChoice(title: String, message: String, retry: @escaping @MainActor (String) async -> Void) {
+        alert = ActionAlert(
+            title: title,
+            message: message,
+            actions: [
+                .cancel { [weak self] in self?.navigation.leave() },
+                ActionAlert.Action(title: "Select Key") { [weak self] in
+                    Task { await self?.chooseKey(then: retry) }
+                },
+            ]
+        )
+    }
+
+    func chooseKey(then retry: @escaping @MainActor (String) async -> Void) async {
+        let keyIDs = await (try? environment.pgpAgent.getShortKeyID()) ?? []
+        keyChoice = KeyChoice(
+            keyIDs: keyIDs,
+            choose: { keyID in Task { await retry(keyID) } },
+            cancel: { [weak self] in self?.navigation.leave() }
+        )
+    }
+
+    private func observeChanges() {
+        observations.append(passwordStore.observeEvents { [weak self] event in
+            if event == .localChangesDiscarded {
+                self?.areChangesDiscarded = true
+            }
+        })
+        let center = NotificationCenter.default
+        observations.append(center.publisher(for: .passwordDetailDisplaySettingChanged).sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else {
+                    return
+                }
+                Task { await self.load() }
+            }
+        })
+        // A shortcut can change the store in the background.
+        observations.append(center.publisher(for: UIApplication.willEnterForegroundNotification).sink { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else {
+                    return
+                }
+                Task { await self.reloadAfterPossibleUpdate() }
+            }
+        })
+    }
+
+    /// Fetches the entity again, since the store re-creates all entities when it updates.
+    func reloadAfterPossibleUpdate() async {
+        entity = passwordStore.fetchPasswordEntity(with: path)
+        if entity == nil {
+            navigation.leaveToRoot()
+        } else {
+            await load()
+        }
+    }
+}
+
+struct PasswordDetailView: View {
+    @Bindable var model: PasswordDetailModel
+
+    var body: some View {
+        List {
+            if model.password != nil {
+                SwiftUI.Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.name)
+                            .font(.headline)
+                        Text(model.category)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .contain)
+                }
+                ForEach(model.sections) { section in
+                    SwiftUI.Section {
+                        ForEach(section.fields) { field in
+                            PasswordFieldRow(field: field, model: model)
+                        }
+                    } header: {
+                        if let header = section.header {
+                            Text(header)
+                        }
+                    }
+                }
+                SwiftUI.Section {
+                    Button(action: model.showRaw) {
+                        HStack {
+                            Text("ShowRaw".localize())
+                                .foregroundStyle(Color.primary)
+                            Spacer()
+                            if model.numberOfHiddenFields > 0 {
+                                Text("HiddenFields(%d)".localize(model.numberOfHiddenFields))
+                                    .foregroundStyle(.gray)
+                            }
+                        }
+                    }
+                } footer: {
+                    if let lastUpdated = model.lastUpdated {
+                        Text("LastUpdated".localize(lastUpdated))
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit".localize(), action: model.edit)
+                    .disabled(model.password == nil)
+            }
+        }
+        .onAppear(perform: model.appear)
+        .task { await model.refreshOneTimePasswordEverySecond() }
+        .actionAlert($model.alert)
+        .keyChoice($model.keyChoice)
+        .alert("YubiKey PIN", isPresented: $model.isRequestingYubiKeyPIN) {
+            SecureField("", text: $model.yubiKeyPIN)
+            Button("Cancel".localize(), role: .cancel, action: model.cancelYubiKeyPIN)
+            Button("Ok".localize()) {
+                Task { await model.submitYubiKeyPIN() }
+            }
+        } message: {
+            Text("Verify YubiKey OpenPGP PIN.")
+        }
+    }
+}
+
+/// A field of the password: tapping it offers copying and the field's other actions.
+private struct PasswordFieldRow: View {
+    let field: PasswordDetailModel.Field
+    let model: PasswordDetailModel
+
+    var body: some View {
+        HStack {
+            Menu {
+                Button("Copy".localize()) { model.copy(field) }
+                if field.isConcealable {
+                    Button((model.isRevealed(field) ? "Conceal" : "Reveal").localize()) { model.toggleReveal(field) }
+                }
+                if field.kind == .hotp {
+                    Button("NextPassword".localize()) {
+                        Task { await model.copyNextHOTP() }
+                    }
+                }
+                if field.kind == .url {
+                    Button("CopyAndOpen".localize()) { model.openLink(of: field) }
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(field.title)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    content
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .foregroundStyle(Color.primary)
+            if field.kind == .hotp {
+                Button {
+                    Task { await model.copyNextHOTP() }
+                } label: {
+                    Image(.refresh)
+                }
+                .accessibilityLabel("NextPassword".localize())
+            }
+            if field.isConcealable, !field.content.isEmpty {
+                Button {
+                    model.toggleReveal(field)
+                } label: {
+                    Image(model.isRevealed(field) ? .invisible : .visible)
+                }
+                .accessibilityLabel((model.isRevealed(field) ? "Conceal" : "Reveal").localize())
+                .accessibilityIdentifier("toggleReveal")
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+
+    @ViewBuilder private var content: some View {
+        let text = model.displayedContent(of: field)
+        switch field.kind {
+        case .password where model.isRevealed(field):
+            Text(Self.colored(text))
+                .font(Self.passwordFont)
+        case .hotp, .password:
+            Text(text)
+                .font(Self.passwordFont)
+        default:
+            Text(text)
+        }
+    }
+
+    private static let passwordFont = Globals.passwordFont.map { Font($0 as CTFont) } ?? .body.monospaced()
+
+    /// The password in the colors of `Utils.attributedPassword`: digits red, symbols blue.
+    private static func colored(_ password: String) -> AttributedString {
+        guard var colored = try? AttributedString(Utils.attributedPassword(plainPassword: password), including: \.uiKit) else {
+            return AttributedString(password)
+        }
+        for run in colored.runs {
+            if let color = run.uiKit.foregroundColor {
+                colored[run.range].swiftUI.foregroundColor = Color(uiColor: color)
+            }
+        }
+        return colored
+    }
+}
+
+/// The decrypted text as it is stored.
+struct RawPasswordView: View {
+    let password: Password
+    let onBack: () -> Void
+
+    var body: some View {
+        ScrollView {
+            Text(password.plainText)
+                .font(.custom("Courier", size: 14))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .navigationTitle(password.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Back".localize(), action: onBack)
+            }
+        }
+    }
+}
