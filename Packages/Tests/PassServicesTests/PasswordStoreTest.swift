@@ -482,6 +482,34 @@ final class PasswordStoreTest: XCTestCase {
         XCTAssertEqual(testPasswordPlain.plainText, "testpassword")
     }
 
+    func testEditValueAndMoveOntoExistingPasswordChangesNothing() async throws {
+        try await cloneRepository(.withGPGID)
+        try await importMultiplePGPKeys()
+        environment.settings.isEnableGPGIDOn = true
+        let numCommitsBefore = await passwordStore.numberOfCommits!
+        let fileURL = localRepoURL.appendingPathComponent("personal/github.com.gpg")
+        let dataBefore = try Data(contentsOf: fileURL)
+        let entity = passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg")!
+
+        let events = passwordStore.events()
+
+        let editedPassword = Password(name: entity.name, path: entity.path, plainText: "")
+        editedPassword.updatePassword(name: "github.com", path: "work/github.com.gpg", plainText: "editedpassword")
+        await assertThrowsError {
+            try await passwordStore.edit(passwordEntity: entity, password: editedPassword)
+        } check: { error in
+            XCTAssertEqual(error as? AppError, .passwordDuplicated)
+        }
+
+        XCTAssertEqual(try Data(contentsOf: fileURL), dataBefore)
+        let numberOfCommits = await passwordStore.numberOfCommits
+        XCTAssertEqual(numberOfCommits!, numCommitsBefore)
+        XCTAssertTrue(passwordStore.fetchPasswordEntity(with: "personal/github.com.gpg")!.isSynced)
+        let personal = try await decrypt(path: "personal/github.com.gpg")
+        XCTAssertEqual(personal.plainText, "passwordforpersonal\n")
+        await assertEvents([], in: events)
+    }
+
     func testAddPasswordWithoutGPGIDFile() async throws {
         try await cloneRepository(.empty)
         try await importSinglePGPKey()

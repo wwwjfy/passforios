@@ -235,19 +235,28 @@ public final class PasswordStore: Sendable {
         var newPasswordEntity: PasswordEntity? = passwordEntity
         let oldPath = passwordEntity.path
         let newPath = password.path
-        let changes = password.changed
+        let isContentChanged = password.changed & PasswordChange.content.rawValue != 0
+        let isRenamed = password.changed & PasswordChange.path.rawValue != 0
 
-        if changes & PasswordChange.content.rawValue != 0 {
+        if isRenamed, await index.contains(password) {
+            throw AppError.passwordDuplicated
+        }
+
+        if isContentChanged {
             let encryptedData = try await crypto.encrypt(password.plainData, path: newPath, keyID: keyID)
             try await repository.save(encryptedData, at: oldPath, message: "EditPassword.".localize(oldPath))
             newPasswordEntity = await index.markUnsynced(path: oldPath) ?? passwordEntity
         }
 
-        if changes & PasswordChange.path.rawValue != 0 {
-            guard await !index.contains(password) else {
-                throw AppError.passwordDuplicated
+        if isRenamed {
+            do {
+                try await repository.move(from: oldPath, to: newPath, message: "RenamePassword.".localize(oldPath, newPath))
+            } catch {
+                if isContentChanged {
+                    eventBroadcaster.send(.updated)
+                }
+                throw error
             }
-            try await repository.move(from: oldPath, to: newPath, message: "RenamePassword.".localize(oldPath, newPath))
             newPasswordEntity = await indexCommitted(password)
             await index.delete(path: oldPath)
         }
