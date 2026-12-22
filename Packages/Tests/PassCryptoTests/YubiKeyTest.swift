@@ -66,6 +66,34 @@ final class YubiKeyTest: XCTestCase {
         }
     }
 
+    func testDecryptDataRejectsWrongSessionKey() throws {
+        let (ciphertext, sessionKey) = try encryptWithRSA2048(Data("secret".utf8))
+        let wrongKey = try Data(repeating: 0x11, count: XCTUnwrap(sessionKey.key).count)
+        let deciphered = Data([0x09]) + wrongKey + Data([0x00, 0x00])
+
+        XCTAssertThrowsError(try decryptData(deciphered: deciphered, ciphertext: ciphertext)) { error in
+            assertSessionKeyDecryptionError(error)
+        }
+    }
+
+    func testDecryptDataRejectsMessageWithoutDataPacket() throws {
+        let (ciphertext, sessionKey) = try encryptWithRSA2048(Data("secret".utf8))
+        let keyPacketOnly = try XCTUnwrap(createPGPMessage(from: ciphertext)?.splitMessage().keyPacket)
+        let deciphered = try Data([0x09]) + XCTUnwrap(sessionKey.key) + Data([0x00, 0x00])
+
+        XCTAssertThrowsError(try decryptData(deciphered: deciphered, ciphertext: keyPacketOnly)) { error in
+            assertSessionKeyDecryptionError(error)
+        }
+    }
+
+    private func assertSessionKeyDecryptionError(_ error: Error, file: StaticString = #filePath, line: UInt = #line) {
+        guard case let .yubiKey(.decipher(message)) = error as? AppError else {
+            XCTFail("Unexpected error \(error)", file: file, line: line)
+            return
+        }
+        XCTAssertTrue(message.hasPrefix("Failed to decrypt with session key"), message, file: file, line: line)
+    }
+
     private func encryptWithRSA2048(_ plainData: Data) throws -> (Data, CryptoSessionKey) {
         let interface = try GopenPGPInterface(publicArmoredKey: RSA2048.publicKey, privateArmoredKey: RSA2048.privateKey)
         let ciphertext = try interface.encrypt(plainData: plainData, keyID: nil, armored: false)
