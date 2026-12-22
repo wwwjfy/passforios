@@ -256,6 +256,26 @@ final class GitRepositoryTest: XCTestCase {
         XCTAssertEqual(try repository.getLocalCommits().count, 2)
     }
 
+    func testPullWithFailingBranchUpdateKeepsTheWorkingTree() throws {
+        try commitAndPush(["changed": "1", "deleted": "1"])
+        let other = try cloneOther()
+        try other.rm(path: "deleted")
+        try commit(["changed": "2", "added": "2"], to: other, at: otherRepositoryURL)
+        try other.push(pushProgressBlock)
+        let lockURL = workingRepositoryURL.appendingPathComponent(".git/refs/heads/master.lock")
+        try Data().write(to: lockURL)
+
+        XCTAssertThrowsError(try repository.pull(transferProgressBlock))
+
+        XCTAssertEqual(try contents(of: "changed"), "1")
+        XCTAssertEqual(try contents(of: "deleted"), "1")
+        XCTAssertFalse(fileManager.fileExists(atPath: workingRepositoryURL.appendingPathComponent("added").path))
+        XCTAssertEqual(try numberOfChangedFiles(), 0)
+        try fileManager.removeItem(at: lockURL)
+        try repository.pull(transferProgressBlock)
+        XCTAssertEqual(try contents(of: "changed"), "2")
+    }
+
     func testPushOfDivergedBranchFails() throws {
         try commitAndPush(["file": "1"])
         let other = try cloneOther()
@@ -342,6 +362,17 @@ final class GitRepositoryTest: XCTestCase {
             try repository.add(path: path)
         }
         _ = try repository.commit(signature: GitSignature(name: "name", email: "email@email.com", time: date), message: "message")
+    }
+
+    /// Counts the differences between HEAD, the index and the working tree.
+    private func numberOfChangedFiles() throws -> Int {
+        var repository: OpaquePointer?
+        try gitTry(git_repository_open(&repository, workingRepositoryURL.path))
+        defer { git_repository_free(repository) }
+        var status: OpaquePointer?
+        try gitTry(git_status_list_new(&status, repository, nil))
+        defer { git_status_list_free(status) }
+        return git_status_list_entrycount(status)
     }
 
     private func commitAndPush(_ files: [String: String]) throws {

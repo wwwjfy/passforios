@@ -226,10 +226,20 @@ final class Libgit2Repository: GitRepository {
         return analysis
     }
 
+    /// Checks out `commit` and points `branch` to it. When the branch cannot be moved, the working tree is checked out
+    /// back to the branch's commit, so it never holds a tree the branch does not point to.
     private func move(branch: OpaquePointer?, to commit: OpaquePointer?, logMessage: String) throws {
+        var currentCommit: OpaquePointer?
+        try gitTry(git_reference_peel(&currentCommit, branch, GIT_OBJECT_COMMIT))
+        defer { git_commit_free(currentCommit) }
         try forceCheckout(commit: commit)
         var movedBranch: OpaquePointer?
-        try gitTry(git_reference_set_target(&movedBranch, branch, git_commit_id(commit), logMessage))
+        do {
+            try gitTry(git_reference_set_target(&movedBranch, branch, git_commit_id(commit), logMessage))
+        } catch {
+            try? forceCheckout(commit: currentCommit)
+            throw error
+        }
         git_reference_free(movedBranch)
     }
 
