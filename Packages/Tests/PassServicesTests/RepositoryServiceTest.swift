@@ -113,6 +113,52 @@ final class RepositoryServiceTest: XCTestCase {
         XCTAssertFalse(repository.isOpen)
     }
 
+    func testCloneDropsItsResultWhenTheWorkingCopyIsRemovedMeanwhile() async {
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
+
+        await assertThrowsError {
+            try await repository.clone(
+                from: Self.remoteURL,
+                branchName: "main",
+                options: GitCredentialOptions(),
+                transferProgressBlock: { _, _ in repository.removeWorkingCopy() },
+                checkoutProgressBlock: { _ in }
+            )
+        } check: {
+            XCTAssertEqual($0 as? AppError, .repositoryNotSet)
+        }
+
+        XCTAssertFalse(repository.exists)
+        XCTAssertFalse(repository.isOpen)
+    }
+
+    func testPullDropsItsResultWhenTheWorkingCopyIsRemovedMeanwhile() async throws {
+        let remoteURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).git")
+        try FileManager.default.copyItem(at: Self.remoteURL, to: remoteURL)
+        // empty in the fixture, so not kept by git
+        try FileManager.default.createDirectory(at: remoteURL.appendingPathComponent("objects/pack"), withIntermediateDirectories: true)
+        let otherStoreURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer {
+            try? FileManager.default.removeItem(at: remoteURL)
+            try? FileManager.default.removeItem(at: otherStoreURL)
+        }
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
+        try await clone(into: repository, from: remoteURL)
+        let otherRepository = RepositoryService(storeURL: otherStoreURL, settings: settings)
+        try await clone(into: otherRepository, from: remoteURL)
+        try await otherRepository.save(Data("content".utf8), at: "a.gpg", message: "Add")
+        try await otherRepository.push(options: GitCredentialOptions(), transferProgressBlock: { _, _ in })
+
+        await assertThrowsError {
+            try await repository.pull(options: GitCredentialOptions(), progressBlock: { _, _ in repository.removeWorkingCopy() })
+        } check: {
+            XCTAssertEqual($0 as? AppError, .repositoryNotSet)
+        }
+
+        XCTAssertFalse(repository.exists)
+        XCTAssertFalse(repository.isOpen)
+    }
+
     func testDeleteAndMoveRemoveOnlyEmptyParentDirectories() async throws {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
         try await clone(into: repository)

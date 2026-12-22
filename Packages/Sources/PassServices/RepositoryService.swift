@@ -18,8 +18,8 @@ public actor RepositoryService {
 
     private nonisolated let settings: Settings
     private nonisolated let queue = DispatchSerialQueue(label: "RepositoryService", qos: .userInitiated)
-    /// Only used for git operations on `queue`; the lock allows closing it while one is running.
-    private nonisolated let repository: OSAllocatedUnfairLock<(any GitRepository)?>
+    /// The repository is only used for git operations on `queue`; the lock allows closing it while one is running.
+    private nonisolated let workingCopy: OSAllocatedUnfairLock<WorkingCopy>
 
     private nonisolated var fileManager: FileManager {
         .default
@@ -41,12 +41,12 @@ public actor RepositoryService {
                 print(error)
             }
         }
-        self.repository = OSAllocatedUnfairLock(uncheckedState: repository)
+        self.workingCopy = OSAllocatedUnfairLock(uncheckedState: WorkingCopy(repository: repository))
     }
 
     /// Whether there is a working copy that could be opened as a git repository.
     public nonisolated var isOpen: Bool {
-        repository.withLockUnchecked { $0 != nil }
+        workingCopy.withLockUnchecked { $0.repository != nil }
     }
 
     public nonisolated var exists: Bool {
@@ -86,7 +86,8 @@ public actor RepositoryService {
         try openRepository().lastCommitDate(path: path)
     }
 
-    /// Replaces the working copy with a clone of `remoteURL`. If the clone fails, the working copy is gone.
+    /// Replaces the working copy with a clone of `remoteURL`. If the clone fails, or the working copy is removed while it
+    /// runs, the working copy is gone.
     public func clone(
         from remoteURL: URL,
         branchName: String,
@@ -95,19 +96,36 @@ public actor RepositoryService {
         checkoutProgressBlock: @escaping CheckoutProgressHandler
     ) throws {
         removeWorkingCopy()
-        let cloned = try GitBackend.cloneRepository(
-            from: remoteURL,
-            to: storeURL,
-            branchName: branchName,
-            options: options,
-            transferProgressBlock: transferProgressBlock,
-            checkoutProgressBlock: checkoutProgressBlock
-        )
-        repository.withLockUnchecked { $0 = cloned }
+        let removals = workingCopy.withLockUnchecked(\.removals)
+        let cloned = try droppingResultIfRemoved(since: removals) {
+            try GitBackend.cloneRepository(
+                from: remoteURL,
+                to: storeURL,
+                branchName: branchName,
+                options: options,
+                transferProgressBlock: transferProgressBlock,
+                checkoutProgressBlock: checkoutProgressBlock
+            )
+        }
+        let isKept = workingCopy.withLockUnchecked { workingCopy in
+            guard workingCopy.removals == removals else {
+                return false
+            }
+            workingCopy.repository = cloned
+            return true
+        }
+        guard isKept else {
+            try? fileManager.removeItem(at: storeURL)
+            throw AppError.repositoryNotSet
+        }
     }
 
+    /// Throws `AppError.repositoryNotSet` if the working copy is removed while the pull runs.
     public func pull(options: GitCredentialOptions, progressBlock: @escaping TransferProgressHandler) throws {
-        try openRepository().pull(options: options, signature: signatureForNow ?? defaultSignature, transferProgressBlock: progressBlock)
+        let (repository, removals) = try openRepositoryAndRemovals()
+        try droppingResultIfRemoved(since: removals) {
+            try repository.pull(options: options, signature: signatureForNow ?? defaultSignature, transferProgressBlock: progressBlock)
+        }
     }
 
     public func push(options: GitCredentialOptions, transferProgressBlock: @escaping PushProgressHandler) throws {
@@ -152,10 +170,25 @@ public actor RepositoryService {
         _ = try repository.commit(signature: signature, message: message)
     }
 
-    /// Deletes the working copy and closes the repository, without waiting for a running operation.
+    /// Deletes the working copy and closes the repository, without waiting for a running operation. A running clone or
+    /// pull then deletes what it wrote and throws.
     nonisolated func removeWorkingCopy() {
         try? fileManager.removeItem(at: storeURL)
-        repository.withLockUnchecked { $0 = nil }
+        workingCopy.withLockUnchecked { workingCopy in
+            workingCopy.repository = nil
+            workingCopy.removals += 1
+        }
+    }
+
+    /// Runs `operation`; if the working copy was removed since `removals` was read, deletes what the operation wrote into
+    /// `storeURL` and throws `AppError.repositoryNotSet` instead of returning or rethrowing.
+    private func droppingResultIfRemoved<T>(since removals: Int, _ operation: () throws -> T) throws -> T {
+        let result = Result(catching: operation)
+        guard workingCopy.withLockUnchecked(\.removals) == removals else {
+            try? fileManager.removeItem(at: storeURL)
+            throw AppError.repositoryNotSet
+        }
+        return try result.get()
     }
 
     private func createParentDirectories(of url: URL) throws {
@@ -172,10 +205,15 @@ public actor RepositoryService {
     }
 
     private func openRepository() throws -> any GitRepository {
-        guard let repository = repository.withLockUnchecked({ $0 }) else {
+        try openRepositoryAndRemovals().repository
+    }
+
+    private func openRepositoryAndRemovals() throws -> (repository: any GitRepository, removals: Int) {
+        let (repository, removals) = workingCopy.withLockUnchecked { ($0.repository, $0.removals) }
+        guard let repository else {
             throw AppError.repositoryNotSet
         }
-        return repository
+        return (repository, removals)
     }
 
     /// Checks everything a commit needs, so that the working copy is not touched when it cannot be committed.
@@ -185,4 +223,10 @@ public actor RepositoryService {
         }
         return try (openRepository(), signature)
     }
+}
+
+private struct WorkingCopy {
+    var repository: (any GitRepository)?
+    /// How often the working copy was removed.
+    var removals = 0
 }
