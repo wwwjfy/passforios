@@ -205,13 +205,13 @@ final class PGPAgentTest: XCTestCase {
             let error: AppError
         }
         let unreadablePairs: [UnreadablePair] = [
-            .init(publicKey: RIPEMD160_SIGNED.publicKey, privateKey: RIPEMD160_SIGNED.privateKey, error: .pgpKeyNotSupported),
-            .init(publicKey: ED25519.publicKey, privateKey: RIPEMD160_SIGNED.privateKey, error: .pgpKeyNotSupported),
-            .init(publicKey: ED25519.publicKey.replacingOccurrences(of: "1", with: ""), privateKey: ED25519.privateKey, error: .keyImport),
-            .init(publicKey: ED25519.publicKey, privateKey: String(ED25519.privateKey.prefix(300)) + "\n-----END PGP PRIVATE KEY BLOCK-----\n", error: .keyImport),
-            .init(publicKey: "not a key", privateKey: ED25519.privateKey, error: .keyImport),
-            .init(publicKey: "", privateKey: "", error: .keyImport),
-            .init(publicKey: ED25519.publicKey + "≠", privateKey: ED25519.privateKey, error: .encoding),
+            UnreadablePair(publicKey: RIPEMD160_SIGNED.publicKey, privateKey: RIPEMD160_SIGNED.privateKey, error: .pgpKeyNotSupported),
+            UnreadablePair(publicKey: ED25519.publicKey, privateKey: RIPEMD160_SIGNED.privateKey, error: .pgpKeyNotSupported),
+            UnreadablePair(publicKey: ED25519.publicKey.replacingOccurrences(of: "1", with: ""), privateKey: ED25519.privateKey, error: .keyImport),
+            UnreadablePair(publicKey: ED25519.publicKey, privateKey: String(ED25519.privateKey.prefix(300)) + "\n-----END PGP PRIVATE KEY BLOCK-----\n", error: .keyImport),
+            UnreadablePair(publicKey: "not a key", privateKey: ED25519.privateKey, error: .keyImport),
+            UnreadablePair(publicKey: "", privateKey: "", error: .keyImport),
+            UnreadablePair(publicKey: ED25519.publicKey + "≠", privateKey: ED25519.privateKey, error: .encoding),
         ]
 
         for pair in unreadablePairs {
