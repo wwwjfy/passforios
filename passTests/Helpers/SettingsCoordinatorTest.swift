@@ -19,7 +19,6 @@ final class SettingsCoordinatorTest: XCTestCase {
         (UIApplication.shared.delegate as! AppDelegate).environment
     }
 
-    private let storyboard = UIStoryboard(name: "Main", bundle: Bundle(for: AppDelegate.self))
     private var window: UIWindow?
 
     override func tearDown() async throws {
@@ -29,14 +28,16 @@ final class SettingsCoordinatorTest: XCTestCase {
     }
 
     func testShowsTheSettingsListAndGeneral() throws {
-        let root = try XCTUnwrap(storyboard.instantiateInitialViewController())
+        let root = MainTabBarController()
 
         let coordinator = try XCTUnwrap(SettingsCoordinator(settingsTabIn: root, environment: environment))
         coordinator.start()
 
         let list = try XCTUnwrap(coordinator.navigationController?.viewControllers.first as? UIHostingController<SettingsView>)
         XCTAssertTrue(list.rootView.model === coordinator.settings)
-        XCTAssertEqual(descendants(of: coordinator.splitViewController).compactMap { $0 as? UIHostingController<GeneralSettingsView> }.count, 1)
+        let detail = try XCTUnwrap(coordinator.splitViewController.viewControllers.last as? UINavigationController)
+        XCTAssertEqual(detail.viewControllers.count, 1)
+        XCTAssertTrue(detail.viewControllers.first is UIHostingController<GeneralSettingsView>)
     }
 
     func testSettingsListRowsShowTheirScreens() throws {
@@ -256,7 +257,7 @@ final class SettingsCoordinatorTest: XCTestCase {
     }
 
     private func makeCoordinator() throws -> SettingsCoordinator {
-        let root = try XCTUnwrap(storyboard.instantiateInitialViewController() as? UITabBarController)
+        let root = MainTabBarController()
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = root

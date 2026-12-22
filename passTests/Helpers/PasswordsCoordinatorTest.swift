@@ -22,7 +22,6 @@ final class PasswordsCoordinatorTest: XCTestCase {
         test.environment
     }
 
-    private let storyboard = UIStoryboard(name: "Main", bundle: Bundle(for: AppDelegate.self))
     private let persistence = PersistenceController(
         storeURL: URL(fileURLWithPath: "/dev/null"),
         repositoryURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -44,7 +43,7 @@ final class PasswordsCoordinatorTest: XCTestCase {
     }
 
     func testStartShowsTheRootListInThePasswordsTab() throws {
-        let root = try XCTUnwrap(storyboard.instantiateInitialViewController())
+        let root = MainTabBarController()
 
         let coordinator = try XCTUnwrap(PasswordsCoordinator(passwordsTabIn: root, environment: environment))
         coordinator.start()
@@ -102,7 +101,7 @@ final class PasswordsCoordinatorTest: XCTestCase {
     }
 
     func testTappingThePasswordsTabTwiceScrollsTheVisibleListToTheTop() throws {
-        let root = try XCTUnwrap(storyboard.instantiateInitialViewController() as? UITabBarController)
+        let root = MainTabBarController()
         let coordinator = try XCTUnwrap(PasswordsCoordinator(passwordsTabIn: root, environment: environment))
         coordinator.start()
         let list = try XCTUnwrap(model(of: coordinator.navigationController.viewControllers.first))

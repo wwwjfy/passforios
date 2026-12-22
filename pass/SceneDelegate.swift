@@ -27,15 +27,21 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         passwordStore: environment.passwordStore
     )
 
-    func scene(_: UIScene, willConnectTo _: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        // window is created from the scene's storyboard before this is called
-        if let error = Globals.startupError {
-            window?.rootViewController = StartupErrorViewController(error: error)
+    func scene(_ scene: UIScene, willConnectTo _: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else {
             return
         }
-        if let rootViewController = window?.rootViewController {
-            startCoordinators(in: rootViewController)
+        let window = UIWindow(windowScene: windowScene)
+        self.window = window
+        if let error = Globals.startupError {
+            window.rootViewController = StartupErrorViewController(error: error)
+            window.makeKeyAndVisible()
+            return
         }
+        let rootViewController = MainTabBarController()
+        window.rootViewController = rootViewController
+        window.makeKeyAndVisible()
+        startCoordinators(in: rootViewController)
         presentPasscodeLock()
         if let shortcutItem = connectionOptions.shortcutItem, SearchShortcut.matches(shortcutItem) {
             SearchShortcut.postSearchNotification()
