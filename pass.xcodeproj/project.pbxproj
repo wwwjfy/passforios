@@ -10,6 +10,7 @@
 		07BC5583DB00FF36D1DF54E1 /* PasswordsViewControllerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8561CE4A01738F4C77A7B072 /* PasswordsViewControllerTest.swift */; };
 		12C940F48F7C6F3EC1308C10 /* SettingsModelTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AFB487FB7E97D8F206E5BA6 /* SettingsModelTest.swift */; };
 		13C930EBCD4ECBA8EC7A32B5 /* PasswordsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC6D48908B4508EEEFD2789A /* PasswordsCoordinator.swift */; };
+		1ED501D0264717D0D05D649E /* TestPGPKeysRSA2048.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C0E40000B6C88A5796A56F /* TestPGPKeysRSA2048.swift */; };
 		1FEB4DF6BF675E4FEF692D6B /* SettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB09717B443764D6FA3D9CB0 /* SettingsCoordinator.swift */; };
 		21901B863247E5040426138D /* TestModeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0587C24F0712AFC283C5DF /* TestModeApp.swift */; };
 		26D02A889A80D440BC12AEA6 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */; };
@@ -993,6 +994,7 @@
 				5B74131062F4E1307ADBE245 /* GitRepositorySettingsModelTest.swift in Sources */,
 				12C940F48F7C6F3EC1308C10 /* SettingsModelTest.swift in Sources */,
 				F5CCA2289E38B878F0416D1C /* KeyImportModelTest.swift in Sources */,
+				1ED501D0264717D0D05D649E /* TestPGPKeysRSA2048.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

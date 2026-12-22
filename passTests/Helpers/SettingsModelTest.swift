@@ -26,6 +26,21 @@ final class SettingsModelTest: XCTestCase {
         }
     }
 
+    private struct RemindingKeyImporter: PGPKeyImporter {
+        static let keySource = KeySource.url
+        static let label = "test"
+
+        let reminderAfterImport: MessageAlert? = MessageAlert(title: "Remember", message: "Remove the key")
+
+        func isReadyToUse() -> Bool {
+            true
+        }
+
+        func readKeys() -> (publicKey: String, privateKey: String?) {
+            (PGP_RSA2048_PUBLIC_KEY, PGP_RSA2048_PRIVATE_KEY)
+        }
+    }
+
     private var test: TestEnvironment!
     private let progress = RecordingProgressPresenter()
 
@@ -140,6 +155,23 @@ final class SettingsModelTest: XCTestCase {
         XCTAssertEqual(test.settings.pgpKeySource, .url)
         XCTAssertEqual(progress.calls.prefix(2), [.appearance(.light), .show("FetchingPgpKey".localize())])
         XCTAssertEqual(progress.calls.last, .dismiss(0, hasCompletion: false))
+    }
+
+    func testTheListShowsTheImportersReminderAfterAnImport() async {
+        let model = makeModel()
+
+        await model.savePGPKey(using: RemindingKeyImporter())
+
+        XCTAssertEqual(model.alert?.title, "Remember")
+        XCTAssertEqual(model.alert?.message, "Remove the key")
+        XCTAssertEqual(test.settings.pgpKeySource, .url)
+        XCTAssertTrue(progress.calls.contains(.success("Success".localize())))
+    }
+
+    func testURLAndFileImportsRemindToRemoveTheKey() {
+        XCTAssertEqual(PGPKeyURLImportModel(environment: test.environment).reminderAfterImport?.message, "RememberToRemoveKeyFromServer.".localize())
+        XCTAssertEqual(PGPKeyFileImportModel(environment: test.environment).reminderAfterImport?.message, "RememberToRemoveKeyFromLocation.".localize())
+        XCTAssertNil(PGPKeyArmorImportModel(environment: test.environment).reminderAfterImport)
     }
 
     func testRemovingPGPKeys() async {

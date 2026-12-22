@@ -14,6 +14,9 @@ protocol PGPKeyImporter: KeyImporter {
     func readKeys() async throws -> (publicKey: String, privateKey: String?)
 
     func doAfterImport()
+
+    /// Shown by the settings list after a successful import.
+    var reminderAfterImport: MessageAlert? { get }
 }
 
 extension PGPKeyImporter {
@@ -22,4 +25,8 @@ extension PGPKeyImporter {
     }
 
     func doAfterImport() {}
+
+    var reminderAfterImport: MessageAlert? {
+        nil
+    }
 }

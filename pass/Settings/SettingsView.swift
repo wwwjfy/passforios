@@ -123,6 +123,7 @@ final class SettingsModel {
             await refreshPGPKey()
             progressPresenter.flashSuccess("Success".localize())
             keyImporter.doAfterImport()
+            alert = keyImporter.reminderAfterImport
         } catch {
             progressPresenter.dismiss()
             await refreshPGPKey()

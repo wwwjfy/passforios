@@ -66,8 +66,8 @@ final class PGPKeyURLImportModel: PGPKeyImporter, SaveReporting {
         return try await (readKey(publicKeyURL), privateKey)
     }
 
-    func doAfterImport() {
-        alert = MessageAlert(title: "RememberToRemoveKey".localize(), message: "RememberToRemoveKeyFromServer.".localize())
+    var reminderAfterImport: MessageAlert? {
+        MessageAlert(title: "RememberToRemoveKey".localize(), message: "RememberToRemoveKeyFromServer.".localize())
     }
 
     static func failure(validating text: String) -> MessageAlert? {
@@ -278,8 +278,8 @@ final class PGPKeyFileImportModel: PGPKeyImporter, SaveReporting {
         return (publicKey, privateKey)
     }
 
-    func doAfterImport() {
-        alert = MessageAlert(title: "RememberToRemoveKey".localize(), message: "RememberToRemoveKeyFromLocation.".localize())
+    var reminderAfterImport: MessageAlert? {
+        MessageAlert(title: "RememberToRemoveKey".localize(), message: "RememberToRemoveKeyFromLocation.".localize())
     }
 }
 
