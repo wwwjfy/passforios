@@ -98,4 +98,105 @@ final class AppKeychainTest: XCTestCase {
 
         XCTAssertEqual(keychain.get(for: key("survivor")), "value")
     }
+
+    // MARK: - Stored item compatibility
+
+    func testStoresItemWithPinnedAttributes() throws {
+        keychain.add(string: "value", for: key("pinned"))
+
+        let attributes = try XCTUnwrap(storedAttributes(for: key("pinned")))
+        XCTAssertEqual(attributes[kSecAttrService as String] as? String, Self.service)
+        XCTAssertEqual(attributes[kSecAttrAccessGroup as String] as? String, Self.accessGroup)
+        XCTAssertEqual(attributes[kSecAttrAccessible as String] as? String, kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String)
+        XCTAssertEqual(attributes[kSecAttrSynchronizable as String] as? Bool, false)
+        XCTAssertEqual(attributes[kSecValueData as String] as? Data, Data("value".utf8))
+    }
+
+    func testReadsItemWrittenByKeychainAccess() {
+        XCTAssertEqual(addItemLikeKeychainAccess(value: "legacy", for: key("legacy")), errSecSuccess)
+
+        XCTAssertTrue(keychain.contains(key: key("legacy")))
+        XCTAssertEqual(keychain.get(for: key("legacy")), "legacy")
+    }
+
+    func testOverwritesItemWrittenByKeychainAccessInPlace() throws {
+        XCTAssertEqual(addItemLikeKeychainAccess(value: "legacy", for: key("legacyOverwrite")), errSecSuccess)
+
+        keychain.add(string: "new", for: key("legacyOverwrite"))
+
+        XCTAssertEqual(keychain.get(for: key("legacyOverwrite")), "new")
+        let attributes = try XCTUnwrap(storedAttributes(for: key("legacyOverwrite")))
+        XCTAssertEqual(attributes[kSecAttrAccessible as String] as? String, kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String)
+        XCTAssertEqual(attributes[kSecAttrSynchronizable as String] as? Bool, false)
+    }
+
+    func testRemovesItemsWrittenByKeychainAccess() {
+        XCTAssertEqual(addItemLikeKeychainAccess(value: "1", for: key("legacyRemove")), errSecSuccess)
+        XCTAssertEqual(addItemLikeKeychainAccess(value: "2", for: key("legacyPrefix.one")), errSecSuccess)
+
+        keychain.removeContent(for: key("legacyRemove"))
+        keychain.removeAllContent(withPrefix: key("legacyPrefix"))
+
+        XCTAssertNil(storedAttributes(for: key("legacyRemove")))
+        XCTAssertNil(storedAttributes(for: key("legacyPrefix.one")))
+    }
+
+    func testRemoveAllContentKeepsItemsOfOtherServices() {
+        let otherService = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "test.AppKeychainTest.otherService",
+            kSecAttrAccessGroup as String: Self.accessGroup,
+            kSecAttrAccount as String: key("other"),
+        ] as [String: Any]
+        SecItemDelete(otherService as CFDictionary)
+        var otherItem = otherService
+        otherItem[kSecValueData as String] = Data("other".utf8)
+        XCTAssertEqual(SecItemAdd(otherItem as CFDictionary, nil), errSecSuccess)
+        defer { SecItemDelete(otherService as CFDictionary) }
+        keychain.add(string: "value", for: key("removeAll"))
+
+        keychain.removeAllContent()
+
+        XCTAssertFalse(keychain.contains(key: key("removeAll")))
+        XCTAssertEqual(SecItemCopyMatching(otherService as CFDictionary, nil), errSecSuccess)
+    }
+
+    // MARK: - Helpers
+
+    /// Literal values on purpose: changing them would orphan every item stored by existing installs.
+    private static let service = "net.wwwjfy.passforios"
+    private static let accessGroup = "group.net.wwwjfy.passforios"
+
+    /// Adds an item with the attributes KeychainAccess 4 set for
+    /// `Keychain(service:accessGroup:).accessibility(.whenUnlockedThisDeviceOnly).synchronizable(false)`.
+    private func addItemLikeKeychainAccess(value: String, for account: String) -> OSStatus {
+        let item: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Self.service,
+            kSecAttrAccessGroup as String: Self.accessGroup,
+            kSecAttrAccount as String: account,
+            kSecValueData as String: Data(value.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+            kSecAttrSynchronizable as String: false,
+        ]
+        return SecItemAdd(item as CFDictionary, nil)
+    }
+
+    private func storedAttributes(for account: String) -> [String: Any]? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Self.service,
+            kSecAttrAccessGroup as String: Self.accessGroup,
+            kSecAttrAccount as String: account,
+            kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+        ]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else {
+            return nil
+        }
+        return result as? [String: Any]
+    }
 }
