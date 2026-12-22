@@ -387,3 +387,9 @@ wird überprüft, dass nicht aus Versehen der Unterschlüssel für Authentifizie
 "Username" = "Benutzername";
 "AuthenticationMethod" = "Authentifizierungsmethode";
 "SshKey" = "SSH-Schlüssel";
+
+"PasswordRepository" = "Passwort-Repository";
+"PgpKey" = "PGP-Schlüssel";
+"Security" = "SICHERHEIT";
+"PasscodeLock" = "Passwortsperre";
+"About" = "Über die App";

@@ -24,3 +24,27 @@ struct FileSharingSSHKeyImporter: SSHKeyImporter {
         try environment.keyFileManager(for: SSHKey.PRIVATE).importKeyFromFileSharing()
     }
 }
+
+/// Imports the PGP keys copied to the app with iTunes/Finder file sharing, and removes the copies afterwards.
+struct FileSharingPGPKeyImporter: PGPKeyImporter {
+    static let keySource = KeySource.itunes
+    static let label = "ITunesFileSharing".localize()
+
+    let environment: AppEnvironment
+
+    func isReadyToUse() -> Bool {
+        environment.keyFileManager(for: PGPKey.PUBLIC).doesKeyFileExist() && environment.keyFileManager(for: PGPKey.PRIVATE).doesKeyFileExist()
+    }
+
+    func readKeys() throws -> (publicKey: String, privateKey: String?) {
+        try (
+            environment.keyFileManager(for: PGPKey.PUBLIC).readKeyFromFileSharing(),
+            environment.keyFileManager(for: PGPKey.PRIVATE).readKeyFromFileSharing()
+        )
+    }
+
+    func doAfterImport() {
+        try? environment.keyFileManager(for: PGPKey.PUBLIC).removeKeyFileFromFileSharing()
+        try? environment.keyFileManager(for: PGPKey.PRIVATE).removeKeyFileFromFileSharing()
+    }
+}

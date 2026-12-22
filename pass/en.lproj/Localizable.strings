@@ -387,3 +387,9 @@ Finally, copy them to a location accessible by the Files app.";
 "Username" = "Username";
 "AuthenticationMethod" = "Authentication Method";
 "SshKey" = "SSH Key";
+
+"PasswordRepository" = "Password Repository";
+"PgpKey" = "PGP Key";
+"Security" = "SECURITY";
+"PasscodeLock" = "Passcode Lock";
+"About" = "About";

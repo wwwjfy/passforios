@@ -271,6 +271,28 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(sshForm.exists)
     }
 
+    func testSettingAPasscodeTurnsTheLockOn() {
+        app.tabBars.buttons["Settings"].tap()
+        let passcodeCell = app.cells.containing(.staticText, identifier: "Passcode Lock").firstMatch
+        passcodeCell.staticTexts["Passcode Lock"].tap()
+        let alert = app.alerts.firstMatch
+        alert.waitToExist()
+        let save = alert.buttons["Save"]
+        XCTAssertFalse(save.isEnabled)
+
+        alert.secureTextFields.element(boundBy: 0).tap()
+        alert.secureTextFields.element(boundBy: 0).typeText("1234")
+        alert.secureTextFields.element(boundBy: 1).tap()
+        alert.secureTextFields.element(boundBy: 1).typeText("123")
+        XCTAssertFalse(save.isEnabled)
+        alert.secureTextFields.element(boundBy: 1).typeText("4")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        passcodeCell.staticTexts["On"].waitToExist()
+    }
+
     private func dismissCannotSaveAlert() {
         let alert = app.alerts["Cannot Save"]
         alert.waitToExist()

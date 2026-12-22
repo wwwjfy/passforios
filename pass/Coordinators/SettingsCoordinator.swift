@@ -25,7 +25,7 @@ protocol SaveReporting: AnyObject {
     var onSave: (() -> Void)? { get set }
 }
 
-/// Shows the screens of the Settings tab: the detail screens next to the settings list, the PGP and SSH key import
+/// Shows the screens of the Settings tab: the settings list and the detail screens next to it, the PGP and SSH key import
 /// forms, the git signature form and the screens below General and About.
 @MainActor
 final class SettingsCoordinator: NSObject {
@@ -66,15 +66,25 @@ final class SettingsCoordinator: NSObject {
         splitViewController.viewControllers.first as? UINavigationController
     }
 
-    private var settings: SettingsTableViewController? {
-        navigationController?.viewControllers.first as? SettingsTableViewController
-    }
+    private(set) var settings: SettingsModel?
 
-    /// Takes over the settings list the storyboard already built and shows General next to it.
+    /// Shows the settings list, and General next to it.
     func start() {
-        Self.descendants(of: splitViewController)
-            .compactMap { $0 as? SettingsCoordinated }
-            .forEach { $0.coordinator = self }
+        let settings = SettingsModel(environment: environment, progressPresenter: progressPresenter)
+        settings.confirmPasscode = { [weak self] onSuccess in
+            self?.confirmPasscode(then: onSuccess)
+        }
+        self.settings = settings
+        var navigation = SettingsView.Navigation()
+        navigation.showGeneral = { [weak self] in self?.showGeneralSettings() }
+        navigation.showPasswordRepository = { [weak self] in self?.showGitRepositorySettings() }
+        navigation.importPGPKey = { [weak self] in self?.importPGPKey(using: $0) }
+        navigation.showAdvanced = { [weak self] in self?.showAdvancedSettings() }
+        navigation.showAbout = { [weak self] in self?.showAbout() }
+        navigation.onAppear = { [weak self] in
+            self?.splitViewController.tabBarController?.delegate = self
+        }
+        navigationController?.setViewControllers([host { _ in SettingsView(model: settings, navigation: navigation) }], animated: false)
         (splitViewController.viewControllers.dropFirst().first as? UINavigationController)?
             .setViewControllers([makeGeneralSettings()], animated: false)
     }
@@ -90,7 +100,7 @@ final class SettingsCoordinator: NSObject {
             AlertPassphraseProvider(controller: hostingController ?? UIViewController(), willPresent: willPresent)
         }
         model.onSave = { [weak self] in
-            self?.settings?.showGitServer()
+            self?.settings?.refresh()
             self?.returnToSettings()
         }
         model.showSSHKeyForm = { [weak self, weak model] form in
@@ -212,7 +222,7 @@ final class SettingsCoordinator: NSObject {
             guard let self, let form, form.isReadyToUse() else {
                 return
             }
-            settings?.savePGPKey(using: form)
+            Task { [settings] in await settings?.savePGPKey(using: form) }
             returnToSettings()
         }
         showDetail(form)
@@ -259,7 +269,15 @@ final class SettingsCoordinator: NSObject {
 
     private func showDetail(_ viewController: UIViewController) {
         let container = UINavigationController(rootViewController: viewController)
-        settings?.showDetailViewController(container, sender: settings)
+        let list = navigationController?.viewControllers.first
+        list?.showDetailViewController(container, sender: list)
+    }
+
+    /// Asks for the current passcode before `onSuccess`.
+    private func confirmPasscode(then onSuccess: @escaping () -> Void) {
+        let passcodeLock = PasscodeLockViewController(passcodeLock: environment.passcodeLock, passwordStore: environment.passwordStore)
+        passcodeLock.successCallback = onSuccess
+        presenter.present(passcodeLock, animated: true)
     }
 
     /// Leaves a detail screen shown in place of the settings list (compact width); a detail screen next to the list
@@ -278,9 +296,12 @@ final class SettingsCoordinator: NSObject {
         (viewController as? SettingsCoordinated)?.coordinator = self
         return viewController
     }
+}
 
-    private static func descendants(of viewController: UIViewController) -> [UIViewController] {
-        [viewController] + viewController.children.flatMap(descendants(of:))
+extension SettingsCoordinator: @MainActor UITabBarControllerDelegate {
+    /// Selecting a tab leaves the screen shown in place of the settings list.
+    func tabBarController(_: UITabBarController, didSelect _: UIViewController) {
+        navigationController?.popViewController(animated: true)
     }
 }
 

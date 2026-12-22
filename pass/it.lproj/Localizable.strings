@@ -383,3 +383,9 @@ Infine, copiarla in una posizione a cui File abbia accesso.";
 "Username" = "Nome utente";
 "AuthenticationMethod" = "Metodo di autenticazione";
 "SshKey" = "Chiave SSH";
+
+"PasswordRepository" = "Repository di Password";
+"PgpKey" = "Chiave PGP";
+"Security" = "SICUREZZA";
+"PasscodeLock" = "Codice di blocco";
+"About" = "Informazioni";

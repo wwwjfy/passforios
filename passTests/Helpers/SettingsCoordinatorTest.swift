@@ -28,15 +28,51 @@ final class SettingsCoordinatorTest: XCTestCase {
         try await super.tearDown()
     }
 
-    func testTakesOverTheScreensOfTheStoryboardRoot() throws {
+    func testShowsTheSettingsListAndGeneral() throws {
         let root = try XCTUnwrap(storyboard.instantiateInitialViewController())
 
         let coordinator = try XCTUnwrap(SettingsCoordinator(settingsTabIn: root, environment: environment))
         coordinator.start()
 
-        let settings = try XCTUnwrap(coordinator.navigationController?.viewControllers.first as? SettingsTableViewController)
-        XCTAssertTrue(settings.coordinator === coordinator)
+        let list = try XCTUnwrap(coordinator.navigationController?.viewControllers.first as? UIHostingController<SettingsView>)
+        XCTAssertTrue(list.rootView.model === coordinator.settings)
         XCTAssertEqual(descendants(of: coordinator.splitViewController).compactMap { $0 as? UIHostingController<GeneralSettingsView> }.count, 1)
+    }
+
+    func testSettingsListRowsShowTheirScreens() throws {
+        let coordinator = try makeCoordinator()
+        let navigation = try settingsList(coordinator).rootView.navigation
+
+        navigation.showGeneral()
+        settle(coordinator)
+        try assertShows(UIHostingController<GeneralSettingsView>.self, coordinator)
+        navigation.showPasswordRepository()
+        settle(coordinator)
+        try assertShows(UIHostingController<GitRepositorySettingsView>.self, coordinator)
+        navigation.importPGPKey(.armor)
+        settle(coordinator)
+        try assertShows(PGPKeyArmorImportTableViewController.self, coordinator)
+        navigation.showAdvanced()
+        settle(coordinator)
+        try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
+        navigation.showAbout()
+        settle(coordinator)
+        try assertShows(UIHostingController<AboutView>.self, coordinator)
+    }
+
+    func testSelectingATabLeavesTheScreenShownInPlaceOfTheList() throws {
+        let coordinator = try makeCoordinator()
+        let tabBarController = try XCTUnwrap(coordinator.splitViewController.tabBarController)
+        try settingsList(coordinator).rootView.navigation.onAppear()
+        XCTAssertTrue(tabBarController.delegate === coordinator)
+        coordinator.showAdvancedSettings()
+        settle(coordinator)
+        let navigationController = try XCTUnwrap(coordinator.navigationController)
+        waitUntil { navigationController.viewControllers.count > 1 }
+
+        tabBarController.delegate?.tabBarController?(tabBarController, didSelect: coordinator.splitViewController)
+
+        waitUntil { navigationController.viewControllers.count == 1 }
     }
 
     func testFindsNoSettingsTabElsewhere() {
@@ -220,6 +256,10 @@ final class SettingsCoordinatorTest: XCTestCase {
             XCTAssertTrue(coordinated.coordinator === coordinator)
         }
         return shown
+    }
+
+    private func settingsList(_ coordinator: SettingsCoordinator) throws -> UIHostingController<SettingsView> {
+        try XCTUnwrap(coordinator.navigationController?.viewControllers.first as? UIHostingController<SettingsView>)
     }
 
     /// The screen on top of `viewController` in its navigation stack.

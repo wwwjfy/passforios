@@ -26,7 +26,6 @@ final class EnvironmentReceivingTest: XCTestCase {
 
         let receivers = allDescendants(of: root).compactMap { $0 as? EnvironmentReceiving }
         XCTAssertTrue(receivers.contains { $0 is PasswordNavigationViewController })
-        XCTAssertTrue(receivers.contains { $0 is SettingsTableViewController })
         XCTAssertTrue(receivers.allSatisfy { $0.environment === environment })
     }
 
