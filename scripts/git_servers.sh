@@ -133,6 +133,8 @@ start_ssh_server() {
   ssh-keygen -q -t ed25519 -f "$STATE_PATH/unknown_key" -N ""
   ssh-keygen -q -t ed25519 -f "$STATE_PATH/encrypted_key" -N "$SSH_KEY_PASSPHRASE"
   ssh-keygen -q -t rsa -b 2048 -m PEM -f "$STATE_PATH/encrypted_pem_key" -N "$SSH_KEY_PASSPHRASE"
+  # An unencrypted key cut short, as a paste that missed lines would be.
+  { head -n 2 "$STATE_PATH/unknown_key"; tail -n 1 "$STATE_PATH/unknown_key"; } > "$STATE_PATH/truncated_key"
   cat "$STATE_PATH/client_key.pub" "$STATE_PATH/encrypted_key.pub" "$STATE_PATH/encrypted_pem_key.pub" > "$STATE_PATH/authorized_keys"
   chmod 600 "$STATE_PATH/authorized_keys"
 
@@ -230,6 +232,7 @@ TEST_RUNNER_GIT_SSH_PRIVATE_KEY_BASE64=$(base64 < "$STATE_PATH/client_key" | tr 
 TEST_RUNNER_GIT_SSH_UNKNOWN_KEY_BASE64=$(base64 < "$STATE_PATH/unknown_key" | tr -d '\n')
 TEST_RUNNER_GIT_SSH_ENCRYPTED_KEY_BASE64=$(base64 < "$STATE_PATH/encrypted_key" | tr -d '\n')
 TEST_RUNNER_GIT_SSH_ENCRYPTED_PEM_KEY_BASE64=$(base64 < "$STATE_PATH/encrypted_pem_key" | tr -d '\n')
+TEST_RUNNER_GIT_SSH_TRUNCATED_KEY_BASE64=$(base64 < "$STATE_PATH/truncated_key" | tr -d '\n')
 TEST_RUNNER_GIT_SSH_KEY_PASSPHRASE=$SSH_KEY_PASSPHRASE
 TEST_RUNNER_GIT_SSH_USER=$(whoami)
 TEST_RUNNER_GIT_HTTPS_URL=https://127.0.0.1:$HTTPS_PORT/repo.git

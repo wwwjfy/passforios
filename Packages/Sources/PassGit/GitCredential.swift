@@ -65,6 +65,15 @@ public struct GitCredential: Sendable {
             }
         }
 
+        /// Marks a failure to read an SSH key that is not encrypted, so that it is not taken for a wrong passphrase.
+        func classify(_ error: Error) -> Error {
+            guard case let .ssh(_, privateKey) = self, var gitError = error as? Libgit2Error, !SSHPrivateKey.isEncrypted(privateKey) else {
+                return error
+            }
+            gitError.isPrivateKeyUnencrypted = true
+            return gitError
+        }
+
         func createCredential(password: String) -> GitCredentialSpec {
             switch self {
             case let .http(userName):
@@ -97,6 +106,7 @@ public struct GitCredential: Sendable {
             do {
                 return try await operation(session.options)
             } catch {
+                let error = credentialType.classify(error)
                 let isRejected = credentialType.isPasswordRejected(by: error, isCredentialRejected: session.isCredentialRejected)
                 guard let request = session.takePasswordRequest(),
                       let password = await passphraseProvider.passphrase(for: .git(message: request.message), prefill: request.lastPassword) else {

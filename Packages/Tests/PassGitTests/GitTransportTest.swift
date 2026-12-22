@@ -110,6 +110,23 @@ final class GitTransportTest: XCTestCase {
         XCTAssertEqual(keyStore.get(for: Globals.gitSSHPrivateKeyPassphrase), "")
     }
 
+    func testSSHUnreadableUnencryptedKeyKeepsPassphrase() async throws {
+        let truncatedKeyData = try data("GIT_SSH_TRUNCATED_KEY_BASE64")
+        let truncatedKey = try XCTUnwrap(String(bytes: truncatedKeyData, encoding: .utf8))
+        let puttyKey = "PuTTY-User-Key-File-3: ssh-ed25519\nEncryption: none\nComment: key\nPublic-Lines: 2\nAAAAC3NzaC1lZDI1NTE5\nAAAA\n"
+        for privateKey in [truncatedKey, puttyKey] {
+            keyStore.add(string: privateKey, for: SSHKey.PRIVATE.getKeychainKey())
+            keyStore.add(string: "passphrase", for: Globals.gitSSHPrivateKeyPassphrase)
+            let credential = try GitCredential.from(authenticationMethod: .key, userName: value("GIT_SSH_USER"), keyStore: keyStore, settings: settings)
+
+            await assertCloneFails(from: try url("GIT_SSH_URL"), credential: credential) {
+                XCTAssertFalse($0.isWrongSSHKeyPassphrase, "\(privateKey.prefix(30)): \($0.localizedDescription)")
+            }
+
+            XCTAssertEqual(keyStore.get(for: Globals.gitSSHPrivateKeyPassphrase), "passphrase")
+        }
+    }
+
     // MARK: - Helpers
 
     private func cloneCommitPushAndPull(from url: URL, credential: GitCredential) async throws {

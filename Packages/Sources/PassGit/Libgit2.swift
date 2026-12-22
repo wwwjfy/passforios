@@ -30,6 +30,8 @@ struct Libgit2Error: LocalizedError {
     let code: Int32
     let category: Int32
     let message: String
+    /// Set when the SSH key in use is known not to be encrypted, so that failing to read it is not blamed on the passphrase.
+    var isPrivateKeyUnencrypted = false
 
     var errorDescription: String? { message }
 
@@ -39,6 +41,13 @@ struct Libgit2Error: LocalizedError {
         category == Int32(GIT_ERROR_SSH.rawValue)
             && message.contains("failed to authenticate SSH session")
             && message.contains("private key")
+    }
+
+    /// Whether the passphrase does not unlock the SSH key. libssh2 words this the same as a key it cannot parse at all
+    /// (for an encrypted PEM key both read "Unsupported private key file format"), so a key that is not encrypted rules
+    /// it out.
+    var isWrongPassphrase: Bool {
+        isUnreadablePrivateKey && !isPrivateKeyUnencrypted
     }
 
     static func last(code: Int32) -> Self {
@@ -62,7 +71,7 @@ struct GitMergeConflictError: LocalizedError {
 public extension Error {
     /// Whether a git operation failed because the passphrase does not unlock the SSH key.
     var isWrongSSHKeyPassphrase: Bool {
-        (self as? Libgit2Error)?.isUnreadablePrivateKey ?? false
+        (self as? Libgit2Error)?.isWrongPassphrase ?? false
     }
 }
 
