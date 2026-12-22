@@ -29,14 +29,8 @@
 /* Class = "UINavigationItem"; title = "SSH Key"; ObjectID = "DrT-Wk-L5K"; */
 "DrT-Wk-L5K.title" = "Chiave SSH";
 
-/* Class = "UITextField"; placeholder = "Git Repository URL"; ObjectID = "EVT-VU-sCi"; */
-"EVT-VU-sCi.placeholder" = "URL repository Git";
-
 /* Class = "UILabel"; text = "Title"; ObjectID = "Eu3-i0-M5v"; */
 "Eu3-i0-M5v.text" = "Titolo";
-
-/* Class = "UILabel"; text = "SSH Key"; ObjectID = "Ezz-76-a53"; */
-"Ezz-76-a53.text" = "Chiave SSH";
 
 /* Class = "UILabel"; text = "Off"; ObjectID = "HXb-ZX-HUv"; */
 "HXb-ZX-HUv.text" = "Disattivato";
@@ -55,9 +49,6 @@
 
 /* Class = "UILabel"; text = "Select file ..."; ObjectID = "Ka2-8Z-fwx"; */
 "Ka2-8Z-fwx.text" = "Scegli file ...";
-
-/* Class = "UILabel"; text = "Password"; ObjectID = "LfQ-Af-j2O"; */
-"LfQ-Af-j2O.text" = "Password";
 
 /* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "M32-yr-IfE"; */
 "M32-yr-IfE.text" = "Chiavi armatura ASCII";
@@ -89,23 +80,11 @@
 /* Class = "UITextField"; placeholder = "Public Key URL"; ObjectID = "Rb8-zs-TGa"; */
 "Rb8-zs-TGa.placeholder" = "URL chiave pubblica";
 
-/* Class = "UILabel"; text = "✓"; ObjectID = "Scc-5J-bu1"; */
-"Scc-5J-bu1.text" = "✓";
-
-/* Class = "UITextField"; placeholder = "Username"; ObjectID = "TMg-Gk-7nG"; */
-"TMg-Gk-7nG.placeholder" = "Nome utente";
-
 /* Class = "UILabel"; text = "scanner output"; ObjectID = "U8O-Md-w8e"; */
 "U8O-Md-w8e.text" = "Uscita dello scanner";
 
-/* Class = "UITableViewSection"; headerTitle = "Branch Name"; ObjectID = "Uoy-58-5ug"; */
-"Uoy-58-5ug.headerTitle" = "Nome branch";
-
 /* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "V4w-cf-d9g"; */
 "V4w-cf-d9g.title" = "Chiave PGP";
-
-/* Class = "UITextField"; placeholder = "Branch Name"; ObjectID = "VVI-gJ-e37"; */
-"VVI-gJ-e37.placeholder" = "Nome branch";
 
 /* Class = "UINavigationItem"; title = "Settings"; ObjectID = "WH4-7R-4TQ"; */
 "WH4-7R-4TQ.title" = "Impostazioni";
@@ -143,9 +122,6 @@
 /* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "eK3-bb-419"; */
 "eK3-bb-419.title" = "Chiave PGP";
 
-/* Class = "UITableViewSection"; headerTitle = "Username"; ObjectID = "fRu-A2-SCk"; */
-"fRu-A2-SCk.headerTitle" = "Nome utente";
-
 /* Class = "UITabBarItem"; title = "Passwords"; ObjectID = "gNg-YT-cGW"; */
 "gNg-YT-cGW.title" = "Password";
 
@@ -154,12 +130,6 @@
 
 /* Class = "UILabel"; text = "Password Repository"; ObjectID = "gWn-ib-STb"; */
 "gWn-ib-STb.text" = "Repository di Password";
-
-/* Class = "UINavigationItem"; title = "Git Server"; ObjectID = "gXX-yl-9oj"; */
-"gXX-yl-9oj.title" = "Server Git";
-
-/* Class = "UITableViewSection"; headerTitle = "Authentication Method"; ObjectID = "h0N-tI-shZ"; */
-"h0N-tI-shZ.headerTitle" = "Metodo di autenticazione";
 
 /* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "i78-t7-fP9"; */
 "i78-t7-fP9.text" = "Chiavi armatura ASCII";
@@ -173,18 +143,9 @@
 /* Class = "UILabel"; text = "About"; ObjectID = "oqz-Hr-RAl"; */
 "oqz-Hr-RAl.text" = "Informazioni";
 
-/* Class = "UITableViewSection"; headerTitle = "Git Repository URL"; ObjectID = "pbe-W6-w4V"; */
-"pbe-W6-w4V.headerTitle" = "URL repository Git";
-
-/* Class = "UIBarButtonItem"; title = "Clone"; ObjectID = "sgQ-zB-rxv"; */
-"sgQ-zB-rxv.title" = "Clona";
-
 /* Class = "UITableViewSection"; headerTitle = "ASCII-ARMOR PRIVATE KEY"; ObjectID = "sxk-Yb-Y3x"; */
 "sxk-Yb-Y3x.headerTitle" = "CHIAVE PRIVATA ARMATURA ASCII";
 
 /* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "waZ-gh-rQt"; */
 "waZ-gh-rQt.title" = "Chiave PGP";
-
-/* Class = "UILabel"; text = "✓"; ObjectID = "wbx-rk-i8H"; */
-"wbx-rk-i8H.text" = "✓";
 

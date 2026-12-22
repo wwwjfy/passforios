@@ -85,11 +85,22 @@ final class SettingsCoordinator: NSObject {
 
     /// Shows the git server form; after a clone the settings list shows the new server.
     func showGitRepositorySettings() {
-        let gitRepository: GitRepositorySettingsTableViewController = instantiate("gitRepositorySettings")
-        gitRepository.onSave = { [weak self] in
+        weak var hostingController: UIViewController?
+        let model = GitRepositorySettingsModel(environment: environment, progressPresenter: progressPresenter) { willPresent in
+            AlertPassphraseProvider(controller: hostingController ?? UIViewController(), willPresent: willPresent)
+        }
+        model.onSave = { [weak self] in
             self?.settings?.showGitServer()
             self?.returnToSettings()
         }
+        model.showSSHKeyForm = { [weak self, weak model] form in
+            guard let self, let model, let hostingController else {
+                return
+            }
+            importSSHKey(using: form, for: model, from: hostingController)
+        }
+        let gitRepository = host { _ in GitRepositorySettingsView(model: model) }
+        hostingController = gitRepository
         showDetail(gitRepository)
     }
 
@@ -122,14 +133,14 @@ final class SettingsCoordinator: NSObject {
     }
 
     /// Pushes an SSH key import form onto the git server form, which imports the key.
-    func importSSHKey(using form: KeyImportForm, for gitRepository: GitRepositorySettingsTableViewController) {
+    func importSSHKey(using form: KeyImportForm, for gitRepository: GitRepositorySettingsModel, from source: UIViewController) {
         switch form {
         case .url:
-            showSSHKeyForm(instantiate("sshKeyURLImport") as SSHKeyURLImportTableViewController, for: gitRepository)
+            showSSHKeyForm(instantiate("sshKeyURLImport") as SSHKeyURLImportTableViewController, for: gitRepository, from: source)
         case .armor:
-            showSSHKeyForm(instantiate("sshKeyArmorImport") as SSHKeyArmorImportTableViewController, for: gitRepository)
+            showSSHKeyForm(instantiate("sshKeyArmorImport") as SSHKeyArmorImportTableViewController, for: gitRepository, from: source)
         case .file:
-            showSSHKeyForm(instantiate("sshKeyFileImport") as SSHKeyFileImportTableViewController, for: gitRepository)
+            showSSHKeyForm(instantiate("sshKeyFileImport") as SSHKeyFileImportTableViewController, for: gitRepository, from: source)
         }
     }
 
@@ -207,15 +218,19 @@ final class SettingsCoordinator: NSObject {
         showDetail(form)
     }
 
-    private func showSSHKeyForm(_ form: some UIViewController & SSHKeyImporter & SaveReporting, for gitRepository: GitRepositorySettingsTableViewController) {
-        form.onSave = { [weak gitRepository, weak form] in
-            guard let gitRepository, let form, form.isReadyToUse() else {
+    private func showSSHKeyForm(
+        _ form: some UIViewController & SSHKeyImporter & SaveReporting,
+        for gitRepository: GitRepositorySettingsModel,
+        from source: UIViewController
+    ) {
+        form.onSave = { [weak gitRepository, weak form, weak source] in
+            guard let gitRepository, let form, let source, form.isReadyToUse() else {
                 return
             }
-            gitRepository.importSSHKey(using: form)
-            Self.return(to: gitRepository)
+            Task { await gitRepository.importSSHKey(using: form) }
+            Self.return(to: source)
         }
-        gitRepository.show(form, sender: gitRepository)
+        source.show(form, sender: source)
     }
 
     private func makeGeneralSettings() -> UIViewController {

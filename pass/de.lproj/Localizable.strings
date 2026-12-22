@@ -379,3 +379,11 @@ wird überprüft, dass nicht aus Versehen der Unterschlüssel für Authentifizie
 "PasswordStoreData" = "Daten im Password Store";
 "EraseAllPasswordStoreData" = "Alle Daten im Password Store löschen";
 "Email" = "E-Mail";
+
+"GitServer" = "Git-Server";
+"Clone" = "Klonen";
+"GitRepositoryUrl" = "URL des Git-Repositorys";
+"BranchName" = "Name des Branches";
+"Username" = "Benutzername";
+"AuthenticationMethod" = "Authentifizierungsmethode";
+"SshKey" = "SSH-Schlüssel";

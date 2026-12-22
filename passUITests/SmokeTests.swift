@@ -244,7 +244,7 @@ final class SmokeTests: XCTestCase {
 
         app.cells.staticTexts["Password Repository"].tap()
         app.navigationBars["Git Server"].waitToExist()
-        app.cells.containing(.staticText, identifier: "SSH Key").buttons.firstMatch.tap()
+        app.buttons["sshKeyActions"].tap()
         armorKeyAction().tap()
         app.navigationBars["SSH Key"].waitToExist()
         goBack(to: "Git Server")
@@ -262,7 +262,7 @@ final class SmokeTests: XCTestCase {
         goBack(to: "Settings")
 
         app.cells.staticTexts["Password Repository"].tap()
-        app.cells.containing(.staticText, identifier: "SSH Key").buttons.firstMatch.tap()
+        app.buttons["sshKeyActions"].tap()
         armorKeyAction().tap()
         let sshForm = app.navigationBars["SSH Key"]
         sshForm.waitToExist()

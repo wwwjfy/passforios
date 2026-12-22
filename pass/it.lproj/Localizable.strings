@@ -375,3 +375,11 @@ Infine, copiarla in una posizione a cui File abbia accesso.";
 "PasswordStoreData" = "Dati di Password Store";
 "EraseAllPasswordStoreData" = "Elimina tutti i dati di Password Store";
 "Email" = "Email";
+
+"GitServer" = "Server Git";
+"Clone" = "Clona";
+"GitRepositoryUrl" = "URL repository Git";
+"BranchName" = "Nome branch";
+"Username" = "Nome utente";
+"AuthenticationMethod" = "Metodo di autenticazione";
+"SshKey" = "Chiave SSH";

@@ -379,3 +379,11 @@ Finally, copy them to a location accessible by the Files app.";
 "PasswordStoreData" = "Password Store Data";
 "EraseAllPasswordStoreData" = "Erase All Password Store Data";
 "Email" = "Email";
+
+"GitServer" = "Git Server";
+"Clone" = "Clone";
+"GitRepositoryUrl" = "Git Repository URL";
+"BranchName" = "Branch Name";
+"Username" = "Username";
+"AuthenticationMethod" = "Authentication Method";
+"SshKey" = "SSH Key";

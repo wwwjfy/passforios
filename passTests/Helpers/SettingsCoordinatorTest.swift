@@ -51,7 +51,7 @@ final class SettingsCoordinatorTest: XCTestCase {
         try assertShows(UIHostingController<GeneralSettingsView>.self, coordinator)
         coordinator.showGitRepositorySettings()
         settle(coordinator)
-        try assertShows(GitRepositorySettingsTableViewController.self, coordinator)
+        try assertShows(UIHostingController<GitRepositorySettingsView>.self, coordinator)
         coordinator.showAdvancedSettings()
         settle(coordinator)
         try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
@@ -95,11 +95,11 @@ final class SettingsCoordinatorTest: XCTestCase {
         let coordinator = try makeCoordinator()
         coordinator.showGitRepositorySettings()
         settle(coordinator)
-        let gitRepository = try assertShows(GitRepositorySettingsTableViewController.self, coordinator)
+        let gitRepository = try assertShows(UIHostingController<GitRepositorySettingsView>.self, coordinator)
         let navigationController = try XCTUnwrap(coordinator.navigationController)
         waitUntil { navigationController.viewControllers.count > 1 }
 
-        gitRepository.onSave?()
+        gitRepository.rootView.model.onSave?()
 
         waitUntil { navigationController.viewControllers.count == 1 }
     }
@@ -108,14 +108,14 @@ final class SettingsCoordinatorTest: XCTestCase {
         let coordinator = try makeCoordinator()
         coordinator.showGitRepositorySettings()
         settle(coordinator)
-        let gitRepository = try assertShows(GitRepositorySettingsTableViewController.self, coordinator)
+        let gitRepository = try assertShows(UIHostingController<GitRepositorySettingsView>.self, coordinator)
 
         for (form, expected) in [
             (SettingsCoordinator.KeyImportForm.url, SSHKeyURLImportTableViewController.self as UIViewController.Type),
             (.armor, SSHKeyArmorImportTableViewController.self),
             (.file, SSHKeyFileImportTableViewController.self),
         ] {
-            coordinator.importSSHKey(using: form, for: gitRepository)
+            gitRepository.rootView.model.showSSHKeyForm?(form)
             settle(coordinator)
             let shown = try XCTUnwrap(topViewController(after: gitRepository))
             XCTAssertTrue(type(of: shown) == expected, "\(shown) is no \(expected)")
