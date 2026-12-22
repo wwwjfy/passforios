@@ -785,9 +785,9 @@
 			);
 			mainGroup = DC917BCA1E2E8231000FDF54;
 			packageReferences = (
-				307CA2322CF348260099F6DE /* XCRemoteSwiftPackageReference "SwiftFormat" */,
 				30333B292CF922D9008A2EA2 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */,
 				A7C49CAEE508377B980EDCD8 /* XCLocalSwiftPackageReference "Packages" */,
+				8C27BAC44D67807370F15FF9 /* XCLocalSwiftPackageReference "BuildTools" */,
 			);
 			productRefGroup = DC917BD41E2E8231000FDF54 /* Products */;
 			projectDirPath = "";
@@ -877,7 +877,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "SWIFT_PACKAGE_DIR=\"${BUILD_DIR%Build/*}SourcePackages/checkouts\"\nSWIFTFORMAT_CMD=\"$SWIFT_PACKAGE_DIR\"/SwiftFormat/CommandLineTool/swiftformat\n\nif [[ \"${CI}\" == \"true\" ]]; then\n  echo \"Running in a Continuous Integration environment. Formatting is skipped.\"\n  exit 0 \nfi\n\nif [[ \"${CONFIGURATION}\" == \"Release\" ]]; then\n  echo \"Running during a release build. Formatting is skipped.\"\n  exit 0\nfi\n\nif test -f \"$SWIFTFORMAT_CMD\" 2>&1\nthen\n    \"$SWIFTFORMAT_CMD\" .\nelse\n    echo \"warning: 'swiftformat' command not found\"\nfi\n";
+			shellScript = "SWIFT_PACKAGE_DIR=\"${BUILD_DIR%Build/*}SourcePackages/artifacts\"\nSWIFTFORMAT_CMD=$(ls \"$SWIFT_PACKAGE_DIR\"/buildtools/SwiftFormatBinary/swiftformat.artifactbundle/swiftformat-*-macos/bin/swiftformat 2>/dev/null | head -n 1)\n\nif [[ \"${CI}\" == \"true\" ]]; then\n  echo \"Running in a Continuous Integration environment. Formatting is skipped.\"\n  exit 0 \nfi\n\nif [[ \"${CONFIGURATION}\" == \"Release\" ]]; then\n  echo \"Running during a release build. Formatting is skipped.\"\n  exit 0\nfi\n\nif test -f \"$SWIFTFORMAT_CMD\" 2>&1\nthen\n    \"$SWIFTFORMAT_CMD\" .\nelse\n    echo \"warning: 'swiftformat' command not found\"\nfi\n";
 		};
 		308800C124EB0D3600E87ED3 /* SwiftLint */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -1835,6 +1835,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		8C27BAC44D67807370F15FF9 /* XCLocalSwiftPackageReference "BuildTools" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = BuildTools;
+		};
 		A7C49CAEE508377B980EDCD8 /* XCLocalSwiftPackageReference "Packages" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages;
@@ -1848,14 +1852,6 @@
 			requirement = {
 				kind = upToNextMinorVersion;
 				minimumVersion = 0.65.1;
-			};
-		};
-		307CA2322CF348260099F6DE /* XCRemoteSwiftPackageReference "SwiftFormat" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/nicklockwood/SwiftFormat";
-			requirement = {
-				kind = upToNextMinorVersion;
-				minimumVersion = 0.63.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
