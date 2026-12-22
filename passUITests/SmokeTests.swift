@@ -66,7 +66,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.textFields.firstMatch.exists)
         cancel.tap()
         entry("github").waitToExist()
-        XCTAssertEqual(app.tables.firstMatch.cells.count, 2)
+        XCTAssertEqual(app.collectionViews.firstMatch.cells.count, 2)
     }
 
     func testAddPasswordShowsItInTheList() {
@@ -167,6 +167,54 @@ final class SmokeTests: XCTestCase {
         app.navigationBars["Password Store"].waitToExist()
         XCTAssertTrue(entry("github").waitForNonExistence(timeout: 5))
         XCTAssertTrue(entry("email").exists)
+    }
+
+    func testSearchFindsPasswordsInFolders() {
+        entry("github").waitToExist()
+        let search = app.searchFields.firstMatch
+        search.tap()
+        XCTAssertTrue(app.buttons["Current"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["All"].exists)
+        search.typeText("work")
+
+        entry("work").waitToExist()
+        XCTAssertFalse(entry("github").exists)
+        XCTAssertEqual(app.collectionViews.firstMatch.cells.count, 1)
+
+        app.navigationBars.buttons["Close"].tap()
+        entry("github").waitToExist()
+        XCTAssertTrue(entry("email").exists)
+        XCTAssertFalse(entry("work").exists)
+    }
+
+    /// The copy message is gone before queries finish waiting for the app to be idle, so read the tree right away.
+    func testLongPressCopiesThePassword() {
+        let github = entry("github")
+        github.waitToExist()
+        github.press(forDuration: 0.8)
+
+        let showsCopied = (0 ..< 20).contains { _ in
+            if app.debugDescription.contains("Password copied.") {
+                return true
+            }
+            usleep(250_000)
+            return false
+        }
+        XCTAssertTrue(showsCopied)
+        XCTAssertTrue(app.navigationBars["Password Store"].exists)
+        XCTAssertFalse(app.navigationBars.buttons["Password Store, Actions Menu"].exists)
+    }
+
+    func testPullToRefreshSyncs() {
+        let github = entry("github")
+        github.waitToExist()
+        github.press(forDuration: 0.1, thenDragTo: app.tabBars.firstMatch)
+
+        let alert = app.alerts["Error"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 15))
+        alert.buttons.firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        entry("github").waitToExist()
     }
 
     func testSettingsScreensOpen() {
@@ -314,9 +362,9 @@ final class SmokeTests: XCTestCase {
         app.navigationBars[title].waitToExist()
     }
 
-    /// List entries carry a sync marker ("↻ github"), so match on the end of the label.
+    /// List rows carry a sync marker and, after a comma, the folder or the number of entries ("↻ email, 1").
     private func entry(_ name: String) -> XCUIElement {
-        app.tables.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " " + name)).firstMatch
+        app.collectionViews.buttons.matching(NSPredicate(format: "label ENDSWITH %@ OR label CONTAINS %@", " " + name, " " + name + ",")).firstMatch
     }
 
     private func dismissAlert() {

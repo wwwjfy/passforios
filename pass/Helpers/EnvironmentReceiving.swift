@@ -8,8 +8,8 @@
 import PassServices
 import UIKit
 
-/// A view controller built by the storyboard that needs the app's services. Whoever shows it passes the environment on
-/// with `AppEnvironment.inject(into:)`: the scene for the storyboard's initial screens, a coordinator for the others.
+/// A view controller built by the storyboard that needs the app's services. The coordinator that shows it passes the
+/// environment on with `AppEnvironment.inject(into:)`.
 @MainActor
 protocol EnvironmentReceiving: AnyObject {
     var environment: AppEnvironment! { get set }

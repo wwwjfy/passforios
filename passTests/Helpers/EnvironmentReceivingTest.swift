@@ -19,16 +19,6 @@ final class EnvironmentReceivingTest: XCTestCase {
         (UIApplication.shared.delegate as! AppDelegate).environment
     }
 
-    func testInjectReachesTheStoryboardRootScreens() throws {
-        let root = try XCTUnwrap(UIStoryboard(name: "Main", bundle: Bundle(for: AppDelegate.self)).instantiateInitialViewController())
-
-        environment.inject(into: root)
-
-        let receivers = allDescendants(of: root).compactMap { $0 as? EnvironmentReceiving }
-        XCTAssertTrue(receivers.contains { $0 is PasswordNavigationViewController })
-        XCTAssertTrue(receivers.allSatisfy { $0.environment === environment })
-    }
-
     func testInjectReachesPushedViewControllers() {
         let receiver = ReceivingViewController()
         let navigationController = UINavigationController(rootViewController: UIViewController())
@@ -49,10 +39,6 @@ final class EnvironmentReceivingTest: XCTestCase {
         cell.copy(nil)
 
         XCTAssertEqual(pasteboard.copied, ["alice"])
-    }
-
-    private func allDescendants(of viewController: UIViewController) -> [UIViewController] {
-        [viewController] + viewController.children.flatMap(allDescendants(of:))
     }
 }
 

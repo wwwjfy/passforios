@@ -5,54 +5,66 @@
 //  Copyright © 2026 Bob Sun. All rights reserved.
 //
 
+import Combine
 import PassCore
 import PassServices
 import PassStorage
+import PassUI
+import SwiftUI
 import UIKit
+import UserNotifications
 
 /// Shows the screens of the Passwords tab: folders, a password's details, the add and edit forms, the raw text and the
 /// OTP QR code scanner.
 @MainActor
-final class PasswordsCoordinator {
+final class PasswordsCoordinator: NSObject {
     enum EditResult {
         case cancel
         case save(Password)
         case delete
     }
 
+    /// Two taps on the Passwords tab within this time scroll the list to the top.
+    static let doubleTapInterval: TimeInterval = 0.35
+
     let navigationController: UINavigationController
     private let environment: AppEnvironment
     private let storyboard: UIStoryboard
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
+    private var observations: [AnyCancellable] = []
+    private weak var visibleList: PasswordListModel?
+    private var tabTapTime: TimeInterval = 0
 
     init(navigationController: UINavigationController, environment: AppEnvironment, storyboard: UIStoryboard = UIStoryboard(name: "Main", bundle: nil)) {
         self.navigationController = navigationController
         self.environment = environment
         self.storyboard = storyboard
+        super.init()
     }
 
     /// Finds the Passwords tab's navigation controller among the children of `rootViewController`.
     convenience init?(passwordsTabIn rootViewController: UIViewController, environment: AppEnvironment) {
         let navigationController = rootViewController.children
             .compactMap { $0 as? UINavigationController }
-            .first { $0.viewControllers.first is PasswordNavigationViewController }
+            .first
         guard let navigationController else {
             return nil
         }
         self.init(navigationController: navigationController, environment: environment)
     }
 
-    /// Takes over the password list already at the root of the navigation controller.
+    /// Shows the password list at the root of the navigation controller.
     func start() {
-        navigationController.viewControllers
-            .compactMap { $0 as? PasswordNavigationViewController }
-            .forEach { $0.coordinator = self }
+        navigationController.setViewControllers([makeList(of: nil)], animated: false)
+        let tabBarItem = navigationController.tabBarItem
+        tabBarItem?.scrollEdgeAppearance = tabBarItem?.standardAppearance
+        observeChanges()
+        refreshBadge()
+        registerNotifications()
     }
 
     func showFolder(_ folder: PasswordEntity) {
-        let list: PasswordNavigationViewController = instantiate("passwordNavigation")
-        list.coordinator = self
-        list.parentPasswordEntity = folder
-        navigationController.pushViewController(list, animated: true)
+        navigationController.pushViewController(makeList(of: folder), animated: true)
     }
 
     func showPassword(_ passwordEntity: PasswordEntity) {
@@ -63,16 +75,19 @@ final class PasswordsCoordinator {
     }
 
     /// Presents the add form; a saved password is added from `list`, which shows the progress and any error.
-    func addPassword(inFolder folderPath: String?, from list: PasswordNavigationViewController) {
+    func addPassword(inFolder folderPath: String?, from list: UIViewController) {
         let editor: AddPasswordTableViewController = instantiate("addPassword")
         editor.coordinator = self
         if let folderPath {
             editor.defaultDirPrefix = "\(folderPath)/"
         }
         editor.onFinish = { [weak self, weak list] password in
-            self?.navigationController.dismiss(animated: true)
-            if let password {
-                list?.passwordManager.addPassword(with: password)
+            guard let self else {
+                return
+            }
+            navigationController.dismiss(animated: true)
+            if let password, let list {
+                passwordManager(in: list).addPassword(with: password)
             }
         }
         present(editor)
@@ -112,6 +127,90 @@ final class PasswordsCoordinator {
         editor.navigationController?.pushViewController(scanner, animated: true)
     }
 
+    private func makeList(of folder: PasswordEntity?) -> UIViewController {
+        weak var hostingController: UIViewController?
+        let model = PasswordListModel(environment: environment, folder: folder, progressPresenter: progressPresenter) { willPresent in
+            AlertPassphraseProvider(controller: hostingController ?? UIViewController(), willPresent: willPresent)
+        }
+        var navigation = PasswordListModel.Navigation()
+        navigation.showFolder = { [weak self] in self?.showFolder($0) }
+        navigation.showPassword = { [weak self] in self?.showPassword($0) }
+        navigation.addPassword = { [weak self] folderPath in
+            hostingController.map { self?.addPassword(inFolder: folderPath, from: $0) }
+        }
+        navigation.copyPassword = { [weak self] path in
+            guard let self, let hostingController else {
+                return
+            }
+            passwordManager(in: hostingController).providePasswordPasteboard(with: path)
+        }
+        navigation.leaveFolder = { [weak self] in
+            self?.navigationController.popToRootViewController(animated: true)
+        }
+        navigation.onAppear = { [weak self, weak model] in
+            self?.listDidAppear(model)
+        }
+        model.navigation = navigation
+        let list = UIHostingController(rootView: PasswordListView(model: model))
+        hostingController = list
+        return list
+    }
+
+    private func listDidAppear(_ list: PasswordListModel?) {
+        navigationController.tabBarController?.delegate = self
+        visibleList = list
+        refreshBadge()
+    }
+
+    private func passwordManager(in viewController: UIViewController) -> PasswordManager {
+        let passwordManager = PasswordManager(viewController: viewController, environment: environment)
+        passwordManager.progressPresenter = progressPresenter
+        return passwordManager
+    }
+
+    private func observeChanges() {
+        observations.append(environment.passwordStore.observeEvents { [weak self] event in
+            if event == .updated || event == .pushed {
+                self?.refreshBadge()
+            }
+        })
+        let center = NotificationCenter.default
+        observations.append(center.publisher(for: UIApplication.willEnterForegroundNotification).sink { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshBadge() }
+        })
+        observations.append(center.publisher(for: .passwordDisplaySettingChanged).sink { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.navigationController.popToRootViewController(animated: true) }
+        })
+    }
+
+    /// The tab shows the number of local commits not pushed yet.
+    private func refreshBadge() {
+        let passwordStore = environment.passwordStore
+        Task {
+            let numberOfLocalCommits = await passwordStore.numberOfLocalCommits
+            navigationController.tabBarItem.badgeValue = numberOfLocalCommits != 0 ? "\(numberOfLocalCommits)" : nil
+        }
+    }
+
+    /// Asks to show notifications and registers the OTP notification's copy action.
+    private func registerNotifications() {
+        let notificationCenter = UNUserNotificationCenter.current()
+        notificationCenter.requestAuthorization(options: [.alert]) { _, _ in }
+        let copyAction = UNNotificationAction(
+            identifier: Globals.otpNotificationCopyAction,
+            title: "CopyToPasteboard".localize(),
+            options: []
+        )
+        let otpCategory = UNNotificationCategory(
+            identifier: Globals.otpNotificationCategory,
+            actions: [copyAction],
+            intentIdentifiers: [],
+            hiddenPreviewsBodyPlaceholder: "",
+            options: []
+        )
+        notificationCenter.setNotificationCategories([otpCategory])
+    }
+
     private func present(_ editor: UIViewController) {
         navigationController.present(UINavigationController(rootViewController: editor), animated: true)
     }
@@ -120,5 +219,21 @@ final class PasswordsCoordinator {
         let viewController = storyboard.instantiateViewController(withIdentifier: identifier) as! ViewController
         environment.inject(into: viewController)
         return viewController
+    }
+}
+
+extension PasswordsCoordinator: @MainActor UITabBarControllerDelegate {
+    /// Tapping the Passwords tab twice quickly scrolls the visible list to the top.
+    func tabBarController(_: UITabBarController, didSelect viewController: UIViewController) {
+        guard viewController === navigationController else {
+            return
+        }
+        let now = Date().timeIntervalSince1970
+        if now - tabTapTime < Self.doubleTapInterval {
+            visibleList?.scrollToTop()
+            tabTapTime = 0
+        } else {
+            tabTapTime = now
+        }
     }
 }

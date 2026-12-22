@@ -5,15 +5,6 @@
 /* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "9yM-Mg-Cg8"; */
 "9yM-Mg-Cg8.title" = "Zurück";
 
-/* Class = "UINavigationItem"; title = "Password Store"; ObjectID = "Cio-ZG-zCS"; */
-"Cio-ZG-zCS.title" = "Password Store";
-
-/* Class = "UILabel"; text = "Detail"; ObjectID = "EXI-3Z-dd4"; */
-"EXI-3Z-dd4.text" = "Detail";
-
-/* Class = "UILabel"; text = "Title"; ObjectID = "Eu3-i0-M5v"; */
-"Eu3-i0-M5v.text" = "Titel";
-
 /* Class = "UINavigationItem"; title = "Edit Password"; ObjectID = "Hj9-Iq-kId"; */
 "Hj9-Iq-kId.title" = "Passwort bearbeiten";
 

@@ -34,7 +34,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
         if let rootViewController = window?.rootViewController {
-            environment.inject(into: rootViewController)
             startCoordinators(in: rootViewController)
         }
         presentPasscodeLock()
