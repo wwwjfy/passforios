@@ -95,6 +95,7 @@ final class SettingsCoordinator: NSObject {
 
     func showAdvancedSettings() {
         let model = AdvancedSettingsModel(environment: environment, progressPresenter: progressPresenter)
+        model.onStoreReset = { [weak self] in self?.returnToSettings() }
         showDetail(host { [weak self] source in
             AdvancedSettingsView(model: model) {
                 source().map { self?.showGitSignature(from: $0, then: model.refreshGitSignature) }

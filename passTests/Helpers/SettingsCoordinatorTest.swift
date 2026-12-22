@@ -124,6 +124,19 @@ final class SettingsCoordinatorTest: XCTestCase {
         }
     }
 
+    func testResettingTheStoreReturnsToTheSettingsList() throws {
+        let coordinator = try makeCoordinator()
+        coordinator.showAdvancedSettings()
+        settle(coordinator)
+        let advanced = try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
+        let navigationController = try XCTUnwrap(coordinator.navigationController)
+        waitUntil { navigationController.viewControllers.count > 1 }
+
+        advanced.rootView.model.onStoreReset?()
+
+        waitUntil { navigationController.viewControllers.count == 1 }
+    }
+
     func testSavingTheGitSignatureReturnsToAdvanced() throws {
         let (name, email) = (Defaults.gitSignatureName, Defaults.gitSignatureEmail)
         defer {

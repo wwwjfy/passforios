@@ -93,7 +93,8 @@ final class SmokeTests: XCTestCase {
         alert.waitToExist()
         alert.buttons["Erase Password Store Data"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
-        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["Advanced"].waitForNonExistence(timeout: 5))
+        app.navigationBars["Settings"].waitToExist()
 
         keyCell.staticTexts["Not Set"].waitToExist()
         app.tabBars.buttons["Passwords"].tap()
