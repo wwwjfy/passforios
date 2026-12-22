@@ -16,6 +16,7 @@ GOPENPGP_PATH="$CHECKOUT_PATH/gopenpgp"
 mkdir -p "$OUTPUT_PATH"
 mkdir -p "$CHECKOUT_PATH"
 
+rm -rf "$GOPENPGP_PATH"
 git clone --depth 1 --branch "$GOPENPGP_VERSION" https://github.com/mssun/gopenpgp.git "$GOPENPGP_PATH"
 
 pushd "$GOPENPGP_PATH"
@@ -35,5 +36,6 @@ go mod download github.com/ProtonMail/go-crypto
   github.com/ProtonMail/gopenpgp/v2/helper
 popd
 
+rm -rf "$OUTPUT_PATH/Gopenpgp.xcframework"
 cp -r "$GOPENPGP_PATH/dist/Gopenpgp.xcframework" "$OUTPUT_PATH"
 
