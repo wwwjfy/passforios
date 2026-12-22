@@ -17,6 +17,7 @@ disabled_rules:
   - anonymous_argument_in_multiline_closure
   - balanced_xctest_lifecycle
   - contrasted_opening_brace
+  - discouraged_default_parameter # Default arguments are part of the internal API style.
   - discouraged_none_name
   - discouraged_object_literal
   - discouraged_optional_collection # Too many false positives in implementations of system protocols.
@@ -35,6 +36,7 @@ disabled_rules:
   - force_unwrapping
   - function_body_length
   - implicitly_unwrapped_optional
+  - incompatible_concurrency_annotation # All code builds in the Swift 6 language mode; no Swift 5 clients.
   - indentation_width
   - legacy_objc_type
   - line_length
@@ -56,7 +58,9 @@ disabled_rules:
   - sorted_imports # Managed by SwiftFormat.
   - type_body_length
   - type_contents_order
+  - unneeded_escaping # False positives in implementations of system protocols.
   - unowned_variable_capture
+  - variable_shadowing # Shadowing in 'let x = x ?? default' and 'if let x' is idiomatic Swift.
   - vertical_whitespace_between_cases # Additional whitespace not needed because of visible indentation.
 
 ## Configuration for specific rules
@@ -71,6 +75,8 @@ explicit_init:
 identifier_name:
   excluded: ["id", "to", "Defaults"]
   allowed_symbols: ["_"]
+modifier_order: # Matches SwiftFormat's 'modifierOrder', which puts 'nonisolated' after the access level.
+  preferred_modifier_order: [override, acl, setterACL, dynamic, mutators, lazy, final, required, isolation, convenience, typeMethods, owned]
 multiline_arguments:
   only_enforce_after_first_closure_on_first_line: true
 type_name:
