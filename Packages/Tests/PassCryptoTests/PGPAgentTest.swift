@@ -369,6 +369,32 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(provider.requests, [])
     }
 
+    func testUnansweredPassphraseRequestCancelsAndKeepsStoredPassphrase() async throws {
+        try importKeys(RSA2048.publicKey, RSA2048.privateKey)
+        let keyIDs = try await pgpAgent.getKeyID()
+        let keyID = try XCTUnwrap(keyIDs.first)
+        let passphraseKey = AppKeychain.getPGPKeyPassphraseKey(keyID: keyID)
+        let correctPassphrase = requestPGPKeyPassphrase(keyID: RSA2048.fingerprint)
+        settings.isRememberPGPPassphraseOn = true
+        keychain.add(string: "incorrect passphrase", for: passphraseKey)
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: keyID)
+        } check: {
+            XCTAssertEqual($0 as? AppError, .wrongPassphrase)
+        }
+        keychain.add(string: correctPassphrase, for: passphraseKey)
+        let noAnswer = TestPassphraseProvider { _ in nil }
+
+        await assertThrowsError {
+            try await basicEncryptDecrypt(using: pgpAgent, keyID: keyID, passphraseProvider: noAnswer)
+        } check: {
+            XCTAssert($0 is CancellationError)
+        }
+
+        XCTAssertEqual(noAnswer.requests.count, 1)
+        XCTAssertEqual(keychain.get(for: passphraseKey), correctPassphrase)
+    }
+
     func testAskedPassphraseIsPrefilledAndRememberedWhenEnabled() async throws {
         try importKeys(RSA2048.publicKey, RSA2048.privateKey)
         let keyIDs = try await pgpAgent.getKeyID()

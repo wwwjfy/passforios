@@ -65,7 +65,7 @@ final class PasswordsCoordinator: NSObject {
             environment: environment,
             entity: passwordEntity,
             progressPresenter: progressPresenter,
-            makePassphraseProvider: { AlertPassphraseProvider(controller: hostingController ?? UIViewController()) }
+            makePassphraseProvider: { AlertPassphraseProvider(controller: hostingController) }
         )
         var navigation = PasswordDetailModel.Navigation()
         navigation.edit = { [weak self, weak model] password in
@@ -147,7 +147,7 @@ final class PasswordsCoordinator: NSObject {
     private func makeList(of folder: PasswordEntity?) -> UIViewController {
         weak var hostingController: UIViewController?
         let model = PasswordListModel(environment: environment, folder: folder, progressPresenter: progressPresenter) { willPresent in
-            AlertPassphraseProvider(controller: hostingController ?? UIViewController(), willPresent: willPresent)
+            AlertPassphraseProvider(controller: hostingController, willPresent: willPresent)
         }
         var navigation = PasswordListModel.Navigation()
         navigation.showFolder = { [weak self] in self?.showFolder($0) }

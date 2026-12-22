@@ -89,7 +89,7 @@ final class SettingsCoordinator: NSObject {
     func showGitRepositorySettings() {
         weak var hostingController: UIViewController?
         let model = GitRepositorySettingsModel(environment: environment, progressPresenter: progressPresenter) { willPresent in
-            AlertPassphraseProvider(controller: hostingController ?? UIViewController(), willPresent: willPresent)
+            AlertPassphraseProvider(controller: hostingController, willPresent: willPresent)
         }
         model.onSave = { [weak self] in
             self?.settings?.refresh()

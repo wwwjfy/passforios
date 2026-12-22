@@ -76,7 +76,7 @@ public actor PGPAgent {
             }
         }
         let previousDecryptStatus = beginDecrypt()
-        let passphrase = await passphrase(for: keyID, previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
+        let passphrase = try await passphrase(for: keyID, previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
         return try decrypt(encryptedData: encryptedData, using: pgpInterface, keyID: keyID, passphrase: passphrase)
     }
 
@@ -96,7 +96,7 @@ public actor PGPAgent {
     public func decrypt(encryptedData: Data, passphraseProvider: PassphraseProvider) async throws -> Data? {
         let previousDecryptStatus = beginDecrypt()
         let pgpInterface = try checkAndInit(orThrow: .decryption)
-        let passphrase = await passphrase(for: "", previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
+        let passphrase = try await passphrase(for: "", previousDecryptStatus: previousDecryptStatus, passphraseProvider: passphraseProvider)
         return try decrypt(encryptedData: encryptedData, using: pgpInterface, keyID: nil, passphrase: passphrase)
     }
 
@@ -110,13 +110,16 @@ public actor PGPAgent {
     }
 
     /// Uses the stored passphrase unless the previous decryption failed; otherwise asks the user, prefilling the stored one.
-    private func passphrase(for keyID: String, previousDecryptStatus: Bool, passphraseProvider: PassphraseProvider) async -> String {
+    /// Throws `CancellationError` if the user gives no answer, keeping the stored passphrase.
+    private func passphrase(for keyID: String, previousDecryptStatus: Bool, passphraseProvider: PassphraseProvider) async throws -> String {
         let keychainKey = AppKeychain.getPGPKeyPassphraseKey(keyID: keyID)
         let storedPassphrase = keyStore.get(for: keychainKey) ?? passphraseStoredForLongKeyID(of: keyID)
         if previousDecryptStatus, let storedPassphrase {
             return storedPassphrase
         }
-        let passphrase = await passphraseProvider.passphrase(for: .pgpKey(keyID: keyID), prefill: storedPassphrase) ?? ""
+        guard let passphrase = await passphraseProvider.passphrase(for: .pgpKey(keyID: keyID), prefill: storedPassphrase) else {
+            throw CancellationError()
+        }
         if settings.isRememberPGPPassphraseOn {
             keyStore.add(string: passphrase, for: keychainKey)
         }

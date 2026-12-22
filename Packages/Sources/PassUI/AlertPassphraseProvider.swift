@@ -13,8 +13,9 @@ public struct AlertPassphraseProvider: PassphraseProvider {
     private weak var controller: UIViewController?
     private let willPresent: @MainActor () -> Void
 
-    /// `willPresent` runs on the main thread right before each alert, e.g. to dismiss a progress HUD.
-    public init(controller: UIViewController, willPresent: @escaping @MainActor () -> Void = {}) {
+    /// Answers `nil` once `controller` is gone. `willPresent` runs on the main thread right before each alert, e.g. to
+    /// dismiss a progress HUD.
+    public init(controller: UIViewController?, willPresent: @escaping @MainActor () -> Void = {}) {
         self.controller = controller
         self.willPresent = willPresent
     }

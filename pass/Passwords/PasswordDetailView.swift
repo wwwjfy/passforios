@@ -171,6 +171,8 @@ final class PasswordDetailModel {
             } else {
                 offerRetry(after: error)
             }
+        } catch is CancellationError {
+            return
         } catch {
             offerRetry(after: error)
         }
