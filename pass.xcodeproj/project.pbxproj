@@ -18,8 +18,6 @@
 		30650E7123F82AF8005CCD5E /* SSHKeyFileImportTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30650E7023F82AF8005CCD5E /* SSHKeyFileImportTableViewController.swift */; };
 		30650E7323F847FC005CCD5E /* KeyImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30650E7223F847FC005CCD5E /* KeyImporter.swift */; };
 		3066AD6823EE0D6500F65535 /* PGPKeyImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3066AD6723EE0D6500F65535 /* PGPKeyImporter.swift */; };
-		30697C4B21F63D460064FCAC /* ExtensionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30697C4921F63D460064FCAC /* ExtensionViewController.swift */; };
-		30697C5021F63D7F0064FCAC /* ExtensionConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30697C4F21F63D7F0064FCAC /* ExtensionConstants.swift */; };
 		30697C5421F63E0B0064FCAC /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30697C5221F63E0B0064FCAC /* CredentialProviderViewController.swift */; };
 		306D970E24091CDD006C0E2E /* SwitchTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 306D970D24091CDD006C0E2E /* SwitchTableViewCell.swift */; };
 		306D971224091EE7006C0E2E /* SwitchTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 306D971124091EE7006C0E2E /* SwitchTableViewCell.xib */; };
@@ -38,13 +36,9 @@
 		48A5E8853D4536F47764518A /* AppKeychainTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4F213C599BEDBCD42593B6E /* AppKeychainTest.swift */; };
 		556EC3D322335C5F00934F9C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 30BF5ECA21EA8FB5000E4154 /* Localizable.strings */; };
 		556EC3D422335C5F00934F9C /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = 30BF5ED521ED2434000E4154 /* Localizable.stringsdict */; };
-		556EC3D722335D2800934F9C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 30C25DBF21F3599E00BB27BB /* InfoPlist.strings */; };
-		556EC3D822335D2800934F9C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 30BF5ECA21EA8FB5000E4154 /* Localizable.strings */; };
-		556EC3D922335D2800934F9C /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = 30BF5ED521ED2434000E4154 /* Localizable.stringsdict */; };
 		556EC3DB22335D3D00934F9C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 30C25DBF21F3599E00BB27BB /* InfoPlist.strings */; };
 		5F9D7B0D27AF6F7500A8AB22 /* CryptoTokenKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		5F9D7B0E27AF6FCA00A8AB22 /* CryptoTokenKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
-		5F9D7B0F27AF6FD200A8AB22 /* CryptoTokenKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F9D7B0C27AF6F7300A8AB22 /* CryptoTokenKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		6118C08A5141BD062B6E35B8 /* AlertPassphraseProviderTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13AD9EB2FAF5431D7B4F8567 /* AlertPassphraseProviderTest.swift */; };
 		6884EBB2E433087BFCE6102F /* SyncRepositoryIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4FBDF3A58296422B705E55A /* SyncRepositoryIntent.swift */; };
 		6D1EEB71513360CDE82BF7B4 /* EnvironmentReceivingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5725D3584F88DE4051228357 /* EnvironmentReceivingTest.swift */; };
@@ -56,11 +50,8 @@
 		97847D85AF53E6C276FA74A7 /* ProgressPresenting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */; };
 		9A55C158259E785600FA8FD9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC917BDD1E2E8231000FDF54 /* Assets.xcassets */; };
 		9A5865F025AA944B006719C2 /* SearchPassword.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9A5865EF25AA944B006719C2 /* SearchPassword.storyboard */; };
-		9A58664825AAAB7E006719C2 /* SearchPassword.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9A5865EF25AA944B006719C2 /* SearchPassword.storyboard */; };
-		9A58665125AADB76006719C2 /* CredentialProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A58665025AADB76006719C2 /* CredentialProvider.swift */; };
 		9A8F9F4025A1A91F0027CE15 /* CredentialProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8F9F3F25A1A91F0027CE15 /* CredentialProvider.swift */; };
 		9A996C6426DEB93F00A4485D /* passAutoFillExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A239F5952158C08B00576CBF /* passAutoFillExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		9A996C6B26DEB97600A4485D /* passExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A26700241EEC466A00176B8A /* passExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9AFC87D325B39FF3008D6060 /* PasswordNavigationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFC87D225B39FF2008D6060 /* PasswordNavigationViewController.swift */; };
 		9AFC87E225B3B5C6008D6060 /* PasswordNavigationDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFC87E125B3B5C6008D6060 /* PasswordNavigationDataSource.swift */; };
 		9AFC87F825B51742008D6060 /* PasswordManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFC87F725B51742008D6060 /* PasswordManager.swift */; };
@@ -68,10 +59,7 @@
 		9CCD52D681C50323299245E1 /* ProgressHUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B14899F23C4ABEE3C14E02 /* ProgressHUDView.swift */; };
 		A20691F41F2A3D0E0096483D /* SecurePasteboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20691F31F2A3D0E0096483D /* SecurePasteboard.swift */; };
 		A217ACE41E9BBBBD00A1A6CF /* GitConfigSettingsTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A217ACE31E9BBBBD00A1A6CF /* GitConfigSettingsTableViewController.swift */; };
-		A2367BA01EF0387000C8FE8B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2367B9F1EF0387000C8FE8B /* Assets.xcassets */; };
 		A239F59C2158C08C00576CBF /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = A239F59A2158C08C00576CBF /* MainInterface.storyboard */; };
-		A267002A1EEC466A00176B8A /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = A26700281EEC466A00176B8A /* MainInterface.storyboard */; };
-		A26700371EEC475600176B8A /* passProcessor.js in Resources */ = {isa = PBXBuildFile; fileRef = A26700351EEC475600176B8A /* passProcessor.js */; };
 		A2802BF91E70813A00879216 /* SliderTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2802BF71E70813A00879216 /* SliderTableViewCell.swift */; };
 		A2802BFA1E70813A00879216 /* SliderTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = A2802BF81E70813A00879216 /* SliderTableViewCell.xib */; };
 		A2A61C201EEFABAD00CFE063 /* UtilsExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2A61C1F1EEFABAD00CFE063 /* UtilsExtension.swift */; };
@@ -84,7 +72,6 @@
 		B7A1C0DE2F0000010000AA05 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A1C0DE2F0000010000AA06 /* SceneDelegate.swift */; };
 		B8A20A9E9277BAF4FE934F66 /* PersistenceController+UnitTestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E88F15A31C2F16F91CEBA5 /* PersistenceController+UnitTestHelpers.swift */; };
 		BBDECBE2504804A038EB3034 /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = 94B3BCAFEFC4D1D62DF829E2 /* PassUI */; };
-		C30CF871B02B496749D52555 /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = 45259EBA9A142C2DBD21901C /* PassUI */; };
 		DC037CA61E4B883900609409 /* OpenSourceComponentsTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC037CA51E4B883900609409 /* OpenSourceComponentsTableViewController.swift */; };
 		DC037CA81E4B898100609409 /* BasicStaticTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC037CA71E4B898100609409 /* BasicStaticTableViewController.swift */; };
 		DC037CAA1E4B8EAE00609409 /* SpecialThanksTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC037CA91E4B8EAE00609409 /* SpecialThanksTableViewController.swift */; };
@@ -140,26 +127,12 @@
 			remoteGlobalIDString = A239F5942158C08B00576CBF;
 			remoteInfo = passAutoFillExtension;
 		};
-		9A996C6C26DEB97600A4485D /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = DC917BCB1E2E8231000FDF54 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A26700231EEC466A00176B8A;
-			remoteInfo = passExtension;
-		};
 		A239F59F2158C08C00576CBF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DC917BCB1E2E8231000FDF54 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A239F5942158C08B00576CBF;
 			remoteInfo = passAutoFillExtension;
-		};
-		A267002C1EEC466A00176B8A /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = DC917BCB1E2E8231000FDF54 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A26700231EEC466A00176B8A;
-			remoteInfo = passExtension;
 		};
 		C21CBF26CAD8964F3EF67990 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -185,7 +158,6 @@
 			dstSubfolderSpec = 13;
 			files = (
 				9A996C6426DEB93F00A4485D /* passAutoFillExtension.appex in Embed Foundation Extensions */,
-				9A996C6B26DEB97600A4485D /* passExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -201,8 +173,6 @@
 		30650E7023F82AF8005CCD5E /* SSHKeyFileImportTableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHKeyFileImportTableViewController.swift; sourceTree = "<group>"; };
 		30650E7223F847FC005CCD5E /* KeyImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyImporter.swift; sourceTree = "<group>"; };
 		3066AD6723EE0D6500F65535 /* PGPKeyImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGPKeyImporter.swift; sourceTree = "<group>"; };
-		30697C4921F63D460064FCAC /* ExtensionViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExtensionViewController.swift; sourceTree = "<group>"; };
-		30697C4F21F63D7F0064FCAC /* ExtensionConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExtensionConstants.swift; sourceTree = "<group>"; };
 		30697C5221F63E0B0064FCAC /* CredentialProviderViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CredentialProviderViewController.swift; sourceTree = "<group>"; };
 		306D970D24091CDD006C0E2E /* SwitchTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchTableViewCell.swift; sourceTree = "<group>"; };
 		306D971124091EE7006C0E2E /* SwitchTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = SwitchTableViewCell.xib; sourceTree = "<group>"; };
@@ -233,9 +203,7 @@
 		92FAD6EF77CA0CC6958B1281 /* ProgressPresenting.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressPresenting.swift; sourceTree = "<group>"; };
 		9A1EF0B324C50DD80074FEAC /* passBeta.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = passBeta.entitlements; sourceTree = "<group>"; };
 		9A1EF0B424C50E780074FEAC /* passBetaAutoFillExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = passBetaAutoFillExtension.entitlements; sourceTree = "<group>"; };
-		9A1EF0B524C50EE00074FEAC /* passBetaExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = passBetaExtension.entitlements; sourceTree = "<group>"; };
 		9A5865EF25AA944B006719C2 /* SearchPassword.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = SearchPassword.storyboard; sourceTree = "<group>"; };
-		9A58665025AADB76006719C2 /* CredentialProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialProvider.swift; sourceTree = "<group>"; };
 		9A8F9F3F25A1A91F0027CE15 /* CredentialProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialProvider.swift; sourceTree = "<group>"; };
 		9AFC87D225B39FF2008D6060 /* PasswordNavigationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordNavigationViewController.swift; sourceTree = "<group>"; };
 		9AFC87E125B3B5C6008D6060 /* PasswordNavigationDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordNavigationDataSource.swift; sourceTree = "<group>"; };
@@ -244,17 +212,11 @@
 		A0E88F15A31C2F16F91CEBA5 /* PersistenceController+UnitTestHelpers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "PersistenceController+UnitTestHelpers.swift"; sourceTree = "<group>"; };
 		A20691F31F2A3D0E0096483D /* SecurePasteboard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SecurePasteboard.swift; sourceTree = "<group>"; };
 		A217ACE31E9BBBBD00A1A6CF /* GitConfigSettingsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; lineEnding = 0; path = GitConfigSettingsTableViewController.swift; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.swift; };
-		A2367B9F1EF0387000C8FE8B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A239F5952158C08B00576CBF /* passAutoFillExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = passAutoFillExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A239F59B2158C08C00576CBF /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
 		A239F59D2158C08C00576CBF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A239F59E2158C08C00576CBF /* passAutoFillExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = passAutoFillExtension.entitlements; sourceTree = "<group>"; };
-		A26700241EEC466A00176B8A /* passExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = passExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		A26700291EEC466A00176B8A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
-		A267002B1EEC466A00176B8A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A26700321EEC46C400176B8A /* pass.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = pass.entitlements; sourceTree = "<group>"; };
-		A26700331EEC46C900176B8A /* passExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = passExtension.entitlements; sourceTree = "<group>"; };
-		A26700351EEC475600176B8A /* passProcessor.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = passProcessor.js; sourceTree = "<group>"; };
 		A2802BF71E70813A00879216 /* SliderTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SliderTableViewCell.swift; sourceTree = "<group>"; };
 		A2802BF81E70813A00879216 /* SliderTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = SliderTableViewCell.xib; sourceTree = "<group>"; };
 		A2A61C1F1EEFABAD00CFE063 /* UtilsExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UtilsExtension.swift; sourceTree = "<group>"; };
@@ -329,15 +291,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A26700211EEC466A00176B8A /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				5F9D7B0F27AF6FD200A8AB22 /* CryptoTokenKit.framework in Frameworks */,
-				C30CF871B02B496749D52555 /* PassUI in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		B2A0430BD12BD0210B8F1980 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -401,14 +354,6 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
-		9A58664F25AADB66006719C2 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				9A58665025AADB76006719C2 /* CredentialProvider.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
 		9A8F9EBB259EA4A80027CE15 /* Services */ = {
 			isa = PBXGroup;
 			children = (
@@ -435,22 +380,6 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
-		A2168A801EFD431A005EA873 /* Controllers */ = {
-			isa = PBXGroup;
-			children = (
-				30697C4921F63D460064FCAC /* ExtensionViewController.swift */,
-			);
-			path = Controllers;
-			sourceTree = "<group>";
-		};
-		A2168A811EFD4322005EA873 /* Helpers */ = {
-			isa = PBXGroup;
-			children = (
-				30697C4F21F63D7F0064FCAC /* ExtensionConstants.swift */,
-			);
-			path = Helpers;
-			sourceTree = "<group>";
-		};
 		A239F5972158C08C00576CBF /* passAutoFillExtension */ = {
 			isa = PBXGroup;
 			children = (
@@ -471,22 +400,6 @@
 				30697C5221F63E0B0064FCAC /* CredentialProviderViewController.swift */,
 			);
 			path = Controllers;
-			sourceTree = "<group>";
-		};
-		A26700251EEC466A00176B8A /* passExtension */ = {
-			isa = PBXGroup;
-			children = (
-				9A58664F25AADB66006719C2 /* Services */,
-				A2168A801EFD431A005EA873 /* Controllers */,
-				A2168A811EFD4322005EA873 /* Helpers */,
-				A2367B9F1EF0387000C8FE8B /* Assets.xcassets */,
-				A26700351EEC475600176B8A /* passProcessor.js */,
-				A26700331EEC46C900176B8A /* passExtension.entitlements */,
-				9A1EF0B524C50EE00074FEAC /* passBetaExtension.entitlements */,
-				A26700281EEC466A00176B8A /* MainInterface.storyboard */,
-				A267002B1EEC466A00176B8A /* Info.plist */,
-			);
-			path = passExtension;
 			sourceTree = "<group>";
 		};
 		ADB057188262B1526D1413D3 /* Helpers */ = {
@@ -618,7 +531,6 @@
 			children = (
 				DC917BD51E2E8231000FDF54 /* pass */,
 				A239F5972158C08C00576CBF /* passAutoFillExtension */,
-				A26700251EEC466A00176B8A /* passExtension */,
 				DC13B14F1E8640810097803F /* passTests */,
 				DC917BD41E2E8231000FDF54 /* Products */,
 				9ADAB21926DDA4F600900F10 /* Frameworks */,
@@ -633,7 +545,6 @@
 			children = (
 				DC917BD31E2E8231000FDF54 /* Pass.app */,
 				DC13B14E1E8640810097803F /* passTests.xctest */,
-				A26700241EEC466A00176B8A /* passExtension.appex */,
 				A239F5952158C08B00576CBF /* passAutoFillExtension.appex */,
 				E77CCC157953D7D25045A4E3 /* passUITests.xctest */,
 				A79CEB403E24A651C141ACD7 /* passAutoFillExtensionTests.xctest */,
@@ -747,26 +658,6 @@
 			productReference = A239F5952158C08B00576CBF /* passAutoFillExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		A26700231EEC466A00176B8A /* passExtension */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A267002F1EEC466A00176B8A /* Build configuration list for PBXNativeTarget "passExtension" */;
-			buildPhases = (
-				A26700201EEC466A00176B8A /* Sources */,
-				A26700211EEC466A00176B8A /* Frameworks */,
-				A26700221EEC466A00176B8A /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = passExtension;
-			packageProductDependencies = (
-				45259EBA9A142C2DBD21901C /* PassUI */,
-			);
-			productName = passExtension;
-			productReference = A26700241EEC466A00176B8A /* passExtension.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 		DC13B14D1E8640810097803F /* passTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = DC13B1571E8640810097803F /* Build configuration list for PBXNativeTarget "passTests" */;
@@ -803,10 +694,8 @@
 			buildRules = (
 			);
 			dependencies = (
-				A267002D1EEC466A00176B8A /* PBXTargetDependency */,
 				A239F5A02158C08C00576CBF /* PBXTargetDependency */,
 				9A996C6626DEB93F00A4485D /* PBXTargetDependency */,
-				9A996C6D26DEB97600A4485D /* PBXTargetDependency */,
 			);
 			name = pass;
 			packageProductDependencies = (
@@ -838,18 +727,6 @@
 					};
 					A239F5942158C08B00576CBF = {
 						CreatedOnToolsVersion = 10.0;
-						LastSwiftMigration = 1020;
-						SystemCapabilities = {
-							com.apple.ApplicationGroups.iOS = {
-								enabled = 1;
-							};
-							com.apple.Keychain = {
-								enabled = 1;
-							};
-						};
-					};
-					A26700231EEC466A00176B8A = {
-						CreatedOnToolsVersion = 8.3.3;
 						LastSwiftMigration = 1020;
 						SystemCapabilities = {
 							com.apple.ApplicationGroups.iOS = {
@@ -907,7 +784,6 @@
 			targets = (
 				DC917BD21E2E8231000FDF54 /* pass */,
 				DC13B14D1E8640810097803F /* passTests */,
-				A26700231EEC466A00176B8A /* passExtension */,
 				A239F5942158C08B00576CBF /* passAutoFillExtension */,
 				0D9CCA53C17685F22834933F /* passUITests */,
 				5430EFE76C662FF8F9F717E5 /* passAutoFillExtensionTests */,
@@ -933,20 +809,6 @@
 				A239F59C2158C08C00576CBF /* MainInterface.storyboard in Resources */,
 				9A55C158259E785600FA8FD9 /* Assets.xcassets in Resources */,
 				9A5865F025AA944B006719C2 /* SearchPassword.storyboard in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		A26700221EEC466A00176B8A /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				556EC3D722335D2800934F9C /* InfoPlist.strings in Resources */,
-				556EC3D822335D2800934F9C /* Localizable.strings in Resources */,
-				556EC3D922335D2800934F9C /* Localizable.stringsdict in Resources */,
-				A26700371EEC475600176B8A /* passProcessor.js in Resources */,
-				A2367BA01EF0387000C8FE8B /* Assets.xcassets in Resources */,
-				A267002A1EEC466A00176B8A /* MainInterface.storyboard in Resources */,
-				9A58664825AAAB7E006719C2 /* SearchPassword.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1069,16 +931,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A26700201EEC466A00176B8A /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				9A58665125AADB76006719C2 /* CredentialProvider.swift in Sources */,
-				30697C5021F63D7F0064FCAC /* ExtensionConstants.swift in Sources */,
-				30697C4B21F63D460064FCAC /* ExtensionViewController.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		DB4723823EB6CEB47620ED17 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1182,11 +1034,6 @@
 			target = A239F5942158C08B00576CBF /* passAutoFillExtension */;
 			targetProxy = 9A996C6526DEB93F00A4485D /* PBXContainerItemProxy */;
 		};
-		9A996C6D26DEB97600A4485D /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = A26700231EEC466A00176B8A /* passExtension */;
-			targetProxy = 9A996C6C26DEB97600A4485D /* PBXContainerItemProxy */;
-		};
 		9D82F771A55BB7CCD50017CD /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = pass;
@@ -1197,11 +1044,6 @@
 			isa = PBXTargetDependency;
 			target = A239F5942158C08B00576CBF /* passAutoFillExtension */;
 			targetProxy = A239F59F2158C08C00576CBF /* PBXContainerItemProxy */;
-		};
-		A267002D1EEC466A00176B8A /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = A26700231EEC466A00176B8A /* passExtension */;
-			targetProxy = A267002C1EEC466A00176B8A /* PBXContainerItemProxy */;
 		};
 		DC13B1541E8640810097803F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -1245,14 +1087,6 @@
 			isa = PBXVariantGroup;
 			children = (
 				A239F59B2158C08C00576CBF /* Base */,
-			);
-			name = MainInterface.storyboard;
-			sourceTree = "<group>";
-		};
-		A26700281EEC466A00176B8A /* MainInterface.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				A26700291EEC466A00176B8A /* Base */,
 			);
 			name = MainInterface.storyboard;
 			sourceTree = "<group>";
@@ -1485,44 +1319,6 @@
 			};
 			name = Beta;
 		};
-		9A1EF0AE24C4EB280074FEAC /* Beta */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = "Pass Beta";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = NO;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = passExtension/passBetaExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "$(CURRENT_PROJECT_VERSION)";
-				DEVELOPMENT_TEAM = 93RF9AKSH8;
-				ENABLE_BITCODE = NO;
-				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
-				HEADER_SEARCH_PATHS = "$(inherited)";
-				INFOPLIST_FILE = passExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LIBRARY_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = "$(MARKETING_VERSION)";
-				OTHER_CFLAGS = "$(inherited)";
-				OTHER_SWIFT_FLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = "net.wwwjfy.passforios.find-login-action-extension";
-				PRODUCT_NAME = passExtension;
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SKIP_INSTALL = YES;
-				STRIP_INSTALLED_PRODUCT = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Beta;
-		};
 		9A1EF0B124C4EB280074FEAC /* Beta */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1632,80 +1428,6 @@
 				STRIP_INSTALLED_PRODUCT = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		A26700301EEC466A00176B8A /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = Pass;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = NO;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = passExtension/passExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "$(CURRENT_PROJECT_VERSION)";
-				DEVELOPMENT_TEAM = 93RF9AKSH8;
-				ENABLE_BITCODE = NO;
-				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
-				HEADER_SEARCH_PATHS = "$(inherited)";
-				INFOPLIST_FILE = passExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LIBRARY_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = "$(MARKETING_VERSION)";
-				OTHER_CFLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = "net.wwwjfy.passforios.find-login-action-extension";
-				PRODUCT_NAME = passExtension;
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SKIP_INSTALL = YES;
-				STRIP_INSTALLED_PRODUCT = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		A26700311EEC466A00176B8A /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = Pass;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = NO;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CODE_SIGN_ENTITLEMENTS = passExtension/passExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = "$(CURRENT_PROJECT_VERSION)";
-				DEVELOPMENT_TEAM = 93RF9AKSH8;
-				ENABLE_BITCODE = NO;
-				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
-				HEADER_SEARCH_PATHS = "$(inherited)";
-				INFOPLIST_FILE = passExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LIBRARY_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = "$(MARKETING_VERSION)";
-				OTHER_CFLAGS = "$(inherited)";
-				PRODUCT_BUNDLE_IDENTIFIER = "net.wwwjfy.passforios.find-login-action-extension";
-				PRODUCT_NAME = passExtension;
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SKIP_INSTALL = YES;
-				STRIP_INSTALLED_PRODUCT = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -2067,16 +1789,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A267002F1EEC466A00176B8A /* Build configuration list for PBXNativeTarget "passExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				A26700301EEC466A00176B8A /* Debug */,
-				A26700311EEC466A00176B8A /* Release */,
-				9A1EF0AE24C4EB280074FEAC /* Beta */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		DC13B1571E8640810097803F /* Build configuration list for PBXNativeTarget "passTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -2148,11 +1860,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 3010CB6426DA500F008964D2 /* XCRemoteSwiftPackageReference "KeychainAccess" */;
 			productName = KeychainAccess;
-		};
-		45259EBA9A142C2DBD21901C /* PassUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A7C49CAEE508377B980EDCD8 /* XCLocalSwiftPackageReference "Packages" */;
-			productName = PassUI;
 		};
 		94B3BCAFEFC4D1D62DF829E2 /* PassUI */ = {
 			isa = XCSwiftPackageProductDependency;
