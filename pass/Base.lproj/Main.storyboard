@@ -8,75 +8,6 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!--Add Password-->
-        <scene sceneID="738-Zk-wRb">
-            <objects>
-                <tableViewController storyboardIdentifier="addPassword" id="FgE-RV-izf" customClass="AddPasswordTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" keyboardDismissMode="onDrag" dataMode="static" style="insetGrouped" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="18" estimatedSectionHeaderHeight="-1" sectionFooterHeight="18" estimatedSectionFooterHeight="-1" id="xyq-V7-x1G">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <sections/>
-                        <connections>
-                            <outlet property="dataSource" destination="FgE-RV-izf" id="Dis-iC-JWi"/>
-                            <outlet property="delegate" destination="FgE-RV-izf" id="DyH-cS-8or"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="Add Password" id="KOg-Gn-Buk">
-                        <barButtonItem key="leftBarButtonItem" systemItem="cancel" id="hWX-Dx-Xxi">
-                            <connections>
-                                <action selector="cancel:" destination="FgE-RV-izf" id="G4F-ci-BmD"/>
-                            </connections>
-                        </barButtonItem>
-                        <barButtonItem key="rightBarButtonItem" style="done" systemItem="save" id="FtF-nT-zRJ">
-                            <connections>
-                                <action selector="save:" destination="FgE-RV-izf" id="eVU-Kz-JU0"/>
-                            </connections>
-                        </barButtonItem>
-                    </navigationItem>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="6R0-BP-wo8" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="4954" y="-1027"/>
-        </scene>
-        <!--Scan OTP QR Codes-->
-        <scene sceneID="AuR-rQ-G3V">
-            <objects>
-                <viewController storyboardIdentifier="otpQRScanner" id="A9p-Qb-WmU" customClass="QRScannerController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <layoutGuides>
-                        <viewControllerLayoutGuide type="top" id="75M-B3-rK2"/>
-                        <viewControllerLayoutGuide type="bottom" id="eYa-Io-fXF"/>
-                    </layoutGuides>
-                    <view key="view" contentMode="scaleToFill" id="a0T-JY-UcS">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <label opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="scanner output" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="lOI-p4-BGb">
-                                <rect key="frame" x="45" y="636" width="300" height="45"/>
-                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="0.5" colorSpace="calibratedRGB"/>
-                                <constraints>
-                                    <constraint firstAttribute="height" constant="45" id="bdi-FH-dMP"/>
-                                    <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="300" id="zBX-AY-wU0"/>
-                                </constraints>
-                                <fontDescription key="fontDescription" type="system" pointSize="17"/>
-                                <nil key="textColor"/>
-                                <nil key="highlightedColor"/>
-                            </label>
-                        </subviews>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
-                        <constraints>
-                            <constraint firstItem="eYa-Io-fXF" firstAttribute="top" secondItem="lOI-p4-BGb" secondAttribute="bottom" constant="80" id="9iK-9H-fuB"/>
-                            <constraint firstItem="lOI-p4-BGb" firstAttribute="centerX" secondItem="a0T-JY-UcS" secondAttribute="centerX" id="IVH-ax-fJ3"/>
-                        </constraints>
-                    </view>
-                    <navigationItem key="navigationItem" title="Scan OTP QR Codes" id="Hlb-5I-bfE"/>
-                    <connections>
-                        <outlet property="scannerOutput" destination="lOI-p4-BGb" id="LZa-eC-1Lc"/>
-                    </connections>
-                </viewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="rqh-SR-bIq" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="7059" y="-1012"/>
-        </scene>
         <!--Passwords-->
         <scene sceneID="ACd-rk-Zf3">
             <objects>
@@ -147,36 +78,6 @@
                 <placeholder placeholderIdentifier="IBFirstResponder" id="RRZ-ZB-th2" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="1451" y="3510"/>
-        </scene>
-        <!--Edit Password-->
-        <scene sceneID="NhX-bh-UBe">
-            <objects>
-                <tableViewController storyboardIdentifier="editPassword" id="2RE-j0-dBT" customClass="EditPasswordTableViewController" customModule="Pass" customModuleProvider="target" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" keyboardDismissMode="onDrag" dataMode="static" style="insetGrouped" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" id="wRM-8V-raT">
-                        <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <sections/>
-                        <connections>
-                            <outlet property="dataSource" destination="2RE-j0-dBT" id="SPm-AZ-299"/>
-                            <outlet property="delegate" destination="2RE-j0-dBT" id="cRC-pf-iA4"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="Edit Password" id="Hj9-Iq-kId">
-                        <barButtonItem key="leftBarButtonItem" systemItem="cancel" id="5zc-lC-5AP">
-                            <connections>
-                                <action selector="cancel:" destination="2RE-j0-dBT" id="B5h-gu-WUv"/>
-                            </connections>
-                        </barButtonItem>
-                        <barButtonItem key="rightBarButtonItem" style="done" systemItem="save" id="4l7-58-u8N">
-                            <connections>
-                                <action selector="save:" destination="2RE-j0-dBT" id="1sb-Aa-Qdy"/>
-                            </connections>
-                        </barButtonItem>
-                    </navigationItem>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="HlX-6r-eOU" userLabel="First Responder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="6083" y="-224"/>
         </scene>
         <!--Navigation Controller-->
         <scene sceneID="Hf2-tj-DSK">

@@ -407,3 +407,9 @@ Finally, copy them to a location accessible by the Files app.";
 
 "Copy" = "Copy";
 "Edit" = "Edit";
+
+"AddPassword" = "Add Password";
+"EditPassword" = "Edit Password";
+"ScanOtpQrCodes" = "Scan OTP QR Codes";
+"GeneratePassword" = "Generate Password";
+"PasswordGeneratorSettings" = "Generator Settings";

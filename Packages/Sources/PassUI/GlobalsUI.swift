@@ -16,8 +16,6 @@ public extension Globals {
     static let otpNotification = bundleIdentifier + ".notification.otp"
     static let otpNotificationCategory = bundleIdentifier + ".notification.otp.category"
     static let otpNotificationCopyAction = bundleIdentifier + ".notification.otp.action.copy"
-
-    static let passwordGeneratorLeftLayoutMargin = CGFloat(32)
 }
 
 public extension Bundle {

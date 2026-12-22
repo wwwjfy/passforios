@@ -159,8 +159,8 @@ final class SmokeTests: XCTestCase {
         entry("github").tap()
         app.navigationBars.buttons["Edit"].tap()
         app.navigationBars["Edit Password"].waitToExist()
-        let delete = app.cells.staticTexts["Delete Password"]
-        app.tables.firstMatch.swipeUp()
+        let delete = app.buttons["Delete Password"]
+        app.collectionViews.firstMatch.swipeUp()
         delete.waitToExist()
         delete.tap()
         let alert = app.alerts.firstMatch
@@ -170,6 +170,21 @@ final class SmokeTests: XCTestCase {
         app.navigationBars["Password Store"].waitToExist()
         XCTAssertTrue(entry("github").waitForNonExistence(timeout: 5))
         XCTAssertTrue(entry("email").exists)
+    }
+
+    func testGeneratingAPasswordShowsTheGeneratorSettings() {
+        app.navigationBars["Password Store"].buttons["add"].tap()
+        app.navigationBars["Add Password"].waitToExist()
+        XCTAssertFalse(app.staticTexts["Length"].exists)
+
+        app.buttons["Generate Password"].tap()
+
+        app.staticTexts["Length"].waitToExist()
+        let password = app.textFields.element(boundBy: 1)
+        XCTAssertEqual((password.value as? String)?.count, 15)
+        app.buttons["Generator Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Length"].waitForNonExistence(timeout: 5))
+        app.navigationBars.buttons["Cancel"].tap()
     }
 
     func testSearchFindsPasswordsInFolders() {

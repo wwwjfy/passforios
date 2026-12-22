@@ -18,27 +18,19 @@ import UserNotifications
 /// OTP QR code scanner.
 @MainActor
 final class PasswordsCoordinator: NSObject {
-    enum EditResult {
-        case cancel
-        case save(Password)
-        case delete
-    }
-
     /// Two taps on the Passwords tab within this time scroll the list to the top.
     static let doubleTapInterval: TimeInterval = 0.35
 
     let navigationController: UINavigationController
     private let environment: AppEnvironment
-    private let storyboard: UIStoryboard
     var progressPresenter: ProgressPresenting = ProgressHUD.shared
     private var observations: [AnyCancellable] = []
     private weak var visibleList: PasswordListModel?
     private var tabTapTime: TimeInterval = 0
 
-    init(navigationController: UINavigationController, environment: AppEnvironment, storyboard: UIStoryboard = UIStoryboard(name: "Main", bundle: nil)) {
+    init(navigationController: UINavigationController, environment: AppEnvironment) {
         self.navigationController = navigationController
         self.environment = environment
-        self.storyboard = storyboard
         super.init()
     }
 
@@ -99,17 +91,13 @@ final class PasswordsCoordinator: NSObject {
 
     /// Presents the add form; a saved password is added from `list`, which shows the progress and any error.
     func addPassword(inFolder folderPath: String?, from list: UIViewController) {
-        let editor: AddPasswordTableViewController = instantiate("addPassword")
-        editor.coordinator = self
-        if let folderPath {
-            editor.defaultDirPrefix = "\(folderPath)/"
-        }
-        editor.onFinish = { [weak self, weak list] password in
+        let editor = PasswordEditorModel(environment: environment, namePrefix: folderPath.map { "\($0)/" } ?? "")
+        editor.onFinish = { [weak self, weak list] result in
             guard let self else {
                 return
             }
             navigationController.dismiss(animated: true)
-            if let password, let list {
+            if case let .save(password) = result, let list {
                 passwordManager(in: list).addPassword(with: password)
             }
         }
@@ -118,9 +106,7 @@ final class PasswordsCoordinator: NSObject {
 
     /// Presents the edit form for the password `detail` shows; `detail` saves or deletes it.
     func editPassword(_ password: Password, from detail: PasswordDetailModel) {
-        let editor: EditPasswordTableViewController = instantiate("editPassword")
-        editor.coordinator = self
-        editor.password = password
+        let editor = PasswordEditorModel(environment: environment, editing: password)
         editor.onFinish = { [weak self, weak detail] result in
             self?.navigationController.dismiss(animated: true)
             switch result {
@@ -145,11 +131,17 @@ final class PasswordsCoordinator: NSObject {
         navigationController.present(container, animated: true)
     }
 
-    /// Pushes the OTP QR code scanner onto the editor's form; scanned codes go to `editor`.
-    func scanOTPQRCode(for editor: PasswordEditorTableViewController) {
-        let scanner: QRScannerController = instantiate("otpQRScanner")
-        scanner.delegate = editor
-        editor.navigationController?.pushViewController(scanner, animated: true)
+    /// Pushes the OTP QR code scanner onto the editor's `form`; returns to it with the scanned code added to `editor`.
+    func scanOTPQRCode(for editor: PasswordEditorModel, from form: UIViewController) {
+        let scanner = QRScannerModel(check: PasswordEditorModel.checkScannedOTP)
+        scanner.onAccept = { [weak editor, weak form, progressPresenter] code in
+            editor?.insertScannedOTP(code)
+            progressPresenter.flashSuccess("Done".localize())
+            if let form {
+                form.navigationController?.popToViewController(form, animated: true)
+            }
+        }
+        form.show(UIHostingController(rootView: QRScannerView(model: scanner, title: "ScanOtpQrCodes".localize())), sender: form)
     }
 
     private func makeList(of folder: PasswordEntity?) -> UIViewController {
@@ -236,14 +228,17 @@ final class PasswordsCoordinator: NSObject {
         notificationCenter.setNotificationCategories([otpCategory])
     }
 
-    private func present(_ editor: UIViewController) {
-        navigationController.present(UINavigationController(rootViewController: editor), animated: true)
-    }
-
-    private func instantiate<ViewController: UIViewController>(_ identifier: String) -> ViewController {
-        let viewController = storyboard.instantiateViewController(withIdentifier: identifier) as! ViewController
-        environment.inject(into: viewController)
-        return viewController
+    private func present(_ editor: PasswordEditorModel) {
+        weak var hostingController: UIViewController?
+        editor.scanOTPQRCode = { [weak self, weak editor] in
+            guard let self, let editor, let hostingController else {
+                return
+            }
+            scanOTPQRCode(for: editor, from: hostingController)
+        }
+        let form = UIHostingController(rootView: PasswordEditorView(model: editor))
+        hostingController = form
+        navigationController.present(UINavigationController(rootViewController: form), animated: true)
     }
 }
 

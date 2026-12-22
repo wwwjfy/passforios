@@ -257,7 +257,6 @@ final class SettingsCoordinatorTest: XCTestCase {
 
     private func makeCoordinator() throws -> SettingsCoordinator {
         let root = try XCTUnwrap(storyboard.instantiateInitialViewController() as? UITabBarController)
-        environment.inject(into: root)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = root
@@ -270,14 +269,10 @@ final class SettingsCoordinatorTest: XCTestCase {
         return coordinator
     }
 
-    /// Finds the newest screen of `type` in the Settings tab, set up with the environment.
+    /// Finds the newest screen of `type` in the Settings tab.
     @discardableResult
     private func assertShows<ViewController: UIViewController>(_: ViewController.Type, _ coordinator: SettingsCoordinator) throws -> ViewController {
-        let shown = try XCTUnwrap(descendants(of: coordinator.splitViewController).compactMap { $0 as? ViewController }.last)
-        if let receiving = shown as? EnvironmentReceiving {
-            XCTAssertTrue(receiving.environment === environment)
-        }
-        return shown
+        try XCTUnwrap(descendants(of: coordinator.splitViewController).compactMap { $0 as? ViewController }.last)
     }
 
     private func settingsList(_ coordinator: SettingsCoordinator) throws -> UIHostingController<SettingsView> {

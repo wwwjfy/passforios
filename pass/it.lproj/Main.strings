@@ -2,15 +2,6 @@
 /* Class = "UITabBarItem"; title = "Settings"; ObjectID = "6Xa-be-Z8g"; */
 "6Xa-be-Z8g.title" = "Impostazioni";
 
-/* Class = "UINavigationItem"; title = "Edit Password"; ObjectID = "Hj9-Iq-kId"; */
-"Hj9-Iq-kId.title" = "Modifica password";
-
-/* Class = "UINavigationItem"; title = "Scan OTP QR Codes"; ObjectID = "Hlb-5I-bfE"; */
-"Hlb-5I-bfE.title" = "Scannerizza codici QR OTP";
-
-/* Class = "UINavigationItem"; title = "Add Password"; ObjectID = "KOg-Gn-Buk"; */
-"KOg-Gn-Buk.title" = "Aggiungi password";
-
 /* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "New-sD-9Z1"; */
 "New-sD-9Z1.title" = "Indietro";
 
@@ -19,7 +10,4 @@
 
 /* Class = "UITabBarItem"; title = "Passwords"; ObjectID = "gNg-YT-cGW"; */
 "gNg-YT-cGW.title" = "Password";
-
-/* Class = "UILabel"; text = "scanner output"; ObjectID = "lOI-p4-BGb"; */
-"lOI-p4-BGb.text" = "Uscita dello scanner";
 

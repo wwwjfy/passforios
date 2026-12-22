@@ -407,3 +407,9 @@ wird überprüft, dass nicht aus Versehen der Unterschlüssel für Authentifizie
 
 "Copy" = "Kopieren";
 "Edit" = "Bearbeiten";
+
+"AddPassword" = "Passwort hinzufügen";
+"EditPassword" = "Passwort bearbeiten";
+"ScanOtpQrCodes" = "Scanne OTP-QR-Codes";
+"GeneratePassword" = "Passwort generieren";
+"PasswordGeneratorSettings" = "Generator-Einstellungen";

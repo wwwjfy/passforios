@@ -77,8 +77,8 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
         list.navigation.addPassword("email")
 
-        let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? AddPasswordTableViewController)
-        XCTAssertEqual(editor.defaultDirPrefix, "email/")
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        XCTAssertEqual(editor.name, "email/")
     }
 
     func testListLeavingAFolderPopsToTheRoot() async throws {
@@ -148,7 +148,8 @@ final class PasswordsCoordinatorTest: XCTestCase {
         let password = Password(name: "github", path: "github.gpg", plainText: "secret\n")
 
         detail.navigation.edit(password)
-        XCTAssertTrue(presentedRoot(of: navigationController) is EditPasswordTableViewController)
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        XCTAssertTrue(editor.isEditing)
     }
 
     func testAddPasswordPresentsTheFormPrefilledWithTheFolder() throws {
@@ -157,10 +158,9 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
         coordinator.addPassword(inFolder: "email", from: list)
 
-        let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? AddPasswordTableViewController)
-        XCTAssertEqual(editor.defaultDirPrefix, "email/")
-        XCTAssertTrue(editor.coordinator === coordinator)
-        XCTAssertTrue(editor.environment === environment)
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        XCTAssertEqual(editor.name, "email/")
+        XCTAssertFalse(editor.isEditing)
     }
 
     func testAddPasswordAtTheRootHasNoFolderPrefix() throws {
@@ -168,16 +168,16 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
         coordinator.addPassword(inFolder: nil, from: UIViewController())
 
-        let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? AddPasswordTableViewController)
-        XCTAssertEqual(editor.defaultDirPrefix, "")
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        XCTAssertEqual(editor.name, "")
     }
 
     func testCancellingTheAddFormDismissesIt() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
         coordinator.addPassword(inFolder: nil, from: UIViewController())
-        let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? AddPasswordTableViewController)
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
 
-        editor.onFinish?(nil)
+        editor.cancel()
 
         waitUntilDismissed(navigationController)
     }
@@ -188,10 +188,9 @@ final class PasswordsCoordinatorTest: XCTestCase {
         let password = Password(name: "github", path: "github.gpg", plainText: "secret\n")
 
         coordinator.editPassword(password, from: detail)
-        let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? EditPasswordTableViewController)
-        XCTAssertTrue(editor.password === password)
-        XCTAssertTrue(editor.coordinator === coordinator)
-        editor.onFinish?(.save(password))
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        XCTAssertEqual(editor.name, "github")
+        editor.save()
 
         let handed = expectation(for: NSPredicate { _, _ in detail.password === password }, evaluatedWith: nil)
         wait(for: [handed], timeout: 5)
@@ -203,8 +202,8 @@ final class PasswordsCoordinatorTest: XCTestCase {
         let detail = makeDetailModel()
 
         coordinator.editPassword(Password(name: "github", path: "github.gpg", plainText: "secret\n"), from: detail)
-        let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? EditPasswordTableViewController)
-        editor.onFinish?(.cancel)
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        editor.cancel()
 
         XCTAssertNil(detail.password)
         waitUntilDismissed(navigationController)
@@ -225,16 +224,43 @@ final class PasswordsCoordinatorTest: XCTestCase {
         waitUntilDismissed(navigationController)
     }
 
-    func testScanOTPQRCodePushesTheScannerOntoTheForm() throws {
+    func testDeletingFromTheEditFormDeletesThroughTheDetail() async throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        let detail = makeDetailModel()
+        var left = false
+        detail.navigation.leave = { left = true }
+
+        coordinator.editPassword(Password(name: "github", path: "github.gpg", plainText: "secret\n"), from: detail)
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        editor.requestDeletion()
+        try XCTUnwrap(editor.alert?.actions.first).perform()
+
+        // Without a repository the deletion fails; the detail tells and leaves after the alert.
+        let alerted = expectation(for: NSPredicate { _, _ in detail.alert != nil }, evaluatedWith: nil)
+        await fulfillment(of: [alerted], timeout: 5)
+        try XCTUnwrap(detail.alert?.actions.first).perform()
+        XCTAssertTrue(left)
+    }
+
+    func testScanningAnOTPCodeAddsItToTheFormAndReturns() throws {
+        let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        coordinator.progressPresenter = RecordingProgressPresenter()
         coordinator.addPassword(inFolder: nil, from: UIViewController())
-        let editor = try XCTUnwrap(presentedRoot(of: navigationController) as? AddPasswordTableViewController)
-        let form = try XCTUnwrap(editor.navigationController)
+        let form = try XCTUnwrap(presentedRoot(of: navigationController))
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        editor.additions = "note: hi"
 
-        coordinator.scanOTPQRCode(for: editor)
+        editor.scanOTPQRCode()
+        let stack = try XCTUnwrap(form.navigationController)
+        let scanner = try XCTUnwrap(stack.viewControllers.last as? UIHostingController<QRScannerView>)
+        XCTAssertEqual(scanner.rootView.title, "ScanOtpQrCodes".localize())
+        scanner.rootView.model.detected(.code("not a token"))
+        XCTAssertEqual(scanner.rootView.model.message, "InvalidTokenUrl".localize())
+        scanner.rootView.model.detected(.code("otpauth://totp/test?secret=JBSWY3DPEHPK3PXP"))
 
-        let scanner = try XCTUnwrap(form.viewControllers.last as? QRScannerController)
-        XCTAssertTrue(scanner.delegate === editor)
+        XCTAssertEqual(editor.additions, "note: hi\notpauth://totp/test?secret=JBSWY3DPEHPK3PXP")
+        let returned = expectation(for: NSPredicate { _, _ in stack.topViewController === form }, evaluatedWith: nil)
+        wait(for: [returned], timeout: 5)
     }
 
     private func makeCoordinator(inWindow: Bool = false) throws -> (PasswordsCoordinator, UINavigationController) {
@@ -246,7 +272,7 @@ final class PasswordsCoordinatorTest: XCTestCase {
             window.makeKeyAndVisible()
             self.window = window
         }
-        let coordinator = PasswordsCoordinator(navigationController: navigationController, environment: environment, storyboard: storyboard)
+        let coordinator = PasswordsCoordinator(navigationController: navigationController, environment: environment)
         return (coordinator, navigationController)
     }
 
@@ -277,6 +303,10 @@ final class PasswordsCoordinatorTest: XCTestCase {
             makePassphraseProvider: { AlertPassphraseProvider(controller: UIViewController()) },
             supportsYubiKey: false
         )
+    }
+
+    private func editorModel(of navigationController: UINavigationController) -> PasswordEditorModel? {
+        (presentedRoot(of: navigationController) as? UIHostingController<PasswordEditorView>)?.rootView.model
     }
 
     private func presentedRoot(of navigationController: UINavigationController) -> UIViewController? {

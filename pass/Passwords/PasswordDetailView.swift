@@ -546,18 +546,7 @@ private struct PasswordFieldRow: View {
     var body: some View {
         HStack {
             Menu {
-                Button("Copy".localize()) { model.copy(field) }
-                if field.isConcealable {
-                    Button((model.isRevealed(field) ? "Conceal" : "Reveal").localize()) { model.toggleReveal(field) }
-                }
-                if field.kind == .hotp {
-                    Button("NextPassword".localize()) {
-                        Task { await model.copyNextHOTP() }
-                    }
-                }
-                if field.kind == .url {
-                    Button("CopyAndOpen".localize()) { model.openLink(of: field) }
-                }
+                actions
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(field.title)
@@ -569,6 +558,28 @@ private struct PasswordFieldRow: View {
                 .contentShape(Rectangle())
             }
             .foregroundStyle(Color.primary)
+            accessories
+        }
+        .buttonStyle(.borderless)
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("Copy".localize()) { model.copy(field) }
+        if field.isConcealable {
+            Button((model.isRevealed(field) ? "Conceal" : "Reveal").localize()) { model.toggleReveal(field) }
+        }
+        if field.kind == .hotp {
+            Button("NextPassword".localize()) {
+                Task { await model.copyNextHOTP() }
+            }
+        }
+        if field.kind == .url {
+            Button("CopyAndOpen".localize()) { model.openLink(of: field) }
+        }
+    }
+
+    @ViewBuilder private var accessories: some View {
+        Group {
             if field.kind == .hotp {
                 Button {
                     Task { await model.copyNextHOTP() }
@@ -587,7 +598,6 @@ private struct PasswordFieldRow: View {
                 .accessibilityIdentifier("toggleReveal")
             }
         }
-        .buttonStyle(.borderless)
     }
 
     @ViewBuilder private var content: some View {

@@ -403,3 +403,9 @@ Infine, copiarla in una posizione a cui File abbia accesso.";
 
 "Copy" = "Copia";
 "Edit" = "Modifica";
+
+"AddPassword" = "Aggiungi password";
+"EditPassword" = "Modifica password";
+"ScanOtpQrCodes" = "Scannerizza codici QR OTP";
+"GeneratePassword" = "Genera password";
+"PasswordGeneratorSettings" = "Impostazioni generatore";
