@@ -88,7 +88,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(keyCell.staticTexts["Not Set"].exists)
 
         app.cells.staticTexts["Advanced"].tap()
-        app.cells.staticTexts["Erase All Password Store Data"].tap()
+        app.buttons["Erase All Password Store Data"].tap()
         let alert = app.alerts.firstMatch
         alert.waitToExist()
         alert.buttons["Erase Password Store Data"].tap()

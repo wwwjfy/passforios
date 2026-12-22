@@ -364,3 +364,14 @@ Infine, copiarla in una posizione a cui File abbia accesso.";
 "General" = "Generali";
 "AboutTitle" = "Informazioni";
 "RecentCommitLog" = "Log dei commit recenti";
+
+"Advanced" = "Avanzate";
+"GpgConfiguration" = "Configurazione GPG";
+"EncryptInArmored" = "Cripta con armatura ASCII";
+"GitConfiguration" = "Configurazione Git";
+"GitSignature" = "Firma Git";
+"QuickTypeBar" = "QuickType Bar";
+"ClearSavedSuggestions" = "Clear Saved Suggestions";
+"PasswordStoreData" = "Dati di Password Store";
+"EraseAllPasswordStoreData" = "Elimina tutti i dati di Password Store";
+"Email" = "Email";

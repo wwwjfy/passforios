@@ -9,44 +9,6 @@ import XCTest
 
 @testable import Pass
 
-private final class RecordingProgressPresenter: ProgressPresenting {
-    enum Call: Equatable {
-        case appearance(ProgressAppearance)
-        case show(String)
-        case progress(Float, String)
-        case success(String)
-        case error(String)
-        case dismiss(TimeInterval, hasCompletion: Bool)
-    }
-
-    private(set) var calls: [Call] = []
-
-    func setAppearance(_ appearance: ProgressAppearance) {
-        calls.append(.appearance(appearance))
-    }
-
-    func show(status: String) {
-        calls.append(.show(status))
-    }
-
-    func showProgress(_ progress: Float, status: String) {
-        calls.append(.progress(progress, status))
-    }
-
-    func showSuccess(status: String) {
-        calls.append(.success(status))
-    }
-
-    func showError(status: String) {
-        calls.append(.error(status))
-    }
-
-    func dismiss(after delay: TimeInterval, completion: (() -> Void)?) {
-        calls.append(.dismiss(delay, hasCompletion: completion != nil))
-        completion?()
-    }
-}
-
 @MainActor
 final class ProgressPresentingTest: XCTestCase {
     private let presenter = RecordingProgressPresenter()

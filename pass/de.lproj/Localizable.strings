@@ -368,3 +368,14 @@ wird überprüft, dass nicht aus Versehen der Unterschlüssel für Authentifizie
 "General" = "Allgemein";
 "AboutTitle" = "App";
 "RecentCommitLog" = "Letzte Commits";
+
+"Advanced" = "Erweitert";
+"GpgConfiguration" = "GPG-Konfiguration";
+"EncryptInArmored" = "Im ASCII-Format verschlüsseln";
+"GitConfiguration" = "Git-Konfiguration";
+"GitSignature" = "Git-Signatur";
+"QuickTypeBar" = "QuickType Bar";
+"ClearSavedSuggestions" = "Gespeicherte Vorschläge Löschen";
+"PasswordStoreData" = "Daten im Password Store";
+"EraseAllPasswordStoreData" = "Alle Daten im Password Store löschen";
+"Email" = "E-Mail";

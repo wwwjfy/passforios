@@ -12,11 +12,13 @@ import SwiftUI
 struct DisclosureRow: View {
     let title: String
     let value: String?
+    let valueFont: Font
     let action: () -> Void
 
-    init(title: String, value: String? = nil, action: @escaping () -> Void) {
+    init(title: String, value: String? = nil, valueFont: Font = .body, action: @escaping () -> Void) {
         self.title = title
         self.value = value
+        self.valueFont = valueFont
         self.action = action
     }
 
@@ -28,6 +30,7 @@ struct DisclosureRow: View {
                 Spacer()
                 if let value {
                     Text(value)
+                        .font(valueFont)
                         .foregroundStyle(.secondary)
                 }
                 Image(systemName: "chevron.forward")

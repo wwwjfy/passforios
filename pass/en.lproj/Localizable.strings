@@ -368,3 +368,14 @@ Finally, copy them to a location accessible by the Files app.";
 "General" = "General";
 "AboutTitle" = "About";
 "RecentCommitLog" = "Recent Commit Log";
+
+"Advanced" = "Advanced";
+"GpgConfiguration" = "GPG Configuration";
+"EncryptInArmored" = "Encrypt in ASCII-Armored";
+"GitConfiguration" = "Git Configuration";
+"GitSignature" = "Git Signature";
+"QuickTypeBar" = "QuickType Bar";
+"ClearSavedSuggestions" = "Clear Saved Suggestions";
+"PasswordStoreData" = "Password Store Data";
+"EraseAllPasswordStoreData" = "Erase All Password Store Data";
+"Email" = "Email";

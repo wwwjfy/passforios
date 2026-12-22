@@ -2,9 +2,6 @@
 /* Class = "UITableViewSection"; headerTitle = "ASCII-ARMOR PRIVATE KEY"; ObjectID = "0RP-Jn-j5G"; */
 "0RP-Jn-j5G.headerTitle" = "CHIAVE PRIVATA ARMATURA ASCII";
 
-/* Class = "UILabel"; text = "Not Set"; ObjectID = "2qr-d7-0SK"; */
-"2qr-d7-0SK.text" = "Non impostata";
-
 /* Class = "UITextField"; placeholder = "Private Key URL"; ObjectID = "4iJ-oB-R1f"; */
 "4iJ-oB-R1f.placeholder" = "URL chiave privata";
 
@@ -13,9 +10,6 @@
 
 /* Class = "UILabel"; text = "Not Set"; ObjectID = "7lc-Vh-G9W"; */
 "7lc-Vh-G9W.text" = "Non impostato";
-
-/* Class = "UILabel"; text = "Git Signature"; ObjectID = "87a-xY-AbR"; */
-"87a-xY-AbR.text" = "Firma Git";
 
 /* Class = "UIBarButtonItem"; title = "Back"; ObjectID = "9yM-Mg-Cg8"; */
 "9yM-Mg-Cg8.title" = "Indietro";
@@ -53,17 +47,8 @@
 /* Class = "UINavigationItem"; title = "Scan OTP QR Codes"; ObjectID = "Hlb-5I-bfE"; */
 "Hlb-5I-bfE.title" = "Scannerizza codici QR OTP";
 
-/* Class = "UILabel"; text = "Name"; ObjectID = "Hlb-Zh-ega"; */
-"Hlb-Zh-ega.text" = "Nome";
-
 /* Class = "UINavigationItem"; title = "Scan QR Code"; ObjectID = "JIs-3z-Tmr"; */
 "JIs-3z-Tmr.title" = "Scannerizza codice QR";
-
-/* Class = "UILabel"; text = "Encrypt in ASCII-Armored"; ObjectID = "Jwg-mt-woS"; */
-"Jwg-mt-woS.text" = "Cripta con armatura ASCII";
-
-/* Class = "UILabel"; text = "Erase All Password Store Data"; ObjectID = "K2K-Bx-g7Z"; */
-"K2K-Bx-g7Z.text" = "Elimina tutti i dati di Password Store";
 
 /* Class = "UINavigationItem"; title = "Add Password"; ObjectID = "KOg-Gn-Buk"; */
 "KOg-Gn-Buk.title" = "Aggiungi password";
@@ -137,12 +122,6 @@
 /* Class = "UITabBarItem"; title = "Settings"; ObjectID = "YLZ-cr-akY"; */
 "YLZ-cr-akY.title" = "Impostazioni";
 
-/* Class = "UITextField"; placeholder = "email"; ObjectID = "YY9-za-MNV"; */
-"YY9-za-MNV.placeholder" = "email";
-
-/* Class = "UITableViewSection"; headerTitle = "Password Store Data"; ObjectID = "aVR-FE-jMg"; */
-"aVR-FE-jMg.headerTitle" = "Dati di Password Store";
-
 /* Class = "UINavigationItem"; title = "Raw Password"; ObjectID = "c13-zM-tLf"; */
 "c13-zM-tLf.title" = "Password in originale";
 
@@ -167,9 +146,6 @@
 /* Class = "UITableViewSection"; headerTitle = "Username"; ObjectID = "fRu-A2-SCk"; */
 "fRu-A2-SCk.headerTitle" = "Nome utente";
 
-/* Class = "UITextField"; placeholder = "name"; ObjectID = "fa8-Vc-w8F"; */
-"fa8-Vc-w8F.placeholder" = "Nome";
-
 /* Class = "UITabBarItem"; title = "Passwords"; ObjectID = "gNg-YT-cGW"; */
 "gNg-YT-cGW.title" = "Password";
 
@@ -188,23 +164,14 @@
 /* Class = "UILabel"; text = "ASCII-Armor Keys"; ObjectID = "i78-t7-fP9"; */
 "i78-t7-fP9.text" = "Chiavi armatura ASCII";
 
-/* Class = "UITableViewSection"; headerTitle = "Git Configuration"; ObjectID = "ihT-OG-HTv"; */
-"ihT-OG-HTv.headerTitle" = "Configurazione Git";
-
 /* Class = "UILabel"; text = "scanner output"; ObjectID = "lOI-p4-BGb"; */
 "lOI-p4-BGb.text" = "Uscita dello scanner";
-
-/* Class = "UILabel"; text = "Email"; ObjectID = "m25-Qy-XwU"; */
-"m25-Qy-XwU.text" = "Email";
 
 /* Class = "UIViewController"; title = "Raw Password"; ObjectID = "mlB-OK-hLo"; */
 "mlB-OK-hLo.title" = "Password in originale";
 
 /* Class = "UILabel"; text = "About"; ObjectID = "oqz-Hr-RAl"; */
 "oqz-Hr-RAl.text" = "Informazioni";
-
-/* Class = "UINavigationItem"; title = "Git Signature"; ObjectID = "pPi-jd-x5U"; */
-"pPi-jd-x5U.title" = "Firma Git";
 
 /* Class = "UITableViewSection"; headerTitle = "Git Repository URL"; ObjectID = "pbe-W6-w4V"; */
 "pbe-W6-w4V.headerTitle" = "URL repository Git";
@@ -215,17 +182,9 @@
 /* Class = "UITableViewSection"; headerTitle = "ASCII-ARMOR PRIVATE KEY"; ObjectID = "sxk-Yb-Y3x"; */
 "sxk-Yb-Y3x.headerTitle" = "CHIAVE PRIVATA ARMATURA ASCII";
 
-/* Class = "UINavigationItem"; title = "Advanced"; ObjectID = "tc7-wf-hG7"; */
-"tc7-wf-hG7.title" = "Avanzate";
-
-/* Class = "UITableViewSection"; headerTitle = "GPG Configuration"; ObjectID = "ugP-R2-9M7"; */
-"ugP-R2-9M7.headerTitle" = "Configurazione GPG";
-
 /* Class = "UINavigationItem"; title = "PGP Key"; ObjectID = "waZ-gh-rQt"; */
 "waZ-gh-rQt.title" = "Chiave PGP";
 
 /* Class = "UILabel"; text = "✓"; ObjectID = "wbx-rk-i8H"; */
 "wbx-rk-i8H.text" = "✓";
 
-/* Class = "UILabel"; text = "Discard All Local Changes"; ObjectID = "zrl-v3-fxg"; */
-"zrl-v3-fxg.text" = "Scarta tutte le modifiche locali";

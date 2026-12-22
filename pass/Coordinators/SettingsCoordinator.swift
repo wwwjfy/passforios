@@ -41,6 +41,7 @@ final class SettingsCoordinator: NSObject {
     let splitViewController: UISplitViewController
     private let environment: AppEnvironment
     private let storyboard: UIStoryboard
+    var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
     init(splitViewController: UISplitViewController, environment: AppEnvironment, storyboard: UIStoryboard = UIStoryboard(name: "Main", bundle: nil)) {
         self.splitViewController = splitViewController
@@ -93,7 +94,12 @@ final class SettingsCoordinator: NSObject {
     }
 
     func showAdvancedSettings() {
-        showDetail(instantiate("advancedSettings"))
+        let model = AdvancedSettingsModel(environment: environment, progressPresenter: progressPresenter)
+        showDetail(host { [weak self] source in
+            AdvancedSettingsView(model: model) {
+                source().map { self?.showGitSignature(from: $0, then: model.refreshGitSignature) }
+            }
+        })
     }
 
     func showAbout() {
@@ -126,17 +132,16 @@ final class SettingsCoordinator: NSObject {
         }
     }
 
-    /// Pushes the git signature form; `advanced` saves what it holds.
-    func showGitSignature(from advanced: AdvancedSettingsTableViewController) {
-        let gitSignature: GitConfigSettingsTableViewController = instantiate("gitSignature")
-        gitSignature.onSave = { [weak advanced, weak gitSignature] in
-            guard let advanced, let gitSignature else {
-                return
+    /// Pushes the git signature form onto `source`; after Save, calls `onSave` and returns to `source`.
+    func showGitSignature(from source: UIViewController, then onSave: @escaping () -> Void) {
+        let model = GitSignatureModel(environment: environment)
+        model.onSave = { [weak source] in
+            onSave()
+            if let source {
+                Self.return(to: source)
             }
-            advanced.saveGitSignature(from: gitSignature)
-            Self.return(to: advanced)
         }
-        advanced.show(gitSignature, sender: advanced)
+        source.show(host { _ in GitSignatureView(model: model) }, sender: source)
     }
 
     func show(_ page: Page, from source: UIViewController) {

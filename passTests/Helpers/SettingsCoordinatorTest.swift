@@ -54,7 +54,7 @@ final class SettingsCoordinatorTest: XCTestCase {
         try assertShows(GitRepositorySettingsTableViewController.self, coordinator)
         coordinator.showAdvancedSettings()
         settle(coordinator)
-        try assertShows(AdvancedSettingsTableViewController.self, coordinator)
+        try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
         coordinator.showAbout()
         settle(coordinator)
         try assertShows(UIHostingController<AboutView>.self, coordinator)
@@ -133,18 +133,19 @@ final class SettingsCoordinatorTest: XCTestCase {
         let coordinator = try makeCoordinator()
         coordinator.showAdvancedSettings()
         settle(coordinator)
-        let advanced = try assertShows(AdvancedSettingsTableViewController.self, coordinator)
+        let advanced = try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
+        var saved = false
 
-        coordinator.showGitSignature(from: advanced)
+        coordinator.showGitSignature(from: advanced) { saved = true }
         settle(coordinator)
-        let gitSignature = try XCTUnwrap(topViewController(after: advanced) as? GitConfigSettingsTableViewController)
-        gitSignature.loadViewIfNeeded()
-        gitSignature.nameTextField.text = "Alice"
-        gitSignature.emailTextField.text = "alice@example.com"
-        gitSignature.onSave?()
+        let gitSignature = try XCTUnwrap(topViewController(after: advanced) as? UIHostingController<GitSignatureView>)
+        gitSignature.rootView.model.name = "Alice"
+        gitSignature.rootView.model.email = "alice@example.com"
+        gitSignature.rootView.model.save()
 
         XCTAssertEqual(Defaults.gitSignatureName, "Alice")
         XCTAssertEqual(Defaults.gitSignatureEmail, "alice@example.com")
+        XCTAssertTrue(saved)
         waitUntil { self.topViewController(after: advanced) == nil }
     }
 
