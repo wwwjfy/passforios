@@ -13,7 +13,6 @@
 		2AAA18BF141D4716CEB5342A /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = BE518B847A091CCC2FA5E34A /* PassUI */; };
 		2BBB67F613C1272C47953D12 /* SyncRepositoryIntentTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF873ECF9A866DF44534515 /* SyncRepositoryIntentTest.swift */; };
 		300713C52219D54100F553AC /* AutoCellHeightUITableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300713C42219D54100F553AC /* AutoCellHeightUITableViewController.swift */; };
-		3010CB6626DA500F008964D2 /* KeychainAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 3010CB6526DA500F008964D2 /* KeychainAccess */; };
 		302269B323E634B000F843A3 /* PGPKeyFIleImportTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302269B223E634B000F843A3 /* PGPKeyFIleImportTableViewController.swift */; };
 		30650E7123F82AF8005CCD5E /* SSHKeyFileImportTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30650E7023F82AF8005CCD5E /* SSHKeyFileImportTableViewController.swift */; };
 		30650E7323F847FC005CCD5E /* KeyImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30650E7223F847FC005CCD5E /* KeyImporter.swift */; };
@@ -311,7 +310,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				5F9D7B0D27AF6F7500A8AB22 /* CryptoTokenKit.framework in Frameworks */,
-				3010CB6626DA500F008964D2 /* KeychainAccess in Frameworks */,
 				F41A66B8C1B35AC58D840C70 /* PassUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -699,7 +697,6 @@
 			);
 			name = pass;
 			packageProductDependencies = (
-				3010CB6526DA500F008964D2 /* KeychainAccess */,
 				D856874B31F7181A5623C895 /* PassUI */,
 			);
 			productName = pass;
@@ -773,7 +770,6 @@
 			);
 			mainGroup = DC917BCA1E2E8231000FDF54;
 			packageReferences = (
-				3010CB6426DA500F008964D2 /* XCRemoteSwiftPackageReference "KeychainAccess" */,
 				307CA2322CF348260099F6DE /* XCRemoteSwiftPackageReference "SwiftFormat" */,
 				30333B292CF922D9008A2EA2 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */,
 				A7C49CAEE508377B980EDCD8 /* XCLocalSwiftPackageReference "Packages" */,
@@ -1829,14 +1825,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		3010CB6426DA500F008964D2 /* XCRemoteSwiftPackageReference "KeychainAccess" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/kishikawakatsumi/KeychainAccess";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 4.2.2;
-			};
-		};
 		30333B292CF922D9008A2EA2 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/SimplyDanny/SwiftLintPlugins.git";
@@ -1856,11 +1844,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		3010CB6526DA500F008964D2 /* KeychainAccess */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 3010CB6426DA500F008964D2 /* XCRemoteSwiftPackageReference "KeychainAccess" */;
-			productName = KeychainAccess;
-		};
 		94B3BCAFEFC4D1D62DF829E2 /* PassUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A7C49CAEE508377B980EDCD8 /* XCLocalSwiftPackageReference "Packages" */;
