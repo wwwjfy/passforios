@@ -194,6 +194,71 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.cells.containing(.staticText, identifier: "Passcode Lock").staticTexts["Off"].exists)
     }
 
+    func testSettingsPagesOpen() {
+        app.tabBars.buttons["Settings"].tap()
+        app.cells.staticTexts["General"].tap()
+        app.cells.staticTexts["About Repository"].tap()
+        app.navigationBars["About Repository"].waitToExist()
+        app.cells.staticTexts["Commit Logs"].tap()
+        app.navigationBars["Recent Commit Log"].waitToExist()
+        goBack(to: "About Repository")
+        goBack(to: "General")
+        goBack(to: "Settings")
+
+        app.cells.staticTexts["About"].tap()
+        for page in ["Open Source Components", "Special Thanks"] {
+            app.cells.staticTexts[page].tap()
+            app.navigationBars[page].waitToExist()
+            goBack(to: "About")
+        }
+    }
+
+    func testSavingTheGitSignatureReturnsToAdvanced() {
+        app.tabBars.buttons["Settings"].tap()
+        app.cells.staticTexts["Advanced"].tap()
+        app.cells.staticTexts["Git Signature"].tap()
+        let form = app.navigationBars["Git Signature"]
+        form.waitToExist()
+        let name = app.textFields.element(boundBy: 0)
+        name.tap()
+        name.typeText("Alice")
+        let email = app.textFields.element(boundBy: 1)
+        email.tap()
+        email.typeText("alice@example.com")
+        form.buttons["Save"].tap()
+
+        XCTAssertTrue(form.waitForNonExistence(timeout: 5))
+        app.staticTexts["Alice <alice@example.com>"].waitToExist()
+    }
+
+    func testKeyImportFormsOpen() {
+        app.tabBars.buttons["Settings"].tap()
+        app.cells.staticTexts["PGP Key"].tap()
+        armorKeyAction().tap()
+        app.navigationBars["PGP Key"].waitToExist()
+        app.staticTexts["Scan Public Key QR codes"].tap()
+        app.navigationBars["Scan QR Code"].waitToExist()
+        goBack(to: "PGP Key")
+        goBack(to: "Settings")
+
+        app.cells.staticTexts["Password Repository"].tap()
+        app.navigationBars["Git Server"].waitToExist()
+        app.cells.containing(.staticText, identifier: "SSH Key").buttons.firstMatch.tap()
+        armorKeyAction().tap()
+        app.navigationBars["SSH Key"].waitToExist()
+        goBack(to: "Git Server")
+    }
+
+    /// The current key source carries a check mark ("✓ ASCII-Armor Key").
+    private func armorKeyAction() -> XCUIElement {
+        app.sheets.buttons.matching(NSPredicate(format: "label ENDSWITH 'ASCII-Armor Key'")).firstMatch
+    }
+
+    private func goBack(to title: String) {
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        app.navigationBars[title].waitToExist()
+    }
+
     /// List entries carry a sync marker ("↻ github"), so match on the end of the label.
     private func entry(_ name: String) -> XCUIElement {
         app.tables.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " " + name)).firstMatch
