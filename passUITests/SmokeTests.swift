@@ -111,6 +111,63 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(editor.exists)
     }
 
+    func testAddPasswordInFolderStartsWithTheFolder() {
+        entry("email").tap()
+        app.navigationBars["email"].buttons["add"].tap()
+        let name = app.textFields.firstMatch
+        name.waitToExist()
+        XCTAssertEqual(name.value as? String, "email/")
+        app.navigationBars.buttons["Cancel"].tap()
+        entry("work").waitToExist()
+    }
+
+    func testEditPasswordSaveShowsTheChange() {
+        entry("github").tap()
+        app.navigationBars.buttons["Edit"].tap()
+        let editor = app.navigationBars["Edit Password"]
+        editor.waitToExist()
+        let name = app.textFields.firstMatch
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "github-new")
+        XCTAssertEqual(name.value as? String, "github-new")
+        editor.buttons["Save"].tap()
+
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'github-new'")).firstMatch.waitToExist()
+        XCTAssertTrue(app.staticTexts["octocat"].exists)
+        app.navigationBars.buttons["BackButton"].tap()
+        entry("github-new").waitToExist()
+    }
+
+    func testShowRawPasswordAndGoBack() {
+        entry("github").tap()
+        app.staticTexts["Show Raw"].tap()
+        let raw = app.navigationBars["github"]
+        raw.waitToExist()
+        XCTAssertTrue((app.textViews.firstMatch.value as? String)?.hasPrefix("github-secret") == true)
+        raw.buttons["Back"].tap()
+
+        XCTAssertTrue(raw.waitForNonExistence(timeout: 5))
+        app.staticTexts["octocat"].waitToExist()
+    }
+
+    func testDeletePasswordRemovesItFromTheList() {
+        entry("github").tap()
+        app.navigationBars.buttons["Edit"].tap()
+        app.navigationBars["Edit Password"].waitToExist()
+        let delete = app.cells.staticTexts["Delete Password"]
+        app.tables.firstMatch.swipeUp()
+        delete.waitToExist()
+        delete.tap()
+        let alert = app.alerts.firstMatch
+        alert.waitToExist()
+        alert.buttons["Delete"].tap()
+
+        app.navigationBars["Password Store"].waitToExist()
+        XCTAssertTrue(entry("github").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(entry("email").exists)
+    }
+
     func testSettingsScreensOpen() {
         app.tabBars.buttons["Settings"].tap()
         app.navigationBars["Settings"].waitToExist()
