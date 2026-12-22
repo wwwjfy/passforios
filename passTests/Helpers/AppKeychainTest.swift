@@ -25,8 +25,8 @@ final class AppKeychainTest: XCTestCase {
 
     // MARK: - Basic round-trip
 
-    func testAddAndGet() {
-        keychain.add(string: "hello", for: key("addGet"))
+    func testAddAndGet() throws {
+        try keychain.add(string: "hello", for: key("addGet"))
 
         XCTAssertEqual(keychain.get(for: key("addGet")), "hello")
     }
@@ -35,16 +35,16 @@ final class AppKeychainTest: XCTestCase {
         XCTAssertNil(keychain.get(for: key("nonexistent")))
     }
 
-    func testOverwriteValue() {
-        keychain.add(string: "first", for: key("overwrite"))
-        keychain.add(string: "second", for: key("overwrite"))
+    func testOverwriteValue() throws {
+        try keychain.add(string: "first", for: key("overwrite"))
+        try keychain.add(string: "second", for: key("overwrite"))
 
         XCTAssertEqual(keychain.get(for: key("overwrite")), "second")
     }
 
-    func testAddNilRemovesValue() {
-        keychain.add(string: "value", for: key("addNil"))
-        keychain.add(string: nil, for: key("addNil"))
+    func testAddNilRemovesValue() throws {
+        try keychain.add(string: "value", for: key("addNil"))
+        try keychain.add(string: nil, for: key("addNil"))
 
         XCTAssertNil(keychain.get(for: key("addNil")))
         XCTAssertFalse(keychain.contains(key: key("addNil")))
@@ -52,8 +52,8 @@ final class AppKeychainTest: XCTestCase {
 
     // MARK: - contains
 
-    func testContainsReturnsTrueForExistingKey() {
-        keychain.add(string: "value", for: key("exists"))
+    func testContainsReturnsTrueForExistingKey() throws {
+        try keychain.add(string: "value", for: key("exists"))
 
         XCTAssertTrue(keychain.contains(key: key("exists")))
     }
@@ -64,8 +64,8 @@ final class AppKeychainTest: XCTestCase {
 
     // MARK: - removeContent
 
-    func testRemoveContent() {
-        keychain.add(string: "value", for: key("remove"))
+    func testRemoveContent() throws {
+        try keychain.add(string: "value", for: key("remove"))
         keychain.removeContent(for: key("remove"))
 
         XCTAssertNil(keychain.get(for: key("remove")))
@@ -79,10 +79,10 @@ final class AppKeychainTest: XCTestCase {
 
     // MARK: - removeAllContent(withPrefix:)
 
-    func testRemoveAllContentWithPrefix() {
-        keychain.add(string: "1", for: key("prefixA.one"))
-        keychain.add(string: "2", for: key("prefixA.two"))
-        keychain.add(string: "3", for: key("prefixB.one"))
+    func testRemoveAllContentWithPrefix() throws {
+        try keychain.add(string: "1", for: key("prefixA.one"))
+        try keychain.add(string: "2", for: key("prefixA.two"))
+        try keychain.add(string: "3", for: key("prefixB.one"))
 
         keychain.removeAllContent(withPrefix: key("prefixA"))
 
@@ -91,8 +91,8 @@ final class AppKeychainTest: XCTestCase {
         XCTAssertEqual(keychain.get(for: key("prefixB.one")), "3")
     }
 
-    func testRemoveAllContentWithPrefixNoMatches() {
-        keychain.add(string: "value", for: key("survivor"))
+    func testRemoveAllContentWithPrefixNoMatches() throws {
+        try keychain.add(string: "value", for: key("survivor"))
 
         keychain.removeAllContent(withPrefix: key("noMatch"))
 
@@ -102,7 +102,7 @@ final class AppKeychainTest: XCTestCase {
     // MARK: - Stored item compatibility
 
     func testStoresItemWithPinnedAttributes() throws {
-        keychain.add(string: "value", for: key("pinned"))
+        try keychain.add(string: "value", for: key("pinned"))
 
         let attributes = try XCTUnwrap(storedAttributes(for: key("pinned")))
         XCTAssertEqual(attributes[kSecAttrService as String] as? String, Self.service)
@@ -122,7 +122,7 @@ final class AppKeychainTest: XCTestCase {
     func testOverwritesItemWrittenByKeychainAccessInPlace() throws {
         XCTAssertEqual(addItemLikeKeychainAccess(value: "legacy", for: key("legacyOverwrite")), errSecSuccess)
 
-        keychain.add(string: "new", for: key("legacyOverwrite"))
+        try keychain.add(string: "new", for: key("legacyOverwrite"))
 
         XCTAssertEqual(keychain.get(for: key("legacyOverwrite")), "new")
         let attributes = try XCTUnwrap(storedAttributes(for: key("legacyOverwrite")))
@@ -141,7 +141,7 @@ final class AppKeychainTest: XCTestCase {
         XCTAssertNil(storedAttributes(for: key("legacyPrefix.one")))
     }
 
-    func testRemoveAllContentKeepsItemsOfOtherServices() {
+    func testRemoveAllContentKeepsItemsOfOtherServices() throws {
         let otherService = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: "test.AppKeychainTest.otherService",
@@ -153,7 +153,7 @@ final class AppKeychainTest: XCTestCase {
         otherItem[kSecValueData as String] = Data("other".utf8)
         XCTAssertEqual(SecItemAdd(otherItem as CFDictionary, nil), errSecSuccess)
         defer { SecItemDelete(otherService as CFDictionary) }
-        keychain.add(string: "value", for: key("removeAll"))
+        try keychain.add(string: "value", for: key("removeAll"))
 
         keychain.removeAllContent()
 

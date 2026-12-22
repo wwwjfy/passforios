@@ -43,10 +43,21 @@ public actor PGPAgent {
         guard !pgpInterface.keyID.isEmpty, pgpInterface.hasWellFormedPrivateKeys else {
             throw AppError.keyImport
         }
-        keyStore.add(string: publicArmoredKey, for: PGPKey.PUBLIC.getKeychainKey())
-        keyStore.add(string: privateArmoredKey, for: PGPKey.PRIVATE.getKeychainKey())
+        try storeKeys(publicArmoredKey: publicArmoredKey, privateArmoredKey: privateArmoredKey)
         keyStore.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
         self.pgpInterface = pgpInterface
+    }
+
+    /// Puts the previous public key back if the private key cannot be stored.
+    private func storeKeys(publicArmoredKey: String, privateArmoredKey: String) throws {
+        let previousPublicKey = keyStore.get(for: PGPKey.PUBLIC.getKeychainKey())
+        try keyStore.add(string: publicArmoredKey, for: PGPKey.PUBLIC.getKeychainKey())
+        do {
+            try keyStore.add(string: privateArmoredKey, for: PGPKey.PRIVATE.getKeychainKey())
+        } catch {
+            try? keyStore.add(string: previousPublicKey, for: PGPKey.PUBLIC.getKeychainKey())
+            throw error
+        }
     }
 
     public func uninitKeys() {
@@ -121,7 +132,7 @@ public actor PGPAgent {
             throw CancellationError()
         }
         if settings.isRememberPGPPassphraseOn {
-            keyStore.add(string: passphrase, for: keychainKey)
+            try? keyStore.add(string: passphrase, for: keychainKey)
         }
         return passphrase
     }

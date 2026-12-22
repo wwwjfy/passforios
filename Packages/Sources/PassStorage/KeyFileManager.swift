@@ -10,7 +10,7 @@ import Foundation
 import PassCore
 
 public final class KeyFileManager: Sendable {
-    public typealias KeyHandler = @Sendable (String, String) -> Void
+    public typealias KeyHandler = @Sendable (String, String) throws -> Void
 
     private let keyType: CryptographicKey
     private let keyPath: String
@@ -39,7 +39,7 @@ public final class KeyFileManager: Sendable {
         guard string.unicodeScalars.allSatisfy(\.isASCII) else {
             throw AppError.encoding
         }
-        keyHandler(string, keyType.getKeychainKey())
+        try keyHandler(string, keyType.getKeychainKey())
     }
 
     public func importKey(from url: URL) async throws {

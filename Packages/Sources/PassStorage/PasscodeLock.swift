@@ -24,7 +24,7 @@ public final class PasscodeLock: Sendable {
     }
 
     public func save(passcode: String) {
-        keyStore.add(string: passcode, for: Self.identifier)
+        try? keyStore.add(string: passcode, for: Self.identifier)
     }
 
     public func check(passcode: String) -> Bool {
@@ -40,7 +40,7 @@ public final class PasscodeLock: Sendable {
         guard let passcode = settings.passcodeKey else {
             return
         }
-        keyStore.add(string: passcode, for: identifier)
+        try? keyStore.add(string: passcode, for: identifier)
         settings.passcodeKey = nil
     }
 }

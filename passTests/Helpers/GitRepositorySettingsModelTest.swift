@@ -23,7 +23,7 @@ final class GitRepositorySettingsModelTest: XCTestCase {
     private struct TestSSHKeyImporter: SSHKeyImporter {
         static let keySource = KeySource.armor
         static let label = "test"
-        let keychain: KeyStore
+        let keychain: InMemoryAppKeychain
 
         func isReadyToUse() -> Bool {
             true

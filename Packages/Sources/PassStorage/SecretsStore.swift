@@ -18,12 +18,12 @@ public final class SecretsStore: Sendable {
 
     public var gitPassword: String? {
         get { keyStore.get(for: Globals.gitPassword) }
-        set { keyStore.add(string: newValue, for: Globals.gitPassword) }
+        set { try? keyStore.add(string: newValue, for: Globals.gitPassword) }
     }
 
     public var gitSSHPrivateKeyPassphrase: String? {
         get { keyStore.get(for: Globals.gitSSHPrivateKeyPassphrase) }
-        set { keyStore.add(string: newValue, for: Globals.gitSSHPrivateKeyPassphrase) }
+        set { try? keyStore.add(string: newValue, for: Globals.gitSSHPrivateKeyPassphrase) }
     }
 
     /// Removes the git SSH private key and its passphrase.

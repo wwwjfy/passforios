@@ -55,12 +55,12 @@ extension UITestMode {
     #if DEBUG
         private static func seedKeys(publicKey: String, privateKey: String, passphrase: String?, in appEnvironment: AppEnvironment) {
             let keychain = appEnvironment.keychain
-            keychain.add(string: publicKey, for: PGPKey.PUBLIC.getKeychainKey())
-            keychain.add(string: privateKey, for: PGPKey.PRIVATE.getKeychainKey())
+            try? keychain.add(string: publicKey, for: PGPKey.PUBLIC.getKeychainKey())
+            try? keychain.add(string: privateKey, for: PGPKey.PRIVATE.getKeychainKey())
             appEnvironment.settings.pgpKeySource = .armor
             if let passphrase {
                 appEnvironment.settings.isRememberPGPPassphraseOn = true
-                keychain.add(string: passphrase, for: AppKeychain.getPGPKeyPassphraseKey(keyID: ""))
+                try? keychain.add(string: passphrase, for: AppKeychain.getPGPKeyPassphraseKey(keyID: ""))
             }
         }
 

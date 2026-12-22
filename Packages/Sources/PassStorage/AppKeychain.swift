@@ -21,7 +21,7 @@ public final class AppKeychain: KeyStore {
 
     public init() {}
 
-    public func add(string: String?, for key: String) {
+    public func add(string: String?, for key: String) throws {
         guard let string else {
             removeContent(for: key)
             return
@@ -31,13 +31,15 @@ public final class AppKeychain: KeyStore {
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
             kSecAttrSynchronizable as String: false,
         ]
-        let status = SecItemUpdate(query(for: key) as CFDictionary, attributes as CFDictionary)
-        guard status == errSecItemNotFound else {
-            return
+        var status = SecItemUpdate(query(for: key) as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = query(for: key)
+            item.merge(attributes) { _, new in new }
+            status = SecItemAdd(item as CFDictionary, nil)
         }
-        var item = query(for: key)
-        item.merge(attributes) { _, new in new }
-        SecItemAdd(item as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
     }
 
     public func contains(key: String) -> Bool {

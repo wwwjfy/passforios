@@ -9,7 +9,8 @@
 import Foundation
 
 public protocol KeyStore: Sendable {
-    func add(string: String?, for key: String)
+    /// Stores `string`, or removes the item if it is `nil`.
+    func add(string: String?, for key: String) throws
     func contains(key: String) -> Bool
     func get(for key: String) -> String?
     func removeContent(for key: String)

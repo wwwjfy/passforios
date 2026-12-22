@@ -186,7 +186,7 @@ final class GitCredentialSession: Sendable {
         if let password = state.enteredPassword {
             state.enteredPassword = nil
             if settings.isRememberGitCredentialPassphraseOn {
-                keyStore.add(string: password, for: credentialType.keyStoreKey)
+                try? keyStore.add(string: password, for: credentialType.keyStoreKey)
             }
             return password
         }
