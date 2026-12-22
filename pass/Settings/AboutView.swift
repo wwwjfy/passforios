@@ -51,11 +51,6 @@ struct OpenSourceComponentsView: View {
 
     private static let components = [
         Component(name: "GopenPGP", website: "https://gopenpgp.org/", license: "https://github.com/ProtonMail/gopenpgp/blob/master/LICENSE"),
-        Component(
-            name: "KeychainAccess",
-            website: "https://github.com/kishikawakatsumi/KeychainAccess",
-            license: "https://github.com/kishikawakatsumi/KeychainAccess/blob/master/LICENSE"
-        ),
         Component(name: "libgit2", website: "https://libgit2.org", license: "https://github.com/libgit2/libgit2/blob/main/COPYING"),
         Component(name: "libssh2", website: "https://libssh2.org", license: "https://github.com/libssh2/libssh2/blob/master/COPYING"),
         Component(name: "OpenSSL", website: "https://www.openssl.org", license: "https://github.com/openssl/openssl/blob/master/LICENSE.txt"),

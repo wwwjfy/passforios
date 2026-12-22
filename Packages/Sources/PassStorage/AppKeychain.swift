@@ -7,41 +7,90 @@
 //
 
 import Foundation
-import KeychainAccess
+import Security
 import Synchronization
 
+/// Generic password items in the shared access group, readable by the app and its extensions.
+///
+/// The query and attributes match what KeychainAccess 4 used (`Keychain(service:accessGroup:)`,
+/// `.accessibility(.whenUnlockedThisDeviceOnly)`, `.synchronizable(false)`) so that items stored by earlier versions
+/// stay readable. Lookups match any `kSecAttrSynchronizable` value, as KeychainAccess did.
 public final class AppKeychain: KeyStore {
-    /// `Keychain` is immutable and the keychain itself can be used from any thread.
-    private nonisolated(unsafe) let keychain = Keychain(service: Globals.bundleIdentifier, accessGroup: Globals.groupIdentifier)
-        .accessibility(.whenUnlockedThisDeviceOnly)
-        .synchronizable(false)
+    private let service = Globals.bundleIdentifier
+    private let accessGroup = Globals.groupIdentifier
 
     public init() {}
 
     public func add(string: String?, for key: String) {
-        keychain[key] = string
+        guard let string else {
+            removeContent(for: key)
+            return
+        }
+        let attributes: [String: Any] = [
+            kSecValueData as String: Data(string.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+            kSecAttrSynchronizable as String: false,
+        ]
+        let status = SecItemUpdate(query(for: key) as CFDictionary, attributes as CFDictionary)
+        guard status == errSecItemNotFound else {
+            return
+        }
+        var item = query(for: key)
+        item.merge(attributes) { _, new in new }
+        SecItemAdd(item as CFDictionary, nil)
     }
 
     public func contains(key: String) -> Bool {
-        (try? keychain.contains(key)) ?? false
+        SecItemCopyMatching(query(for: key) as CFDictionary, nil) == errSecSuccess
     }
 
     public func get(for key: String) -> String? {
-        try? keychain.getString(key)
+        var query = query(for: key)
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        query[kSecReturnData as String] = true
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else {
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
     }
 
     public func removeContent(for key: String) {
-        try? keychain.remove(key)
+        SecItemDelete(query(for: key) as CFDictionary)
     }
 
     public func removeAllContent() {
-        try? keychain.removeAll()
+        SecItemDelete(query() as CFDictionary)
     }
 
     public func removeAllContent(withPrefix prefix: String) {
-        keychain.allKeys()
+        allKeys()
             .filter { $0.hasPrefix(prefix) }
-            .forEach { try? keychain.remove($0) }
+            .forEach(removeContent(for:))
+    }
+
+    private func allKeys() -> [String] {
+        var query = query()
+        query[kSecMatchLimit as String] = kSecMatchLimitAll
+        query[kSecReturnAttributes as String] = true
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let items = result as? [[String: Any]] else {
+            return []
+        }
+        return items.compactMap { $0[kSecAttrAccount as String] as? String }
+    }
+
+    private func query(for key: String? = nil) -> [String: Any] {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccessGroup as String: accessGroup,
+            kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+        ]
+        if let key {
+            query[kSecAttrAccount as String] = key
+        }
+        return query
     }
 
     public static func getPGPKeyPassphraseKey(keyID: String) -> String {

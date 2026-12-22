@@ -1,15 +1,6 @@
 {
-  "originHash" : "aa90b35bc18d9edff3cc667d9b8877cc4de91499b52950a0759319b4e22a8596",
+  "originHash" : "4abd4141e55712c07297b5ac3e31052003b90cf81260b3d49c24008c37bb3e6a",
   "pins" : [
-    {
-      "identity" : "keychainaccess",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/kishikawakatsumi/KeychainAccess",
-      "state" : {
-        "revision" : "84e546727d66f1adc5439debad16270d0fdd04e7",
-        "version" : "4.2.2"
-      }
-    },
     {
       "identity" : "swift-collections",
       "kind" : "remoteSourceControl",
