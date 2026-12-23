@@ -628,6 +628,23 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(model.alert?.title, "Overwrite?".localize())
     }
 
+    func testReturningToTheAppWhileEditingADeletedPasswordKeepsTheDetailUntilTheFormCloses() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let editor = NSObject()
+        model.editor = editor
+        let store = test.environment.passwordStore
+        try await store.delete(passwordEntity: XCTUnwrap(store.fetchPasswordEntity(with: "github.gpg")))
+
+        await model.reloadAfterPossibleUpdate()
+        XCTAssertEqual(navigation.leavesToRoot, 0)
+
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n")
+        await model.saveEdited(password)
+        XCTAssertEqual(model.alert?.message, "PasswordDoesNotExist".localize())
+    }
+
     func testOwnCommitsDoNotReloadOrLeave() async throws {
         let model = try await makeModel(plainText: "secret\n")
         await model.decrypt()

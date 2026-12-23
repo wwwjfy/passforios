@@ -151,6 +151,20 @@ final class PasswordsCoordinatorTest: XCTestCase {
         XCTAssertTrue(editor.isEditing)
     }
 
+    func testReturningToTheAppKeepsTheDetailOfADeletedPasswordUnderItsEditForm() async throws {
+        let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        coordinator.showPassword(PasswordEntity.insert(name: "github", path: "github.gpg", isDir: false, into: persistence.viewContext()))
+        let detail = try XCTUnwrap(detailModel(of: navigationController.viewControllers.last))
+        detail.navigation.edit(Password(name: "github", path: "github.gpg", plainText: "secret\n"))
+
+        try await Task.sleep(for: .milliseconds(700))
+
+        await detail.reloadAfterPossibleUpdate()
+
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 2)
+    }
+
     func testAddPasswordPresentsTheFormPrefilledWithTheFolder() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
         let list = UIViewController()

@@ -602,10 +602,14 @@ final class PasswordDetailModel {
         try? Data(contentsOf: passwordStore.storeURL.appendingPathComponent(path))
     }
 
-    /// Fetches the entity again, since the store re-creates all entities when it updates.
+    /// Fetches the entity again, since the store re-creates all entities when it updates. Closing the edit form or the raw
+    /// text catches up instead while one is open.
     func reloadAfterPossibleUpdate() async {
         if usesYubiKey, !isRequestingYubiKeyPIN {
             isLoading = false // an NFC session ends in the background, sometimes without an answer
+        }
+        guard !isCovered else {
+            return
         }
         entity = passwordStore.fetchPasswordEntity(with: path)
         if entity == nil {
