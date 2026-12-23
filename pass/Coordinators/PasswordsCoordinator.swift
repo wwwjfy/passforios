@@ -180,8 +180,9 @@ final class PasswordsCoordinator: NSObject {
             }
             passwordManager(in: hostingController).providePasswordPasteboard(with: path)
         }
+        // A list under another screen reloads when it appears again; until then that screen may hold unsaved text.
         navigation.leaveFolder = { [weak self] in
-            guard let self, !isFormPresented, let hostingController, navigationController.viewControllers.contains(hostingController) else {
+            guard let self, !isFormPresented, let hostingController, navigationController.topViewController === hostingController else {
                 return
             }
             navigationController.popToRootViewController(animated: true)

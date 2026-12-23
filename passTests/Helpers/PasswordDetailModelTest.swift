@@ -42,37 +42,6 @@ final class PasswordDetailModelTest: XCTestCase {
         }
     }
 
-    /// A pull that stops in the middle, keeping the repository queue busy, until it is released.
-    private final class HeldPull: Sendable {
-        private let started = DispatchSemaphore(value: 0)
-        private let released = DispatchSemaphore(value: 0)
-        private let task: Task<Void, any Error>
-
-        init(into store: PasswordStore) {
-            self.task = Task { [started, released] in
-                try await store.pullRepository(options: GitCredentialOptions()) { _, _ in
-                    started.signal()
-                    released.wait()
-                    released.signal()
-                }
-            }
-        }
-
-        func waitUntilStarted() async {
-            await withCheckedContinuation { continuation in
-                DispatchQueue.global().async { [started] in
-                    XCTAssertEqual(started.wait(timeout: .now() + 5), .success)
-                    continuation.resume()
-                }
-            }
-        }
-
-        func finish() async throws {
-            released.signal()
-            try await task.value
-        }
-    }
-
     private final class Navigation {
         var edited: [Password] = []
         var shownRaw: [Password] = []

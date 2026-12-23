@@ -9,6 +9,7 @@ import Foundation
 import PassGit
 import PassServices
 import PassStorage
+import XCTest
 
 @testable import Pass
 
@@ -83,5 +84,36 @@ final class RecordingProgressPresenter: ProgressPresenting {
     func dismiss(after delay: TimeInterval, completion: (() -> Void)?) {
         calls.append(.dismiss(delay, hasCompletion: completion != nil))
         completion?()
+    }
+}
+
+/// A pull that stops in the middle, keeping the repository queue busy, until it is released.
+final class HeldPull: Sendable {
+    private let started = DispatchSemaphore(value: 0)
+    private let released = DispatchSemaphore(value: 0)
+    private let task: Task<Void, any Error>
+
+    init(into store: PasswordStore) {
+        self.task = Task { [started, released] in
+            try await store.pullRepository(options: GitCredentialOptions()) { _, _ in
+                started.signal()
+                released.wait()
+                released.signal()
+            }
+        }
+    }
+
+    func waitUntilStarted() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async { [started] in
+                XCTAssertEqual(started.wait(timeout: .now() + 5), .success)
+                continuation.resume()
+            }
+        }
+    }
+
+    func finish() async throws {
+        released.signal()
+        try await task.value
     }
 }
