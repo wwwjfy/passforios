@@ -300,10 +300,14 @@ final class SettingsCoordinator: NSObject {
         presenter.present(passcodeLock, animated: true)
     }
 
-    /// Leaves a detail screen shown in place of the settings list (compact width); a detail screen next to the list
-    /// stays.
+    /// Leaves a detail screen shown in place of the settings list (compact width), or replaces the one next to the list
+    /// with General, so a finished form or stale values don't stay on screen.
     private func returnToSettings() {
-        navigationController?.popToRootViewController(animated: true)
+        if splitViewController.isCollapsed {
+            navigationController?.popToRootViewController(animated: true)
+        } else {
+            showGeneralSettings()
+        }
     }
 
     private static func `return`(to viewController: UIViewController) {

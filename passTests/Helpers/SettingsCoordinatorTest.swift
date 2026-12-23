@@ -174,6 +174,24 @@ final class SettingsCoordinatorTest: XCTestCase {
         waitUntil { navigationController.viewControllers.count == 1 }
     }
 
+    func testFinishingADetailNextToTheListShowsGeneralInItsPlace() throws {
+        let coordinator = try makeCoordinator(regularWidth: true)
+        XCTAssertFalse(coordinator.splitViewController.isCollapsed)
+        coordinator.showAdvancedSettings()
+        settle(coordinator)
+        let advanced = try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
+        XCTAssertEqual(coordinator.navigationController?.viewControllers.count, 1)
+
+        advanced.rootView.model.onStoreReset?()
+
+        waitUntil {
+            let detail = coordinator.splitViewController.viewControllers.last as? UINavigationController
+            return detail?.viewControllers.first is UIHostingController<GeneralSettingsView>
+        }
+        XCTAssertEqual(coordinator.navigationController?.viewControllers.count, 1)
+        XCTAssertTrue(descendants(of: coordinator.splitViewController).allSatisfy { !($0 is UIHostingController<AdvancedSettingsView>) })
+    }
+
     func testSavingTheGitSignatureReturnsToAdvanced() throws {
         let (name, email) = (Defaults.gitSignatureName, Defaults.gitSignatureEmail)
         defer {
@@ -256,8 +274,11 @@ final class SettingsCoordinatorTest: XCTestCase {
         XCTAssertEqual(armor.rootView.model.privateKey, "-----BEGIN OPENSSH PRIVATE KEY-----\nkey\n-----END OPENSSH PRIVATE KEY-----")
     }
 
-    private func makeCoordinator() throws -> SettingsCoordinator {
+    private func makeCoordinator(regularWidth: Bool = false) throws -> SettingsCoordinator {
         let root = MainTabBarController()
+        if regularWidth {
+            root.traitOverrides.horizontalSizeClass = .regular
+        }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = root
