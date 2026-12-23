@@ -19,6 +19,7 @@ final class SmokeTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
         app.terminate()
         app = nil
         try await super.tearDown()
@@ -481,6 +482,32 @@ final class SmokeTests: XCTestCase {
         currentPasscode.tap()
         currentPasscode.typeText("5678")
         app.cells.containing(.staticText, identifier: "Passcode Lock").staticTexts["Off"].waitToExist()
+    }
+
+    func testThePasscodeLockFillsTheScreenAfterRotating() {
+        app.tabBars.buttons["Settings"].tap()
+        app.cells.staticTexts["Passcode Lock"].tap()
+        enterNewPasscode("1234")
+        XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        let passcode = app.secureTextFields["Enter passcode for Pass"]
+        passcode.waitToExist()
+
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            let screen = app.frame
+            XCTAssertEqual(passcode.frame.midX, screen.midX, accuracy: 1)
+            XCTAssertEqual(passcode.frame.midY, screen.midY - 20, accuracy: 1)
+        }
+    }
+
+    private func rotate(to orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        let isTurned = expectation(for: NSPredicate { [app] _, _ in
+            MainActor.assumeIsolated { (app!.frame.width > app!.frame.height) == orientation.isLandscape }
+        }, evaluatedWith: nil)
+        wait(for: [isTurned], timeout: 10)
     }
 
     private func enterNewPasscode(_ passcode: String) {

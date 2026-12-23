@@ -100,6 +100,17 @@ final class PasscodeLockPresenterTest: XCTestCase {
         }
     }
 
+    func testTheLockFillsTheWindowSceneAndNotTheMainWindow() async throws {
+        keyStore.isReadable = true
+        keyStore.add(string: "1234", for: PasscodeLock.identifier)
+        window.frame = CGRect(x: 0, y: 0, width: 200, height: 300)
+        presenter.present(windowLevel: nil)
+
+        let lock = try await shownLock()
+
+        XCTAssertEqual(lock.view.window?.frame, scene.effectiveGeometry.coordinateSpace.bounds)
+    }
+
     func testWithoutAPasscodeTypingOrForgettingItOpensTheLock() async throws {
         for open in [{ self.enter("1", in: $0) }, { $0.forgotPasscodeButtonPressedAction(UIButton()) }] as [(PasscodeLockViewController) -> Void] {
             keyStore.isReadable = false

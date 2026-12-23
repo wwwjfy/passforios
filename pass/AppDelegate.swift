@@ -24,11 +24,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
-    func application(_: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        if window?.rootViewController is PasscodeLockViewController, let bounds = window?.windowScene?.screen.bounds {
-            window?.frame = bounds
-        }
-        return .all
+    func application(_: UIApplication, supportedInterfaceOrientationsFor _: UIWindow?) -> UIInterfaceOrientationMask {
+        .all
     }
 
     func applicationWillTerminate(_: UIApplication) {
