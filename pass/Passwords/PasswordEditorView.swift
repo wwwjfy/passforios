@@ -325,6 +325,9 @@ private struct PasswordSection: View {
                 PasswordTextField(text: $model.password, onBeginEditing: model.passwordEditingBegan)
                 Button(action: model.generate) {
                     Image(.refresh)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 25, height: 25) // the 2x image is larger, 32 pt
                 }
                 .accessibilityLabel("GeneratePassword".localize())
                 Button(action: model.toggleGeneratorSettings) {
