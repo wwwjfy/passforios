@@ -44,8 +44,20 @@ public extension UIAlertAction {
                     selectKeyAlert.addAction(action)
                 }
                 selectKeyAlert.addAction(Self.cancelAndPopView(controller: controller, then: onCancel))
+                if controller.traitCollection.userInterfaceIdiom == .pad {
+                    selectKeyAlert.popoverPresentationController?.anchorAtCenter(of: controller.view)
+                }
                 controller.present(selectKeyAlert, animated: true, completion: nil)
             }
         }
+    }
+}
+
+public extension UIPopoverPresentationController {
+    /// Shows the popover in the middle of `view`, without an arrow. An action sheet on iPad crashes without an anchor.
+    func anchorAtCenter(of view: UIView) {
+        sourceView = view
+        sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+        permittedArrowDirections = []
     }
 }

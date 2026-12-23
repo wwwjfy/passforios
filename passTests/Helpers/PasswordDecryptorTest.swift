@@ -86,4 +86,15 @@ final class PasswordDecryptorTest: XCTestCase {
         await fulfillment(of: [shown], timeout: 5)
         XCTAssertEqual(failures, 0)
     }
+
+    func testThePopoverToSelectAKeyIsAnchoredInTheMiddle() {
+        host.view.frame = CGRect(x: 0, y: 0, width: 800, height: 600)
+        let popover = UIPopoverPresentationController(presentedViewController: UIViewController(), presenting: host)
+
+        popover.anchorAtCenter(of: host.view)
+
+        XCTAssertTrue(popover.sourceView === host.view)
+        XCTAssertEqual(popover.sourceRect, CGRect(x: 400, y: 300, width: 0, height: 0))
+        XCTAssertEqual(popover.permittedArrowDirections, [])
+    }
 }
