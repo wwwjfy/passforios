@@ -35,7 +35,7 @@ final class AlertPassphraseProviderTest: XCTestCase {
         let presented = expectation(for: NSPredicate { _, _ in host.presentedViewController is UIAlertController }, evaluatedWith: nil)
         await fulfillment(of: [presented], timeout: 5)
 
-        weak var alert = host.presentedViewController
+        weak let alert = host.presentedViewController
         host.dismiss(animated: false)
 
         let released = expectation(for: NSPredicate { _, _ in alert == nil }, evaluatedWith: nil)
