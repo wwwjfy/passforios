@@ -82,6 +82,17 @@ final class PersistenceControllerTest: XCTestCase {
         XCTAssertNil(NSManagedObjectModel.passModel(in: Bundle(for: Self.self)))
     }
 
+    func testResourceBundleIsFoundWhereTheGeneratedAccessorFindsIt() {
+        XCTAssertEqual(Bundle.passStorageResources()?.bundleURL.standardizedFileURL, Bundle.module.bundleURL.standardizedFileURL)
+    }
+
+    func testMissingResourceBundleIsNilInsteadOfACrash() {
+        let empty = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+        XCTAssertNil(Bundle.passStorageResources(in: [nil, empty]))
+        XCTAssertNil(NSManagedObjectModel.passModel(in: Bundle.passStorageResources(in: [empty])))
+    }
+
     func testControllerWithoutModelLeavesExistingStoreUntouched() throws {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)

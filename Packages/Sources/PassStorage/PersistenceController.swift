@@ -90,12 +90,25 @@ public final class PersistenceController: Sendable {
 
 extension NSManagedObjectModel {
     /// Never changed after loading, so every context may use it.
-    public nonisolated(unsafe) static let sharedModel = passModel(in: .module)
+    public nonisolated(unsafe) static let sharedModel = passModel(in: .passStorageResources())
 
     static func passModel(in bundle: Bundle?) -> NSManagedObjectModel? {
         guard let url = bundle?.url(forResource: PersistenceController.modelName, withExtension: "momd") else {
             return nil
         }
         return NSManagedObjectModel(contentsOf: url)
+    }
+}
+
+extension Bundle {
+    static let passStorageResourcesName = "PassPackages_PassStorage.bundle"
+
+    /// Looks where the generated `Bundle.module` looks, but returns `nil` instead of crashing when the bundle is missing.
+    static func passStorageResources(
+        in locations: [URL?] = [Bundle.main.resourceURL, Bundle(for: PersistenceController.self).resourceURL, Bundle.main.bundleURL]
+    ) -> Bundle? {
+        locations.lazy
+            .compactMap { $0.flatMap { Bundle(url: $0.appendingPathComponent(passStorageResourcesName)) } }
+            .first
     }
 }
