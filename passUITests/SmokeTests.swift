@@ -77,13 +77,29 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["Copy"].exists)
     }
 
-    func testNextHOTPIconHasTheFixedSize() {
+    /// The arrows fill 70 % of the image, so they are 14 pt wide in an image of 20 pt.
+    func testNextHOTPIconHasTheFixedSize() throws {
         entry("email").tap()
         entry("hotp").tap()
         let next = app.buttons["Next Password"].firstMatch
         next.waitToExist()
-        XCTAssertEqual(next.frame.width, 20, accuracy: 0.5)
-        XCTAssertEqual(next.frame.height, 20, accuracy: 0.5)
+
+        let image = try XCTUnwrap(next.screenshot().image.cgImage)
+        let icon = try XCTUnwrap(inkFrame(in: image))
+        let pointsPerPixel = next.frame.width / CGFloat(image.width)
+        XCTAssertEqual(icon.width * pointsPerPixel, 14, accuracy: 1)
+        XCTAssertEqual(icon.height * pointsPerPixel, 14, accuracy: 1.5)
+    }
+
+    func testTapBesideTheNextHOTPIconAdvancesTheCounter() {
+        entry("email").tap()
+        entry("hotp").tap()
+        let next = app.buttons["Next Password"].firstMatch
+        next.waitToExist()
+        next.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -13, dy: 0)).tap()
+
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'counter=2'")).firstMatch.waitToExist()
+        XCTAssertFalse(app.buttons["Copy"].exists)
     }
 
     func testOpenPasswordInFolder() {
@@ -458,15 +474,31 @@ final class SmokeTests: XCTestCase {
     }
 
     private func hasInk(in image: CGImage, rect: CGRect) throws -> Bool {
-        let cropped = try XCTUnwrap(image.cropping(to: rect))
-        let width = cropped.width, height = cropped.height
+        try inkFrame(in: XCTUnwrap(image.cropping(to: rect))) != nil
+    }
+
+    /// The bounds of the dark pixels, `nil` without any.
+    private func inkFrame(in image: CGImage) throws -> CGRect? {
+        let width = image.width, height = image.height
         var gray = [UInt8](repeating: 255, count: width * height)
-        let context = try XCTUnwrap(CGContext(
-            data: &gray, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
-        ))
-        context.draw(cropped, in: CGRect(x: 0, y: 0, width: width, height: height))
-        return gray.contains { $0 < 128 }
+        let context = try XCTUnwrap(
+            CGContext(
+                data: &gray,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+            )
+        )
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let ink = gray.indices.filter { gray[$0] < 128 }
+        let columns = ink.map { $0 % width }, rows = ink.map { $0 / width }
+        guard let left = columns.min(), let right = columns.max(), let top = rows.min(), let bottom = rows.max() else {
+            return nil
+        }
+        return CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1)
     }
 
     private func dismissAlert() {

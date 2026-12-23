@@ -717,7 +717,10 @@ private struct PasswordFieldRow: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 20, height: 20)
+                        .frame(width: 29, height: 36)
+                        .contentShape(Rectangle())
                 }
+                .padding(.vertical, -2) // keeps the row as high as its text
                 .accessibilityLabel("NextPassword".localize())
             }
             if field.isConcealable, !field.content.isEmpty {
