@@ -51,6 +51,22 @@ final class SmokeTests: XCTestCase {
         app.staticTexts["••••••••••••"].waitToExist()
     }
 
+    func testRevealIconKeepsPasswordVisible() {
+        entry("github").tap()
+        let toggle = app.buttons["toggleReveal"]
+        toggle.waitToExist()
+        let concealedFrame = toggle.frame
+
+        toggle.tap()
+        let secret = app.staticTexts["github-secret"]
+        secret.waitToExist()
+        XCTAssertGreaterThan(secret.frame.width, 0)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(secret.frame))
+        XCTAssertFalse(secret.frame.intersects(toggle.frame))
+        XCTAssertLessThanOrEqual(toggle.frame.width, concealedFrame.width + 1)
+        XCTAssertLessThanOrEqual(toggle.frame.height, concealedFrame.height + 1)
+    }
+
     func testOpenPasswordInFolder() {
         entry("email").tap()
         entry("work").tap()

@@ -596,6 +596,9 @@ private struct PasswordFieldRow: View {
                     model.toggleReveal(field)
                 } label: {
                     Image(model.isRevealed(field) ? .invisible : .visible)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 21, height: 13)
                 }
                 .accessibilityLabel((model.isRevealed(field) ? "Conceal" : "Reveal").localize())
                 .accessibilityIdentifier("toggleReveal")
