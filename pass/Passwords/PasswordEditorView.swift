@@ -28,6 +28,8 @@ final class PasswordEditorModel {
     @ObservationIgnored private let editedPassword: Password?
     @ObservationIgnored var onFinish: (Result) -> Void = { _ in }
     @ObservationIgnored var scanOTPQRCode: () -> Void = {}
+    /// The form ends once: a second tap on Save, Cancel or Delete while it closes does nothing.
+    @ObservationIgnored private var isFinished = false
 
     var name: String
     var password: String
@@ -212,6 +214,9 @@ final class PasswordEditorModel {
     }
 
     func save() {
+        guard !isFinished else {
+            return
+        }
         if !isEditing, !environment.pgpAgent.isPrepared {
             alert = ActionAlert(title: "CannotAddPassword".localize(), message: "PgpKeyNotSet.".localize(), actions: [.ok()])
             return
@@ -223,27 +228,35 @@ final class PasswordEditorModel {
         let (name, path) = namePath()
         let plainText = plainText
         guard let editedPassword else {
-            onFinish(.save(Password(name: name, path: path, plainText: plainText)))
+            finish(.save(Password(name: name, path: path, plainText: plainText)))
             return
         }
         if editedPassword.plainText != plainText || editedPassword.path != path {
             editedPassword.updatePassword(name: name, path: path, plainText: plainText)
         }
-        onFinish(.save(editedPassword))
+        finish(.save(editedPassword))
     }
 
     func cancel() {
-        onFinish(.cancel)
+        finish(.cancel)
     }
 
     func requestDeletion() {
         alert = ActionAlert(
             title: "DeletePassword?".localize(),
             actions: [
-                ActionAlert.Action(title: "Delete".localize(), role: .destructive) { [weak self] in self?.onFinish(.delete) },
+                ActionAlert.Action(title: "Delete".localize(), role: .destructive) { [weak self] in self?.finish(.delete) },
                 .cancel(),
             ]
         )
+    }
+
+    private func finish(_ result: Result) {
+        guard !isFinished else {
+            return
+        }
+        isFinished = true
+        onFinish(result)
     }
 }
 

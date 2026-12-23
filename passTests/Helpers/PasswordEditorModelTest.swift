@@ -253,6 +253,23 @@ final class PasswordEditorModelTest: XCTestCase {
         }
     }
 
+    func testTheFormFinishesOnce() throws {
+        let model = makeModel(editing: Password(name: "github", path: "github.gpg", plainText: "secret\n"))
+        model.password = "changed"
+
+        model.save()
+        model.save()
+        model.cancel()
+        model.requestDeletion()
+        try XCTUnwrap(model.alert?.actions.first).perform()
+
+        XCTAssertEqual(results.count, 1)
+        guard case .save = results.first else {
+            XCTFail("not saved: \(results)")
+            return
+        }
+    }
+
     func testCancel() {
         let model = makeModel()
 
