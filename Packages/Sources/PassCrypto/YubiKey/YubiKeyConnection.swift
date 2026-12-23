@@ -22,16 +22,19 @@
 
 import Foundation
 import os
+import PassCore
 @preconcurrency import YubiKit
 
 /// YubiKit reports connections on threads of its own, so the state is kept behind a lock. Callbacks run outside of it.
 final class YubiKeyConnection: NSObject, Sendable {
+    typealias ConnectionCallback = (Result<YKFConnectionProtocol, Error>) -> Void
+
     private struct State {
         var accessoryConnection: YKFAccessoryConnection?
         var smartCardConnection: YKFSmartCardConnection?
         var nfcConnection: YKFNFCConnection?
 
-        var connectionCallback: ((_ connection: YKFConnectionProtocol) -> Void)?
+        var connectionCallback: ConnectionCallback?
         var disconnectionCallback: ((_ connection: YKFConnectionProtocol?, _ error: Error?) -> Void)?
 
         var connection: YKFConnectionProtocol? {
@@ -39,17 +42,34 @@ final class YubiKeyConnection: NSObject, Sendable {
         }
     }
 
-    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+    static let nfcUnavailableError = AppError.yubiKey(.connection(message: "This device cannot read a YubiKey over NFC."))
+    static let connectionFailedError = AppError.yubiKey(.connection(message: "Failed to connect to the YubiKey."))
+    static let replacedError = AppError.yubiKey(.connection(message: "Another YubiKey connection was started."))
 
-    override init() {
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+    private let supportsNFC: @Sendable () -> Bool
+    private let startNFCConnection: @Sendable () -> Void
+
+    init(
+        supportsNFC: @escaping @Sendable () -> Bool = { YubiKitDeviceCapabilities.supportsISO7816NFCTags },
+        startNFCConnection: @escaping @Sendable () -> Void = { YubiKitManager.shared.startNFCConnection() }
+    ) {
+        self.supportsNFC = supportsNFC
+        self.startNFCConnection = startNFCConnection
         super.init()
         YubiKitManager.shared.delegate = self
     }
 
-    func startConnection() async -> YKFConnectionProtocol {
-        await withCheckedContinuation { continuation in
-            startConnection { connection in
-                continuation.resume(returning: connection)
+    /// Throws when no connection can be made, the NFC sheet is cancelled or fails, or the key disconnects before it is ready.
+    func startConnection() async throws -> YKFConnectionProtocol {
+        try await withCheckedThrowingContinuation { continuation in
+            startConnection { result in
+                switch result {
+                case let .success(connection):
+                    continuation.resume(returning: connection)
+                case let .failure(error):
+                    continuation.resume(throwing: error)
+                }
             }
         }
     }
@@ -58,20 +78,23 @@ final class YubiKeyConnection: NSObject, Sendable {
         state.withLockUnchecked { $0.disconnectionCallback = handler }
     }
 
-    private func startConnection(completion: @escaping (_ connection: YKFConnectionProtocol) -> Void) {
+    private func startConnection(completion: @escaping ConnectionCallback) {
         YubiKitManager.shared.delegate = self
 
-        let openConnection = state.withLockUnchecked { state in
-            if state.connection == nil {
-                state.connectionCallback = completion
-            }
-            return state.connection
+        if let openConnection = state.withLockUnchecked(\.connection) {
+            completion(.success(openConnection))
+            return
         }
-        if let openConnection {
-            completion(openConnection)
-        } else if YubiKitDeviceCapabilities.supportsISO7816NFCTags {
-            YubiKitManager.shared.startNFCConnection()
+        guard supportsNFC() else {
+            completion(.failure(Self.nfcUnavailableError))
+            return
         }
+        let replaced = state.withLockUnchecked { state in
+            defer { state.connectionCallback = completion }
+            return state.connectionCallback
+        }
+        replaced?(.failure(Self.replacedError))
+        startNFCConnection()
     }
 
     private func connected(_ connection: YKFConnectionProtocol, update: (inout State) -> Void) {
@@ -80,16 +103,19 @@ final class YubiKeyConnection: NSObject, Sendable {
             defer { state.connectionCallback = nil }
             return state.connectionCallback
         }
-        callback?(connection)
+        callback?(.success(connection))
     }
 
     private func disconnected(_ connection: YKFConnectionProtocol?, error: Error?, update: (inout State) -> Void = { _ in }) {
-        let callback = state.withLockUnchecked { state in
+        let (pending, callback) = state.withLockUnchecked { state in
             update(&state)
-            state.connectionCallback = nil
-            defer { state.disconnectionCallback = nil }
-            return state.disconnectionCallback
+            defer {
+                state.connectionCallback = nil
+                state.disconnectionCallback = nil
+            }
+            return (state.connectionCallback, state.disconnectionCallback)
         }
+        pending?(.failure(error ?? Self.connectionFailedError))
         callback?(connection, error)
     }
 }

@@ -29,7 +29,7 @@ public final class PasswordYubiKeyDecryptor: Sendable {
     }
 
     public func yubiKeyDecrypt(encryptedData: Data, pin: String) async throws -> Data {
-        let connection = await yubiKeyConnection.startConnection()
+        let connection = try await yubiKeyConnection.startConnection()
 
         do {
             guard let smartCard = connection.smartCardInterface else {
