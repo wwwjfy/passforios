@@ -343,7 +343,8 @@ final class PasswordDetailModel {
         }
     }
 
-    /// Takes the password from the edit form and saves it if it changed; asks first if the store changed it meanwhile.
+    /// Takes the password from the edit form and saves it if it changed; asks first if that would overwrite a change the
+    /// store made meanwhile.
     func saveEdited(_ password: Password) async {
         editor = nil
         self.password = password
@@ -360,6 +361,10 @@ final class PasswordDetailModel {
             return
         }
         self.entity = entity
+        guard password.isContentChanged else {
+            await save(password)
+            return
+        }
         alert = ActionAlert(
             title: "Overwrite?".localize(),
             message: "PasswordChangedWhileEditing.".localize(),
@@ -403,17 +408,26 @@ final class PasswordDetailModel {
         }
     }
 
+    /// Saves the password, then catches up if it was only renamed and the store had changed its content.
     private func save(_ password: Password, keyID: String? = nil) async {
+        await commit(password, keyID: keyID)
+        await reloadIfFileChanged()
+    }
+
+    private func commit(_ password: Password, keyID: String?) async {
         guard let entity else {
             return
         }
+        let isContentChanged = password.isContentChanged
         progressPresenter.show(status: "Saving".localize())
         isCommitting = true
         defer { isCommitting = false }
         do {
             self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID)
             self.password = password
-            loadedFile = fileData()
+            if isContentChanged {
+                loadedFile = fileData()
+            }
             rebuild()
             progressPresenter.flashSuccess("Success".localize())
             await refreshLastUpdated()
@@ -593,6 +607,12 @@ final class PasswordDetailModel {
         } else {
             await load()
         }
+    }
+}
+
+private extension Password {
+    var isContentChanged: Bool {
+        changed & PasswordChange.content.rawValue != 0
     }
 }
 

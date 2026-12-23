@@ -557,6 +557,23 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(navigation.leavesToRoot, 1)
     }
 
+    func testARenameOfAPasswordTheStoreChangedKeepsTheStoredContent() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        try await editWhileTheStoreChanges(model, name: "gitlab", plainText: "secret\n")
+
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(model.entity?.path, "gitlab.gpg")
+        XCTAssertEqual(model.password?.plainText, "remote\n")
+        XCTAssertEqual(model.sections.first?.fields.map(\.content), ["remote"])
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "remote\n")
+
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "gitlab", path: "gitlab.gpg", plainText: "mine\n")
+        await model.saveEdited(password)
+        XCTAssertNil(model.alert)
+    }
+
     func testOwnCommitsDoNotReloadOrLeave() async throws {
         let model = try await makeModel(plainText: "secret\n")
         await model.decrypt()
@@ -573,13 +590,13 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(navigation.leavesToRoot, 0)
     }
 
-    private func editWhileTheStoreChanges(_ model: PasswordDetailModel) async throws {
+    private func editWhileTheStoreChanges(_ model: PasswordDetailModel, name: String = "github", plainText: String = "mine\n") async throws {
         await model.decrypt()
         let editor = NSObject()
         model.editor = editor
         try await changeInTheStore(to: "remote\n")
         let password = try XCTUnwrap(model.password)
-        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n")
+        password.updatePassword(name: name, path: "\(name).gpg", plainText: plainText)
         await model.saveEdited(password)
     }
 
