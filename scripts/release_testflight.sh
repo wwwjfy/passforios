@@ -125,7 +125,7 @@ main() {
   xcodebuild archive -project pass.xcodeproj -scheme pass -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$archive" \
     "${options[@]}" ${build_options[@]+"${build_options[@]}"} > "$out/archive.log" 2>&1 \
-    || { grep -E 'error:' "$out/archive.log" >&2; die "archive failed, see $out/archive.log"; }
+    || { grep -E 'error:' "$out/archive.log" >&2 || true; die "archive failed, see $out/archive.log"; }
 
   version=$(archive_property "$archive" CFBundleShortVersionString)
   [ "$(archive_property "$archive" CFBundleVersion)" = "$build" ] || die "the archive does not have build number $build"
@@ -134,7 +134,7 @@ main() {
   write_export_options "$out/ExportOptions.plist" "$destination"
   xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out/export" \
     -exportOptionsPlist "$out/ExportOptions.plist" "${options[@]}" > "$out/export.log" 2>&1 \
-    || { grep -E 'error:' "$out/export.log" >&2; die "export failed, see $out/export.log"; }
+    || { grep -E 'error:' "$out/export.log" >&2 || true; die "export failed, see $out/export.log"; }
 
   if [ "$destination" = export ]; then
     echo "Exported $version ($build) to $out/export, nothing was uploaded"
