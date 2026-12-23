@@ -90,6 +90,24 @@ final class PasswordsCoordinatorTest: XCTestCase {
         await waitUntilRoot(navigationController)
     }
 
+    func testAClosedFolderListKeepsTheScreenOpenedAfterIt() async throws {
+        let (coordinator, navigationController) = try makeCoordinator()
+        try await coordinator.showFolder(emailFolder())
+        let closed = try XCTUnwrap(navigationController.viewControllers.last)
+        let list = try XCTUnwrap(model(of: closed))
+        navigationController.popViewController(animated: false)
+        let opened = UIViewController()
+        navigationController.pushViewController(opened, animated: false)
+
+        withExtendedLifetime(closed) {
+            list.navigation.leaveFolder()
+        }
+
+        // The stack changes only some time after a pop.
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertTrue(navigationController.topViewController === opened)
+    }
+
     func testChangingTheDisplaySettingsPopsToTheRoot() async throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
         coordinator.start()

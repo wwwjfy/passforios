@@ -181,7 +181,7 @@ final class PasswordsCoordinator: NSObject {
             passwordManager(in: hostingController).providePasswordPasteboard(with: path)
         }
         navigation.leaveFolder = { [weak self] in
-            guard let self, !isFormPresented else {
+            guard let self, !isFormPresented, let hostingController, navigationController.viewControllers.contains(hostingController) else {
                 return
             }
             navigationController.popToRootViewController(animated: true)
