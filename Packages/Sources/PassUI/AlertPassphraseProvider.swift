@@ -37,8 +37,8 @@ public struct AlertPassphraseProvider: PassphraseProvider {
                 $0.isSecureTextEntry = true
             }
             alert.addAction(
-                .ok { _ in
-                    continuation.resume(returning: alert.textFields?.first?.text ?? "")
+                .ok { [weak alert] _ in
+                    continuation.resume(returning: alert?.textFields?.first?.text ?? "")
                 }
             )
             if case .git = request {
