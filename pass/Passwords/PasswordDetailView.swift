@@ -292,41 +292,35 @@ final class PasswordDetailModel {
             await reloadIfFileChanged()
             return
         }
-        if await !commitNextHOTP(of: password, entity: entity) {
-            await catchUpWithChangedFile()
-        }
+        await commitNextHOTP(of: password, entity: entity)
+        await catchUpAfterCommit()
     }
 
-    /// Returns `false` if nothing was written because the store changed the file while the commit waited for it.
-    private func commitNextHOTP(of password: Password, entity: PasswordEntity) async -> Bool {
+    private func commitNextHOTP(of password: Password, entity: PasswordEntity) async {
         let next = Password(name: password.name, path: password.path, plainText: password.plainText)
         let nextCode = next.getNextHotp()
         guard next.changed != 0 else {
-            return true
+            return
         }
         isCommitting = true
         defer { isCommitting = false }
         do {
-            self.entity = try await passwordStore.edit(passwordEntity: entity, password: next, replacing: loadedFile)
+            self.entity = try await passwordStore.edit(passwordEntity: entity, password: next, replacing: loadedFile) { loadedFile = $0 }
             self.password = next
-            loadedFile = fileData()
             rebuild()
             if let nextCode {
                 environment.pasteboard.copy(textToCopy: nextCode)
             }
             progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
         } catch is FileChangedError {
-            return false
+            // Nothing was written; the caller shows the changed password.
         } catch {
-            // The counter may have been written before this failed; the next save must not take it for a change by the store.
-            loadedFile = fileData()
             progressPresenter.flashError(error.localizedDescription)
         }
-        return true
     }
 
-    /// The index may not know yet that the file was deleted.
-    private func catchUpWithChangedFile() async {
+    /// Shows what the store changed while the counter was committed. The index may not know yet that the file was deleted.
+    private func catchUpAfterCommit() async {
         if fileData() == nil, !isCovered {
             isDeleted = true
             navigation.leaveToRoot()
@@ -457,17 +451,16 @@ final class PasswordDetailModel {
         guard let entity else {
             return
         }
-        let isContentChanged = password.isContentChanged
-        let fileBefore = fileData()
+        var isWritten = false
         progressPresenter.show(status: "Saving".localize())
         isCommitting = true
         defer { isCommitting = false }
         do {
-            self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID, replacing: expectedFile)
-            self.password = password
-            if isContentChanged {
-                loadedFile = fileData()
+            self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID, replacing: expectedFile) {
+                loadedFile = $0
+                isWritten = true
             }
+            self.password = password
             rebuild()
             progressPresenter.flashSuccess("Success".localize())
             await refreshLastUpdated()
@@ -475,9 +468,7 @@ final class PasswordDetailModel {
             progressPresenter.dismiss()
             askToOverwrite(with: password)
         } catch {
-            if isContentChanged, fileData() != fileBefore {
-                // The edit was written before it failed; the next save must not take it for a change by the store.
-                loadedFile = fileData()
+            if isWritten {
                 rebuild()
             }
             showSaveFailure(error, of: password, replacing: expectedFile)

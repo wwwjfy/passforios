@@ -452,6 +452,36 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(model.alert?.message, "PasswordDoesNotExist".localize())
     }
 
+    func testNextHOTPThatFailsBeforeWritingShowsWhatThePullBrought() async throws {
+        let model = try await makeModelOfAClone(plainText: "secret\n\(Self.hotp)\n")
+        let remote = "remote\n\(Self.hotp)\n"
+        test.settings.gitSignatureName = "<>"
+
+        try await duringAPull(thatChangesItTo: remote) { await model.copyNextHOTP() }
+
+        XCTAssertEqual(progress.calls.count, 2, "error and dismiss: \(progress.calls)")
+        XCTAssertEqual(test.pasteboard.copied, [])
+        await waitUntil { model.password?.plainText == remote }
+        let untouched = try await decryptAgain(model)
+        XCTAssertEqual(untouched, remote)
+    }
+
+    func testAnEditThatFailsBeforeWritingStillAsksAboutWhatThePullBrought() async throws {
+        let model = try await makeModelOfAClone(plainText: "secret\n")
+        test.settings.gitSignatureName = "<>"
+        try await duringAPull(thatChangesItTo: "remote\n") { await self.saveEdit(of: model, plainText: "mine\n") }
+        XCTAssertEqual(model.alert?.title, "Error".localize())
+        XCTAssertEqual(model.sections.first?.fields.map(\.content), ["secret"])
+
+        model.alert = nil
+        test.settings.gitSignatureName = nil
+        try await model.saveEdited(XCTUnwrap(model.password))
+
+        XCTAssertEqual(model.alert?.title, "Overwrite?".localize())
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "remote\n")
+    }
+
     func testNextHOTPOfAPasswordDeletedMeanwhileLeaves() async throws {
         let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
         await model.decrypt()
