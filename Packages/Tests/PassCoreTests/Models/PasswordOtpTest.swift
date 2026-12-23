@@ -148,4 +148,22 @@ final class PasswordOtpTest: XCTestCase {
         XCTAssertNotNil(password.getNextHotp())
         XCTAssertEqual(password.plainText, "pw\notpauth://hotp/n?algorithm=SHA1&digits=6&representation=numeric&issuer=&counter=1&secret=MZXW6YQ=")
     }
+
+    func testOutOfRangePeriodsGiveNoOtpInsteadOfCrashing() {
+        for period in ["1e-11", "inf", "1e400"] {
+            let fromURL = makePassword("pw", "otpauth://totp/name?secret=\(rfcSecretSha1)&period=\(period)")
+            let fromFields = makePassword("pw", "otp_type: totp", "otp_secret: \(rfcSecretSha1)", "otp_period: \(period)")
+            for password in [fromURL, fromFields] {
+                XCTAssertEqual(password.otpType, .none, period)
+                XCTAssertNil(password.currentOtp, period)
+                XCTAssertNil(password.getOtpStrings(), period)
+            }
+        }
+    }
+
+    func testNextHotpAfterTheLargestCounterWrapsToZero() {
+        let password = makePassword("pw", "otpauth://hotp/n?secret=\(rfcSecretSha1)&counter=18446744073709551615&issuer=")
+        XCTAssertEqual(password.getNextHotp(), "755224")
+        XCTAssertEqual(password.plainText, "pw\notpauth://hotp/n?algorithm=SHA1&digits=6&representation=numeric&issuer=&counter=0&secret=\(rfcSecretSha1)")
+    }
 }

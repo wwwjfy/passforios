@@ -41,10 +41,20 @@ final class OTPGeneratorTest: XCTestCase {
         XCTAssertEqual(totp(sha1Secret, .sha1).successor(), totp(sha1Secret, .sha1))
     }
 
+    func testHotpSuccessorOfTheLargestCounterWrapsToZero() {
+        let generator = OTPGenerator(factor: .counter(.max), secret: sha1Secret, algorithm: .sha1, digits: 6)!
+        XCTAssertEqual(generator.successor().factor, .counter(0))
+        XCTAssertEqual(generator.successor().password(at: Date()), "755224")
+    }
+
     func testValidation() {
         XCTAssertNil(OTPGenerator(factor: .timer(period: 0), secret: sha1Secret, algorithm: .sha1, digits: 6))
         XCTAssertNil(OTPGenerator(factor: .timer(period: -1), secret: sha1Secret, algorithm: .sha1, digits: 6))
         XCTAssertNil(OTPGenerator(factor: .timer(period: .nan), secret: sha1Secret, algorithm: .sha1, digits: 6))
+        for period in [0.5, 1e-11, .infinity, Double("1e400")!, 5e9] {
+            XCTAssertNil(OTPGenerator(factor: .timer(period: period), secret: sha1Secret, algorithm: .sha1, digits: 6), "\(period)")
+        }
+        XCTAssertNotNil(OTPGenerator(factor: .timer(period: 1), secret: sha1Secret, algorithm: .sha1, digits: 6))
         XCTAssertNil(OTPGenerator(factor: .counter(0), secret: sha1Secret, algorithm: .sha1, digits: 5))
         XCTAssertNil(OTPGenerator(factor: .counter(0), secret: sha1Secret, algorithm: .sha1, digits: 9))
         XCTAssertNil(OTPGenerator(factor: .counter(0), secret: sha1Secret, algorithm: .sha1, digits: 6, representation: .steamguard))

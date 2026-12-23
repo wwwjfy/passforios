@@ -30,9 +30,12 @@ struct OTPGenerator: Equatable {
     let digits: Int
     let representation: Representation
 
-    /// Fails for a non-positive period, or digits outside 6...8 (numeric) / other than 5 (Steam Guard).
+    /// Periods whose codes and remaining seconds fit the integer types they are converted to.
+    static let validPeriods: ClosedRange<TimeInterval> = 1 ... TimeInterval(UInt32.max)
+
+    /// Fails for a period outside `validPeriods`, or digits outside 6...8 (numeric) / other than 5 (Steam Guard).
     init?(factor: Factor, secret: Data, algorithm: Algorithm, digits: Int, representation: Representation = .numeric) {
-        if case let .timer(period) = factor, !(period > 0) {
+        if case let .timer(period) = factor, !Self.validPeriods.contains(period) {
             return nil
         }
         switch (representation, digits) {
@@ -68,7 +71,7 @@ struct OTPGenerator: Equatable {
         guard case let .counter(value) = factor else {
             return self
         }
-        return Self(factor: .counter(value + 1), secret: secret, algorithm: algorithm, digits: digits, representation: representation)!
+        return Self(factor: .counter(value &+ 1), secret: secret, algorithm: algorithm, digits: digits, representation: representation)!
     }
 
     private func truncatedHash(counter: UInt64) -> UInt32 {
