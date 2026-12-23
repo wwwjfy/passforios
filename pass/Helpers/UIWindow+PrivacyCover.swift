@@ -17,7 +17,7 @@ extension UIWindow {
         // Display a blur effect view
         let blurEffect = UIBlurEffect(style: UIBlurEffect.Style.light)
         let blurEffectView = UIVisualEffectView(effect: blurEffect)
-        blurEffectView.frame = frame
+        blurEffectView.frame = bounds
         blurEffectView.tag = ViewTag.blur.rawValue
         blurEffectView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(blurEffectView)
@@ -30,7 +30,8 @@ extension UIWindow {
         let appIconView = UIImageView(image: appIcon)
         appIconView.layer.cornerRadius = (appIcon?.size.height)! / 5
         appIconView.layer.masksToBounds = true
-        appIconView.center = center
+        appIconView.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        appIconView.autoresizingMask = [.flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin]
         appIconView.tag = ViewTag.appicon.rawValue
         addSubview(appIconView)
     }
