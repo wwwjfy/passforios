@@ -41,7 +41,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         )
     }()
 
-    private lazy var startupErrorPresenter = VisiblePresenter(host: self)
+    private lazy var visiblePresenter = VisiblePresenter(host: self)
 
     private lazy var passwordsTableEntries = environment.passwordStore.fetchPasswordEntityCoreData(withDir: false)
         .map(PasswordTableEntry.init)
@@ -59,7 +59,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        startupErrorPresenter.hostDidAppear()
+        visiblePresenter.hostDidAppear()
     }
 
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
@@ -98,18 +98,21 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
             showStartupError(error)
             return
         }
-        passcodelock.presentPasscodeLockIfNeeded(self) {
-            self.view.isHidden = true
-        } after: { [unowned self] in
+        let provideCredentials = { [unowned self] in
             credentialProvider.credentials(for: credentialIdentity, allowsUserInteraction: true)
         }
+        guard environment.passcodeLock.hasPasscode else {
+            visiblePresenter.whenVisible(provideCredentials)
+            return
+        }
+        passcodelock.presentPasscodeLockIfNeeded(self, before: { self.view.isHidden = true }, after: provideCredentials)
     }
 
     private func showStartupError(_ error: AppError) {
         let alert = UIAlertController.showErrorAlert(title: "Error".localize(), message: error.localizedDescription) { [unowned self] _ in
             extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.failed.rawValue))
         }
-        startupErrorPresenter.present(alert)
+        visiblePresenter.present(alert)
     }
 
     @objc

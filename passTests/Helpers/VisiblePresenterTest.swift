@@ -53,6 +53,32 @@ final class VisiblePresenterTest: XCTestCase {
         XCTAssertNil(host.presentedViewController)
     }
 
+    func testWorkBeforeTheViewAppearsRunsOnceWhenItAppears() throws {
+        let host = UIViewController()
+        let presenter = VisiblePresenter(host: host)
+        var runs = 0
+
+        presenter.whenVisible { runs += 1 }
+        presenter.hostDidAppear()
+        XCTAssertEqual(runs, 0)
+
+        try show(host)
+        presenter.hostDidAppear()
+        presenter.hostDidAppear()
+
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testWorkRunsAtOnceOnAVisibleHost() throws {
+        let host = UIViewController()
+        try show(host)
+        var runs = 0
+
+        VisiblePresenter(host: host).whenVisible { runs += 1 }
+
+        XCTAssertEqual(runs, 1)
+    }
+
     private func show(_ host: UIViewController) throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
