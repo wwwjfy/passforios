@@ -53,6 +53,7 @@
 		6884EBB2E433087BFCE6102F /* SyncRepositoryIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4FBDF3A58296422B705E55A /* SyncRepositoryIntent.swift */; };
 		6FDE8E9D9AC61E7D82A6D0D5 /* CredentialProviderTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5356807AA39F8A70E1E05EBB /* CredentialProviderTest.swift */; };
 		7AAA830F5E6A294261100ECC /* PasswordEntryFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 191C1BF53C88198568C3A5F7 /* PasswordEntryFactory.swift */; };
+		7C9BEDA87A9B9EE8CB4B8024 /* NotificationCenterDispatcherTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 719F1786C26897A81E473A2F /* NotificationCenterDispatcherTest.swift */; };
 		7D33A4B189473B6D268EF203 /* GeneralSettingsModelTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6C4CAD7D20846EA7D3AC6B /* GeneralSettingsModelTest.swift */; };
 		7E692B0FD55682BF9C160761 /* GlobalsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E44C59763C9551E38D3A621 /* GlobalsTest.swift */; };
 		82C715744AFE68A8A24E468E /* GitSignatureModelTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D0FC61D17BA4ACC61C2C47C /* GitSignatureModelTest.swift */; };
@@ -185,6 +186,7 @@
 		6106A1228E4AD617DDC7CA59 /* ProgressHUDTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressHUDTest.swift; sourceTree = "<group>"; };
 		67BB1D7A5431D2BA10E948B1 /* PasswordListModelTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordListModelTest.swift; sourceTree = "<group>"; };
 		6FE0E7710A8CEBDC51CFD959 /* PasswordsCoordinatorTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordsCoordinatorTest.swift; sourceTree = "<group>"; };
+		719F1786C26897A81E473A2F /* NotificationCenterDispatcherTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationCenterDispatcherTest.swift; sourceTree = "<group>"; };
 		753F7ED131D2AFA8F54AAC72 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		79BBD2A01CBB47CC08FE1223 /* SettingsRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsRows.swift; sourceTree = "<group>"; };
 		7FA7C4DA88AB754A977B121A /* TestEnvironment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TestEnvironment.swift; sourceTree = "<group>"; };
@@ -388,6 +390,7 @@
 				4E04AB94ADD6930ED44089EB /* PasswordDetailModelTest.swift */,
 				56AE24093661C6FC69051267 /* PasswordEditorModelTest.swift */,
 				E5C9CA51097D060513870617 /* MainTabBarControllerTest.swift */,
+				719F1786C26897A81E473A2F /* NotificationCenterDispatcherTest.swift */,
 			);
 			name = Helpers;
 			path = Helpers;
@@ -917,6 +920,7 @@
 				345A523AAFC9D2628DBC6F74 /* PasswordDetailModelTest.swift in Sources */,
 				446C8110139B987E68B6C9B0 /* PasswordEditorModelTest.swift in Sources */,
 				54D9D55E29100672186F4834 /* MainTabBarControllerTest.swift in Sources */,
+				7C9BEDA87A9B9EE8CB4B8024 /* NotificationCenterDispatcherTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

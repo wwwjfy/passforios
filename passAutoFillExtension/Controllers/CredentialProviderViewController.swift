@@ -33,7 +33,9 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
             viewController: self,
             extensionContext: extensionContext,
             decrypt: { [environment] in decryptPassword(in: $0, with: $1, environment: environment, completion: $2) },
-            afterDecryption: NotificationCenterDispatcher.showOTPNotification
+            afterDecryption: { [environment] in
+                NotificationCenterDispatcher.showOTPNotification(password: $0, settings: environment.settings, pasteboard: environment.pasteboard)
+            }
         )
     }()
 

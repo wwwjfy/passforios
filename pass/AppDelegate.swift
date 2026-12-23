@@ -15,8 +15,9 @@ import UIKit
 class AppDelegate: UIResponder, UIApplicationDelegate {
     /// The composition root of the app. Built on first use, so a startup error (`Globals.startupError`) never opens the
     /// store.
-    private(set) lazy var environment = AppEnvironment.makeLive(pasteboard: SecurePasteboard())
-    private let notificationCenterDispatcher = NotificationCenterDispatcher()
+    private(set) lazy var environment = AppEnvironment.makeLive(pasteboard: pasteboard)
+    private let pasteboard = SecurePasteboard()
+    private lazy var notificationCenterDispatcher = NotificationCenterDispatcher(pasteboard: pasteboard)
 
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = notificationCenterDispatcher

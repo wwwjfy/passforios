@@ -41,7 +41,7 @@ class CredentialProvider {
     private let extensionContext: CredentialRequestCompleting
     private let identityStore: CredentialIdentityStoring
     private let decrypt: PasswordDecrypting
-    private let afterDecryption: (Password) -> Void
+    private let afterDecryption: @MainActor (Password) -> Void
 
     var identifier: ASCredentialServiceIdentifier?
 
@@ -50,7 +50,7 @@ class CredentialProvider {
         extensionContext: CredentialRequestCompleting,
         identityStore: CredentialIdentityStoring = SystemCredentialIdentityStore(),
         decrypt: @escaping PasswordDecrypting,
-        afterDecryption: @escaping (Password) -> Void
+        afterDecryption: @escaping @MainActor (Password) -> Void
     ) {
         self.viewController = viewController
         self.extensionContext = extensionContext
