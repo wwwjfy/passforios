@@ -105,7 +105,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
             visiblePresenter.whenVisible(provideCredentials)
             return
         }
-        passcodelock.presentPasscodeLockIfNeeded(self, before: { self.view.isHidden = true }, after: provideCredentials)
+        view.isHidden = true
+        passcodelock.presentPasscodeLock(self) { [unowned self] in
+            view.isHidden = false
+            provideCredentials()
+        }
     }
 
     private func showStartupError(_ error: AppError) {

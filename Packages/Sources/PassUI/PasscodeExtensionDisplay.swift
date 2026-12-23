@@ -30,10 +30,27 @@ public class PasscodeExtensionDisplay {
         if passcodeLock.hasPasscode {
             before?()
             passcodeLockVC.successCallback = after
-            passcodeLockVC.modalPresentationStyle = .fullScreen
-            sender.parent?.present(passcodeLockVC, animated: false)
+            presentPasscodeLock(from: sender)
         } else {
             after?()
         }
+    }
+
+    /// Presents the passcode lock and runs `work` once, after a successful unlock and once the lock is off the screen, so
+    /// that `work` can present on `sender`.
+    public func presentPasscodeLock(_ sender: UIViewController, afterDismissal work: @escaping () -> Void) {
+        passcodeLockVC.successCallback = { [weak passcodeLockVC] in
+            passcodeLockVC?.successCallback = nil
+            passcodeLockVC?.dismissCompletionCallback = {
+                passcodeLockVC?.dismissCompletionCallback = nil
+                work()
+            }
+        }
+        presentPasscodeLock(from: sender)
+    }
+
+    private func presentPasscodeLock(from sender: UIViewController) {
+        passcodeLockVC.modalPresentationStyle = .fullScreen
+        sender.parent?.present(passcodeLockVC, animated: false)
     }
 }

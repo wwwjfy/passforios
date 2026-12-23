@@ -14,6 +14,7 @@
 		1FEB4DF6BF675E4FEF692D6B /* SettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB09717B443764D6FA3D9CB0 /* SettingsCoordinator.swift */; };
 		21901B863247E5040426138D /* TestModeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0587C24F0712AFC283C5DF /* TestModeApp.swift */; };
 		26D02A889A80D440BC12AEA6 /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574D6DEEEDA94C9F88A355D8 /* SmokeTests.swift */; };
+		26FE5ADB93CF63984818134E /* PasscodeExtensionDisplayTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFED5949DEFD7FCFFC23BEE3 /* PasscodeExtensionDisplayTest.swift */; };
 		2AAA18BF141D4716CEB5342A /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = BE518B847A091CCC2FA5E34A /* PassUI */; };
 		2BBB67F613C1272C47953D12 /* SyncRepositoryIntentTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF873ECF9A866DF44534515 /* SyncRepositoryIntentTest.swift */; };
 		2C7ADD62822BDAA3B48486B7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 753F7ED131D2AFA8F54AAC72 /* SettingsView.swift */; };
@@ -224,6 +225,7 @@
 		A7C2651D418B86BDF42369E9 /* FileSharingKeyImporters.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FileSharingKeyImporters.swift; sourceTree = "<group>"; };
 		AAF873ECF9A866DF44534515 /* SyncRepositoryIntentTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncRepositoryIntentTest.swift; sourceTree = "<group>"; };
 		AB0587C24F0712AFC283C5DF /* TestModeApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TestModeApp.swift; sourceTree = "<group>"; };
+		AFED5949DEFD7FCFFC23BEE3 /* PasscodeExtensionDisplayTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasscodeExtensionDisplayTest.swift; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA02 /* UIWindow+PrivacyCover.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIWindow+PrivacyCover.swift"; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA04 /* SearchShortcut.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchShortcut.swift; sourceTree = "<group>"; };
 		B7A1C0DE2F0000010000AA06 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -400,6 +402,7 @@
 				067A29D7766ED9802C1AC431 /* VisiblePresenterTest.swift */,
 				D7F349E17E13EA646245CB8A /* PasswordDecryptorTest.swift */,
 				6CBDD56ABB620D9DE4EFDEC6 /* ExpiringPasteboardTest.swift */,
+				AFED5949DEFD7FCFFC23BEE3 /* PasscodeExtensionDisplayTest.swift */,
 			);
 			name = Helpers;
 			path = Helpers;
@@ -934,6 +937,7 @@
 				CD0DA4461E4673CFFD37B535 /* VisiblePresenterTest.swift in Sources */,
 				CA9582287B1D2F07DBD3FCF8 /* PasswordDecryptorTest.swift in Sources */,
 				CDE65AA8A4EE489267DA79CA /* ExpiringPasteboardTest.swift in Sources */,
+				26FE5ADB93CF63984818134E /* PasscodeExtensionDisplayTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
