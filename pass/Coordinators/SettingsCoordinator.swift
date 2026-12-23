@@ -32,11 +32,11 @@ final class SettingsCoordinator: NSObject {
         case aboutRepository, commitLogs, openSourceComponents, specialThanks
     }
 
-    let splitViewController: UISplitViewController
+    let splitViewController: SettingsSplitViewController
     private let environment: AppEnvironment
     var progressPresenter: ProgressPresenting = ProgressHUD.shared
 
-    init(splitViewController: UISplitViewController, environment: AppEnvironment) {
+    init(splitViewController: SettingsSplitViewController, environment: AppEnvironment) {
         self.splitViewController = splitViewController
         self.environment = environment
         super.init()
@@ -290,6 +290,7 @@ final class SettingsCoordinator: NSObject {
     private func showDetail(_ viewController: UIViewController) {
         let container = UINavigationController(rootViewController: viewController)
         let list = navigationController?.viewControllers.first
+        splitViewController.openedDetail = container
         list?.showDetailViewController(container, sender: list)
     }
 
@@ -313,6 +314,7 @@ final class SettingsCoordinator: NSObject {
             navigationController?.popToRootViewController(animated: true)
         } else {
             showGeneralSettings()
+            splitViewController.openedDetail = nil
         }
     }
 

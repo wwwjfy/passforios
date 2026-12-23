@@ -193,6 +193,49 @@ final class SettingsCoordinatorTest: XCTestCase {
         XCTAssertTrue(descendants(of: coordinator.splitViewController).allSatisfy { !($0 is UIHostingController<AdvancedSettingsView>) })
     }
 
+    func testTheOpenedDetailStaysWhenTheWidthBecomesCompactAndRegularAgain() throws {
+        let coordinator = try makeCoordinator(regularWidth: true)
+        coordinator.showAdvancedSettings()
+        settle(coordinator)
+        let advanced = try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
+
+        resize(coordinator, to: .compact)
+        XCTAssertTrue(coordinator.splitViewController.isCollapsed)
+        XCTAssertTrue(advanced.viewIfLoaded?.window != nil)
+
+        resize(coordinator, to: .regular)
+        XCTAssertFalse(coordinator.splitViewController.isCollapsed)
+        XCTAssertTrue(advanced.viewIfLoaded?.window != nil)
+        XCTAssertEqual(coordinator.navigationController?.viewControllers.count, 1)
+    }
+
+    func testAScreenOpenedFromTheDefaultDetailStaysInCompactWidth() throws {
+        let coordinator = try makeCoordinator(regularWidth: true)
+        let general = try assertShows(UIHostingController<GeneralSettingsView>.self, coordinator)
+        coordinator.show(.aboutRepository, from: general)
+        settle(coordinator)
+
+        resize(coordinator, to: .compact)
+
+        let aboutRepository = try assertShows(UIHostingController<AboutRepositoryView>.self, coordinator)
+        XCTAssertTrue(aboutRepository.viewIfLoaded?.window != nil)
+    }
+
+    func testTheDefaultDetailGivesWayToTheListInCompactWidth() throws {
+        let coordinator = try makeCoordinator(regularWidth: true)
+        resize(coordinator, to: .compact)
+        XCTAssertEqual(coordinator.navigationController?.viewControllers.count, 1)
+
+        resize(coordinator, to: .regular)
+        coordinator.showAdvancedSettings()
+        settle(coordinator)
+        let advanced = try assertShows(UIHostingController<AdvancedSettingsView>.self, coordinator)
+        advanced.rootView.model.onStoreReset?()
+        settle(coordinator)
+        resize(coordinator, to: .compact)
+        XCTAssertEqual(coordinator.navigationController?.viewControllers.count, 1)
+    }
+
     func testSavingTheGitSignatureReturnsToAdvanced() throws {
         let (name, email) = (Defaults.gitSignatureName, Defaults.gitSignatureEmail)
         defer {
@@ -323,6 +366,13 @@ final class SettingsCoordinatorTest: XCTestCase {
         window.layoutIfNeeded()
         coordinator.start()
         return coordinator
+    }
+
+    private func resize(_ coordinator: SettingsCoordinator, to sizeClass: UIUserInterfaceSizeClass) {
+        window?.rootViewController?.traitOverrides.horizontalSizeClass = sizeClass
+        window?.layoutIfNeeded()
+        waitUntil { coordinator.splitViewController.isCollapsed == (sizeClass == .compact) }
+        settle(coordinator)
     }
 
     private func presentedLock(_ coordinator: SettingsCoordinator) throws -> PasscodeLockViewController {
