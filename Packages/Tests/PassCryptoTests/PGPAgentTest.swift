@@ -35,13 +35,15 @@ final class PGPAgentTest: XCTestCase {
 
     private struct KeyStoreError: Error {}
 
-    /// Fails to store `failingKey`; everything else goes to `store`.
+    /// Fails to store `failingKey` and to read `unreadableKey`; everything else goes to `store`.
     private final class FailingKeyStore: KeyStore {
         let store = InMemoryAppKeychain()
         let failingKey: String
+        let unreadableKey: String?
 
-        init(failingKey: String) {
+        init(failingKey: String, unreadableKey: String? = nil) {
             self.failingKey = failingKey
+            self.unreadableKey = unreadableKey
         }
 
         func add(string: String?, for key: String) throws {
@@ -52,7 +54,7 @@ final class PGPAgentTest: XCTestCase {
         }
 
         func contains(key: String) -> Bool { store.contains(key: key) }
-        func get(for key: String) -> String? { store.get(for: key) }
+        func get(for key: String) -> String? { key == unreadableKey ? nil : store.get(for: key) }
         func removeContent(for key: String) { store.removeContent(for: key) }
         func removeAllContent() { store.removeAllContent() }
         func removeAllContent(withPrefix prefix: String) { store.removeAllContent(withPrefix: prefix) }
@@ -302,6 +304,35 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(keyStore.get(for: PGPKey.PUBLIC.getKeychainKey()), RSA2048.publicKey)
         XCTAssertEqual(keyStore.get(for: PGPKey.PRIVATE.getKeychainKey()), RSA2048.privateKey)
         XCTAssertEqual(keyStore.get(for: passphraseKey), RSA2048.passphrase)
+    }
+
+    func testImportKeysKeepsUnreadablePublicKeyItemWhenPrivateKeyCannotBeStored() async {
+        let keyStore = FailingKeyStore(failingKey: PGPKey.PRIVATE.getKeychainKey(), unreadableKey: PGPKey.PUBLIC.getKeychainKey())
+        keyStore.store.add(string: RSA2048.publicKey, for: PGPKey.PUBLIC.getKeychainKey())
+        keyStore.store.add(string: RSA2048.privateKey, for: PGPKey.PRIVATE.getKeychainKey())
+        let pgpAgent = PGPAgent(keyStore: keyStore, settings: settings)
+
+        await assertThrowsError {
+            try await pgpAgent.importKeys(publicArmoredKey: ED25519.publicKey, privateArmoredKey: ED25519.privateKey)
+        } check: {
+            XCTAssert($0 is KeyStoreError)
+        }
+
+        XCTAssertEqual(keyStore.store.get(for: PGPKey.PUBLIC.getKeychainKey()), ED25519.publicKey)
+        XCTAssertEqual(keyStore.store.get(for: PGPKey.PRIVATE.getKeychainKey()), RSA2048.privateKey)
+    }
+
+    func testImportKeysRemovesNewPublicKeyWhenNoneWasStoredAndPrivateKeyCannotBeStored() async {
+        let keyStore = FailingKeyStore(failingKey: PGPKey.PRIVATE.getKeychainKey())
+        let pgpAgent = PGPAgent(keyStore: keyStore, settings: settings)
+
+        await assertThrowsError {
+            try await pgpAgent.importKeys(publicArmoredKey: ED25519.publicKey, privateArmoredKey: ED25519.privateKey)
+        } check: {
+            XCTAssert($0 is KeyStoreError)
+        }
+
+        XCTAssertFalse(keyStore.contains(key: PGPKey.PUBLIC.getKeychainKey()))
     }
 
     func testImportKeysWithEmptyPrivateKey() async throws {

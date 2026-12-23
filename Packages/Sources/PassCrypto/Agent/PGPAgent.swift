@@ -48,14 +48,18 @@ public actor PGPAgent {
         self.pgpInterface = pgpInterface
     }
 
-    /// Puts the previous public key back if the private key cannot be stored.
+    /// Puts the previous public key back if the private key cannot be stored. A previous key that exists but cannot be read
+    /// is left replaced rather than deleted.
     private func storeKeys(publicArmoredKey: String, privateArmoredKey: String) throws {
         let previousPublicKey = keyStore.get(for: PGPKey.PUBLIC.getKeychainKey())
+        let canRestorePublicKey = previousPublicKey != nil || !keyStore.contains(key: PGPKey.PUBLIC.getKeychainKey())
         try keyStore.add(string: publicArmoredKey, for: PGPKey.PUBLIC.getKeychainKey())
         do {
             try keyStore.add(string: privateArmoredKey, for: PGPKey.PRIVATE.getKeychainKey())
         } catch {
-            try? keyStore.add(string: previousPublicKey, for: PGPKey.PUBLIC.getKeychainKey())
+            if canRestorePublicKey {
+                try? keyStore.add(string: previousPublicKey, for: PGPKey.PUBLIC.getKeychainKey())
+            }
             throw error
         }
     }
