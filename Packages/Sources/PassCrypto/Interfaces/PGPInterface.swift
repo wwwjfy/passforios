@@ -21,7 +21,8 @@ public protocol PGPInterface {
 
     var shortKeyID: [String] { get }
 
-    /// Whether the private text is blank or consists of complete armored blocks that hold private keys only.
+    /// Whether the private text is blank or consists of complete armored blocks that hold at least one
+    /// private key. Public keys in the private text are ignored.
     var hasWellFormedPrivateKeys: Bool { get }
 }
 

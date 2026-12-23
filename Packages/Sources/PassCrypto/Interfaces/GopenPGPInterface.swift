@@ -30,9 +30,6 @@ struct GopenPGPInterface: PGPInterface {
 
     init(publicArmoredKey: String, privateArmoredKey: String) throws {
         let privateBlocks = extractKeysFromArmored(str: privateArmoredKey)
-        if !privateArmoredKey.trimmed.isEmpty {
-            self.hasWellFormedPrivateKeys = !privateBlocks.isEmpty && Self.hasOnlyCompleteBlocks(privateArmoredKey)
-        }
 
         for block in extractKeysFromArmored(str: publicArmoredKey) {
             let keys = try Self.readKeys(from: block, privateBlocks: privateBlocks)
@@ -45,11 +42,12 @@ struct GopenPGPInterface: PGPInterface {
         for block in privateBlocks {
             let keys = try Self.readKeys(from: block)
             self.usesAllKeys = usesAllKeys || keys.count > 1
-            for key in keys {
+            for key in keys where key.isPrivate() {
                 Self.add(key, to: &privateKeys)
             }
         }
-        self.hasWellFormedPrivateKeys = hasWellFormedPrivateKeys && privateKeys.allSatisfy { $0.key.isPrivate() }
+        self.hasWellFormedPrivateKeys = privateArmoredKey.trimmed.isEmpty
+            || (Self.hasOnlyCompleteBlocks(privateArmoredKey) && !privateKeys.isEmpty)
     }
 
     private static func add(_ key: CryptoKey, to entries: inout [KeyEntry]) {

@@ -331,6 +331,33 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(decrypted, testData)
     }
 
+    func testImportKeysWithOtherPublicKeysInPrivateText() async throws {
+        let privateTexts = [
+            ED25519.privateKey + "\n" + RSA2048.publicKey,
+            ED25519.privateKey + "\n" + ED25519.publicKey,
+        ]
+
+        for privateText in privateTexts {
+            try await pgpAgent.importKeys(publicArmoredKey: ED25519.publicKey, privateArmoredKey: privateText)
+
+            XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), privateText)
+            let decrypted = try await basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint)
+            XCTAssertEqual(decrypted, testData)
+        }
+    }
+
+    func testImportPublicKeyOnlyDoesNotRecheckStoredPrivateText() async throws {
+        let storedPrivateText = ED25519.privateKey + "\n" + ED25519.privateKey.prefix(300)
+        try importKeys(RSA2048.publicKey, storedPrivateText)
+
+        try await pgpAgent.importKeys(publicArmoredKey: ED25519.publicKey, privateArmoredKey: nil)
+
+        XCTAssertEqual(keychain.get(for: PGPKey.PUBLIC.getKeychainKey()), ED25519.publicKey)
+        XCTAssertEqual(keychain.get(for: PGPKey.PRIVATE.getKeychainKey()), storedPrivateText)
+        let decrypted = try await basicEncryptDecrypt(using: pgpAgent, keyID: ED25519.fingerprint)
+        XCTAssertEqual(decrypted, testData)
+    }
+
     func testImportKeysWithoutPrivateKeyKeepsStoredPrivateKey() async throws {
         try importKeys(ED25519.publicKey, ED25519.privateKey)
 
