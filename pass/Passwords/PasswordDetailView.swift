@@ -419,6 +419,7 @@ final class PasswordDetailModel {
             return
         }
         let isContentChanged = password.isContentChanged
+        let fileBefore = fileData()
         progressPresenter.show(status: "Saving".localize())
         isCommitting = true
         defer { isCommitting = false }
@@ -431,17 +432,22 @@ final class PasswordDetailModel {
             rebuild()
             progressPresenter.flashSuccess("Success".localize())
             await refreshLastUpdated()
-        } catch let error as AppError {
-            progressPresenter.dismiss()
-            if case .pgpPublicKeyNotFound = error {
-                offerKeyChoice(title: "Cannot Edit Password", message: error.localizedDescription) { [weak self] keyID in
-                    await self?.save(password, keyID: keyID)
-                }
-            } else {
-                alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok()])
-            }
         } catch {
-            progressPresenter.dismiss()
+            if isContentChanged, fileData() != fileBefore {
+                // The edit was written before it failed; the next save must not take it for a change by the store.
+                loadedFile = fileData()
+            }
+            showSaveFailure(error, of: password)
+        }
+    }
+
+    private func showSaveFailure(_ error: Error, of password: Password) {
+        progressPresenter.dismiss()
+        if case AppError.pgpPublicKeyNotFound = error {
+            offerKeyChoice(title: "Cannot Edit Password", message: error.localizedDescription) { [weak self] keyID in
+                await self?.save(password, keyID: keyID)
+            }
+        } else {
             alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok()])
         }
     }

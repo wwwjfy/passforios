@@ -574,6 +574,60 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertNil(model.alert)
     }
 
+    func testSavingAgainAfterAFailedCommitDoesNotAskAboutTheOwnChange() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n")
+        let lock = test.repositoryURL.appendingPathComponent(".git/index.lock")
+        try Data().write(to: lock)
+        await model.saveEdited(password)
+        XCTAssertEqual(model.alert?.title, "Error".localize())
+
+        model.alert = nil
+        try FileManager.default.removeItem(at: lock)
+        await model.saveEdited(password)
+
+        XCTAssertNil(model.alert)
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "mine\n")
+    }
+
+    func testSavingAgainAfterAFailedMoveDoesNotAskAboutTheOwnChange() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "gitlab", path: "blocked/gitlab.gpg", plainText: "mine\n")
+        let blocker = test.repositoryURL.appendingPathComponent("blocked")
+        try Data().write(to: blocker)
+        await model.saveEdited(password)
+        XCTAssertEqual(model.alert?.title, "Error".localize())
+
+        model.alert = nil
+        try FileManager.default.removeItem(at: blocker)
+        await model.saveEdited(password)
+
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(model.entity?.path, "blocked/gitlab.gpg")
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "mine\n")
+    }
+
+    func testAFailedEditThatWroteNothingStillAsksAboutTheStoresChange() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        _ = try await test.environment.passwordStore.add(password: Password(name: "gitlab", path: "gitlab.gpg", plainText: "other\n"))
+        try await editWhileTheStoreChanges(model, name: "gitlab", plainText: "mine\n")
+        let question = try XCTUnwrap(model.alert)
+        model.alert = nil
+        question.actions[1].perform()
+        await waitUntil { model.alert?.title == "Error".localize() }
+
+        model.alert = nil
+        try await model.saveEdited(XCTUnwrap(model.password))
+
+        XCTAssertEqual(model.alert?.title, "Overwrite?".localize())
+    }
+
     func testOwnCommitsDoNotReloadOrLeave() async throws {
         let model = try await makeModel(plainText: "secret\n")
         await model.decrypt()
