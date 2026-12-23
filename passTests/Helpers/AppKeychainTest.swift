@@ -7,8 +7,8 @@
 //
 
 import PassServices
-import PassStorage
 import XCTest
+@testable import PassStorage
 
 final class AppKeychainTest: XCTestCase {
     private let keychain = AppKeychain()
@@ -142,23 +142,17 @@ final class AppKeychainTest: XCTestCase {
     }
 
     func testRemoveAllContentKeepsItemsOfOtherServices() throws {
-        let otherService = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "test.AppKeychainTest.otherService",
-            kSecAttrAccessGroup as String: Self.accessGroup,
-            kSecAttrAccount as String: key("other"),
-        ] as [String: Any]
-        SecItemDelete(otherService as CFDictionary)
-        var otherItem = otherService
-        otherItem[kSecValueData as String] = Data("other".utf8)
-        XCTAssertEqual(SecItemAdd(otherItem as CFDictionary, nil), errSecSuccess)
-        defer { SecItemDelete(otherService as CFDictionary) }
-        try keychain.add(string: "value", for: key("removeAll"))
+        let testServiceKeychain = AppKeychain(service: "test.AppKeychainTest.service")
+        defer { testServiceKeychain.removeAllContent() }
+        try keychain.add(string: "app", for: key("otherService"))
+        try testServiceKeychain.add(string: "1", for: key("removeAll.one"))
+        try testServiceKeychain.add(string: "2", for: key("removeAll.two"))
 
-        keychain.removeAllContent()
+        testServiceKeychain.removeAllContent()
 
-        XCTAssertFalse(keychain.contains(key: key("removeAll")))
-        XCTAssertEqual(SecItemCopyMatching(otherService as CFDictionary, nil), errSecSuccess)
+        XCTAssertFalse(testServiceKeychain.contains(key: key("removeAll.one")))
+        XCTAssertFalse(testServiceKeychain.contains(key: key("removeAll.two")))
+        XCTAssertEqual(keychain.get(for: key("otherService")), "app")
     }
 
     // MARK: - Helpers

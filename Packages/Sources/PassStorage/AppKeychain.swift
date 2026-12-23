@@ -16,10 +16,17 @@ import Synchronization
 /// `.accessibility(.whenUnlockedThisDeviceOnly)`, `.synchronizable(false)`) so that items stored by earlier versions
 /// stay readable. Lookups match any `kSecAttrSynchronizable` value, as KeychainAccess did.
 public final class AppKeychain: KeyStore {
-    private let service = Globals.bundleIdentifier
+    private let service: String
     private let accessGroup = Globals.groupIdentifier
 
-    public init() {}
+    public convenience init() {
+        self.init(service: Globals.bundleIdentifier)
+    }
+
+    /// For tests that must not touch the app's items.
+    init(service: String) {
+        self.service = service
+    }
 
     public func add(string: String?, for key: String) throws {
         guard let string else {
