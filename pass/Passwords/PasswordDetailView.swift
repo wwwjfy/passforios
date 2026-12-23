@@ -645,6 +645,9 @@ private struct PasswordFieldRow: View {
                     Task { await model.copyNextHOTP() }
                 } label: {
                     Image(.refresh)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                 }
                 .accessibilityLabel("NextPassword".localize())
             }

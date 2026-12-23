@@ -77,6 +77,15 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["Copy"].exists)
     }
 
+    func testNextHOTPIconHasTheFixedSize() {
+        entry("email").tap()
+        entry("hotp").tap()
+        let next = app.buttons["Next Password"].firstMatch
+        next.waitToExist()
+        XCTAssertEqual(next.frame.width, 20, accuracy: 0.5)
+        XCTAssertEqual(next.frame.height, 20, accuracy: 0.5)
+    }
+
     func testOpenPasswordInFolder() {
         entry("email").tap()
         entry("work").tap()
