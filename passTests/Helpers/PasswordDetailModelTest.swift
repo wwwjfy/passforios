@@ -35,7 +35,7 @@ final class PasswordDetailModelTest: XCTestCase {
             return await withCheckedContinuation { pending.append($0) }
         }
 
-        func answer(_ passphrase: String) {
+        func answer(_ passphrase: String?) {
             pending.forEach { $0.resume(returning: passphrase) }
             pending = []
         }
@@ -287,6 +287,73 @@ final class PasswordDetailModelTest: XCTestCase {
         await model.saveEdited(password)
 
         XCTAssertEqual(model.alert?.title, "Overwrite?".localize())
+    }
+
+    func testNextHOTPOnAStaleDetailReloadsItAndWritesNothing() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+        let remote = "remote\n\(Self.hotp.replacingOccurrences(of: "counter=1", with: "counter=5"))\n"
+        try await changeInTheStoreUnnoticed(by: model, to: remote)
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(test.pasteboard.copied, [])
+        XCTAssertEqual(progress.calls, [])
+        XCTAssertEqual(model.password?.plainText, remote)
+        let untouched = try await decryptAgain(model)
+        XCTAssertEqual(untouched, remote)
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(test.pasteboard.copied.count, 1)
+        let stored = try await decryptAgain(model)
+        XCTAssertTrue(stored.hasPrefix("remote\n"), stored)
+        XCTAssertTrue(stored.contains("counter=6"), stored)
+    }
+
+    func testNextHOTPWorksAfterTheReloadOfAStaleDetailWasCancelled() async throws {
+        let held = HeldPassphrase()
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n", passphraseProvider: held)
+        try await answer(held, with: "passforios") { await model.decrypt() }
+        let remote = "remote\n\(Self.hotp)\n"
+        try await changeInTheStoreUnnoticed(by: model, to: remote)
+
+        try await answer(held, with: nil) { await model.copyNextHOTP() }
+
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(navigation.leaves, 0)
+        XCTAssertEqual(model.password?.plainText, "secret\n\(Self.hotp)\n")
+
+        try await answer(held, with: "passforios") { await model.copyNextHOTP() }
+
+        XCTAssertEqual(model.password?.plainText, remote)
+        XCTAssertEqual(test.pasteboard.copied, [])
+        XCTAssertEqual(progress.calls, [])
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(test.pasteboard.copied.count, 1)
+        let stored = try await decryptAgain(model)
+        XCTAssertTrue(stored.hasPrefix("remote\n"), stored)
+        XCTAssertTrue(stored.contains("counter=2"), stored)
+    }
+
+    func testNextHOTPOfAPasswordDeletedMeanwhileLeaves() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+        var editor: NSObject? = NSObject()
+        model.editor = editor
+        let store = test.environment.passwordStore
+        try await store.delete(passwordEntity: XCTUnwrap(store.fetchPasswordEntity(with: "github.gpg")))
+        try await Task.sleep(for: .milliseconds(300))
+        editor = nil
+        XCTAssertNil(model.editor)
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(navigation.leavesToRoot, 1)
+        XCTAssertEqual(test.pasteboard.copied, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: test.repositoryURL.appendingPathComponent("github.gpg").path))
     }
 
     func testNextHOTPOfAnotherPasswordShowsAnError() async throws {
@@ -734,6 +801,24 @@ final class PasswordDetailModelTest: XCTestCase {
         let changed = Password(name: "github", path: "github.gpg", plainText: "")
         changed.updatePassword(name: "github", path: "github.gpg", plainText: plainText)
         _ = try await store.edit(passwordEntity: XCTUnwrap(store.fetchPasswordEntity(with: "github.gpg")), password: changed)
+    }
+
+    /// Leaves the detail stale: the reload for the change is dropped.
+    private func changeInTheStoreUnnoticed(by model: PasswordDetailModel, to plainText: String) async throws {
+        let editor = NSObject()
+        model.editor = editor
+        try await changeInTheStore(to: plainText)
+        try await Task.sleep(for: .milliseconds(300))
+        model.editor = nil
+    }
+
+    /// Runs `action` and answers the one passphrase prompt it leads to.
+    private func answer(_ held: HeldPassphrase, with passphrase: String?, during action: @escaping @MainActor () async -> Void) async {
+        let prompts = held.prompts
+        let running = Task { await action() }
+        await waitUntil { held.prompts == prompts + 1 }
+        held.answer(passphrase)
+        await running.value
     }
 
     private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {

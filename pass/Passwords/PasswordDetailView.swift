@@ -279,7 +279,7 @@ final class PasswordDetailModel {
     }
 
     /// Commits the increased counter, then copies the next HOTP; after a failed commit the shown password keeps its
-    /// counter, so no code is skipped or handed out twice.
+    /// counter, so no code is skipped or handed out twice. If the store changed the file meanwhile, only reloads it.
     func copyNextHOTP() async {
         guard !isCommitting else {
             return
@@ -288,12 +288,15 @@ final class PasswordDetailModel {
             alert = ActionAlert(title: "Error".localize(), message: "GetNextPasswordOfNonHotp.".localize(), actions: [.ok()])
             return
         }
+        guard fileData() == loadedFile else {
+            await reloadIfFileChanged()
+            return
+        }
         let next = Password(name: password.name, path: password.path, plainText: password.plainText)
         let nextCode = next.getNextHotp()
         guard next.changed != 0 else {
             return
         }
-        let fileBefore = fileData()
         isCommitting = true
         defer { isCommitting = false }
         do {
@@ -306,10 +309,8 @@ final class PasswordDetailModel {
             }
             progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
         } catch {
-            if fileBefore == loadedFile {
-                // The counter may have been written before this failed; the next save must not take it for a change by the store.
-                loadedFile = fileData()
-            }
+            // The counter may have been written before this failed; the next save must not take it for a change by the store.
+            loadedFile = fileData()
             progressPresenter.flashError(error.localizedDescription)
         }
     }
