@@ -276,6 +276,25 @@ final class GitRepositoryTest: XCTestCase {
         XCTAssertEqual(try contents(of: "changed"), "2")
     }
 
+    func testPullWithFailingCheckoutKeepsTheWorkingTree() throws {
+        try commitAndPush(["changed": "1", "dir/kept": "1"])
+        let other = try cloneOther()
+        try commit(["changed": "2", "dir/added": "2"], to: other, at: otherRepositoryURL)
+        try other.push(pushProgressBlock)
+        let directoryURL = workingRepositoryURL.appendingPathComponent("dir")
+        try fileManager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directoryURL.path)
+        defer { try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directoryURL.path) }
+
+        XCTAssertThrowsError(try repository.pull(transferProgressBlock))
+
+        XCTAssertEqual(try contents(of: "changed"), "1")
+        XCTAssertFalse(fileManager.fileExists(atPath: directoryURL.appendingPathComponent("added").path))
+        XCTAssertEqual(try numberOfChangedFiles(), 0)
+        try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directoryURL.path)
+        try repository.pull(transferProgressBlock)
+        XCTAssertEqual(try contents(of: "dir/added"), "2")
+    }
+
     func testPushOfDivergedBranchFails() throws {
         try commitAndPush(["file": "1"])
         let other = try cloneOther()
