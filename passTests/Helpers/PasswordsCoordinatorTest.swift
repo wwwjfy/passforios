@@ -194,6 +194,94 @@ final class PasswordsCoordinatorTest: XCTestCase {
         XCTAssertEqual(navigationController.viewControllers.count, 2)
     }
 
+    func testSavingAPasswordWhoseFolderWasDeletedTellsThatItCannotBeSaved() async throws {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingTheOnlyPasswordOfAFolder()
+        weak let detail = detailModel(of: navigationController.topViewController)
+        await waitUntil { detail?.password != nil }
+        detail?.edit()
+        await waitUntil { self.editorModel(of: navigationController) != nil }
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        editor.password = "typed"
+
+        try await deleteTheOnlyPassword()
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 3)
+        editor.save()
+
+        await waitUntil { detail?.alert != nil }
+        XCTAssertEqual(detail?.alert?.title, "CannotSave".localize())
+        XCTAssertEqual(detail?.password?.password, "typed")
+        detail?.alert?.actions.first?.perform()
+        await waitUntilRoot(navigationController)
+        withExtendedLifetime(coordinator) {}
+    }
+
+    func testCancellingTheEditFormOfAPasswordWhoseFolderWasDeletedReturnsToTheRoot() async throws {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingTheOnlyPasswordOfAFolder()
+        weak let detail = detailModel(of: navigationController.topViewController)
+        await waitUntil { detail?.password != nil }
+        detail?.edit()
+        await waitUntil { self.editorModel(of: navigationController) != nil }
+
+        try await deleteTheOnlyPassword()
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 3)
+        editorModel(of: navigationController)?.cancel()
+
+        await waitUntilRoot(navigationController)
+        withExtendedLifetime(coordinator) {}
+    }
+
+    func testClosingTheRawTextOfAPasswordWhoseFolderWasDeletedReturnsToTheRoot() async throws {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingTheOnlyPasswordOfAFolder()
+        weak let detail = detailModel(of: navigationController.topViewController)
+        await waitUntil { detail?.password != nil }
+        detail?.showRaw()
+        await waitUntil { navigationController.presentedViewController != nil }
+
+        try await deleteTheOnlyPassword()
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 3)
+        (presentedRoot(of: navigationController) as? UIHostingController<RawPasswordView>)?.rootView.onBack()
+
+        await waitUntilRoot(navigationController)
+        withExtendedLifetime(coordinator) {}
+    }
+
+    func testAddingAPasswordInAFolderThatWasDeletedSavesIt() async throws {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingAFolderWithOnePassword()
+        weak let list = navigationController.topViewController
+        model(of: list)?.navigation.addPassword("email")
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        editor.name = "email/new"
+        editor.password = "typed"
+
+        try await deleteTheOnlyPassword()
+        try await Task.sleep(for: .milliseconds(700))
+        editor.save()
+
+        await waitUntil { self.environment.passwordStore.fetchPasswordEntity(with: "email/new.gpg") != nil }
+        waitUntilDismissed(navigationController)
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 2)
+        XCTAssertEqual(model(of: list)?.groups.flatMap(\.entries).map(\.title), ["new"])
+        withExtendedLifetime(coordinator) {}
+    }
+
+    func testCancellingTheAddFormOfAFolderThatWasDeletedReturnsToTheRoot() async throws {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingAFolderWithOnePassword()
+        model(of: navigationController.topViewController)?.navigation.addPassword("email")
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+
+        try await deleteTheOnlyPassword()
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 2)
+        editor.cancel()
+
+        await waitUntilRoot(navigationController)
+        withExtendedLifetime(coordinator) {}
+    }
+
     func testAddPasswordPresentsTheFormPrefilledWithTheFolder() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
         let list = UIViewController()
@@ -346,6 +434,39 @@ final class PasswordsCoordinatorTest: XCTestCase {
         }
         let coordinator = PasswordsCoordinator(navigationController: navigationController, environment: environment)
         return (coordinator, navigationController)
+    }
+
+    /// Shows `email`, whose only password `work` is in a real repository and can be decrypted without a prompt.
+    private func makeCoordinatorShowingAFolderWithOnePassword() async throws -> (PasswordsCoordinator, UINavigationController) {
+        test.removeRepository()
+        test = TestEnvironment(withRepository: true)
+        test.settings.isShowFolderOn = true
+        test.settings.isRememberPGPPassphraseOn = true
+        try await environment.pgpAgent.importKeys(publicArmoredKey: PGP_RSA2048_PUBLIC_KEY, privateArmoredKey: PGP_RSA2048_PRIVATE_KEY)
+        test.keychain.add(string: "passforios", for: AppKeychain.getPGPKeyPassphraseKey(keyID: ""))
+        let work = try await environment.passwordStore.add(password: Password(name: "work", path: "email/work.gpg", plainText: "secret\n"))
+        let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        coordinator.progressPresenter = RecordingProgressPresenter()
+        try coordinator.showFolder(XCTUnwrap(work?.parent))
+        await waitUntil { navigationController.transitionCoordinator == nil }
+        return (coordinator, navigationController)
+    }
+
+    private func makeCoordinatorShowingTheOnlyPasswordOfAFolder() async throws -> (PasswordsCoordinator, UINavigationController) {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingAFolderWithOnePassword()
+        try coordinator.showPassword(XCTUnwrap(environment.passwordStore.fetchPasswordEntity(with: "email/work.gpg")))
+        return (coordinator, navigationController)
+    }
+
+    private func deleteTheOnlyPassword() async throws {
+        let work = try XCTUnwrap(environment.passwordStore.fetchPasswordEntity(with: "email/work.gpg"))
+        try await environment.passwordStore.delete(passwordEntity: work)
+        XCTAssertNil(environment.passwordStore.fetchPasswordEntity(with: "email"))
+    }
+
+    private func waitUntil(_ condition: @escaping () -> Bool) async {
+        let met = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
+        await fulfillment(of: [met], timeout: 5)
     }
 
     private func emailFolder() async throws -> PasswordEntity {

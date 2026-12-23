@@ -101,7 +101,12 @@ final class PasswordsCoordinator: NSObject {
             guard let self else {
                 return
             }
-            navigationController.dismiss(animated: true)
+            dismissPresented {
+                // The list of a deleted folder stays under the form; a saved password brings the folder back.
+                if case .cancel = result {
+                    (list as? UIHostingController<PasswordListView>)?.rootView.model.reload()
+                }
+            }
             if case let .save(password) = result, let list {
                 passwordManager(in: list).addPassword(with: password)
             }
@@ -176,7 +181,10 @@ final class PasswordsCoordinator: NSObject {
             passwordManager(in: hostingController).providePasswordPasteboard(with: path)
         }
         navigation.leaveFolder = { [weak self] in
-            self?.navigationController.popToRootViewController(animated: true)
+            guard let self, !isFormPresented else {
+                return
+            }
+            navigationController.popToRootViewController(animated: true)
         }
         navigation.onAppear = { [weak self, weak model] in
             self?.listDidAppear(model)
@@ -255,6 +263,11 @@ final class PasswordsCoordinator: NSObject {
         let container = UINavigationController(rootViewController: form)
         container.presentationController?.delegate = self
         navigationController.present(container, animated: true)
+    }
+
+    /// The add or edit form or the raw text is open; closing it catches up with a folder deleted meanwhile.
+    private var isFormPresented: Bool {
+        navigationController.presentedViewController is UINavigationController
     }
 
     /// Runs `completion` once nothing is presented any more, also if the user already swiped the sheet away.
