@@ -87,6 +87,7 @@
 		B8A20A9E9277BAF4FE934F66 /* PersistenceController+UnitTestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E88F15A31C2F16F91CEBA5 /* PersistenceController+UnitTestHelpers.swift */; };
 		BBDECBE2504804A038EB3034 /* PassUI in Frameworks */ = {isa = PBXBuildFile; productRef = 94B3BCAFEFC4D1D62DF829E2 /* PassUI */; };
 		C000B60951719FADFAE10EB3 /* CommitLogsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80E5DE93CD8464B7451EBBD2 /* CommitLogsView.swift */; };
+		CD0DA4461E4673CFFD37B535 /* VisiblePresenterTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067A29D7766ED9802C1AC431 /* VisiblePresenterTest.swift */; };
 		DC917BD71E2E8231000FDF54 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC917BD61E2E8231000FDF54 /* AppDelegate.swift */; };
 		DC917BDE1E2E8231000FDF54 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC917BDD1E2E8231000FDF54 /* Assets.xcassets */; };
 		DCD3C65E1EFB9BB400CBE842 /* SettingsSplitViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD3C65D1EFB9BB400CBE842 /* SettingsSplitViewController.swift */; };
@@ -152,6 +153,7 @@
 
 /* Begin PBXFileReference section */
 		0265852A9F49CD646136B910 /* SettingsCoordinatorTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsCoordinatorTest.swift; sourceTree = "<group>"; };
+		067A29D7766ED9802C1AC431 /* VisiblePresenterTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VisiblePresenterTest.swift; sourceTree = "<group>"; };
 		0AFB487FB7E97D8F206E5BA6 /* SettingsModelTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsModelTest.swift; sourceTree = "<group>"; };
 		109363F920D2AAF3B04B34ED /* PasswordListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasswordListView.swift; sourceTree = "<group>"; };
 		13AD9EB2FAF5431D7B4F8567 /* AlertPassphraseProviderTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertPassphraseProviderTest.swift; sourceTree = "<group>"; };
@@ -391,6 +393,7 @@
 				56AE24093661C6FC69051267 /* PasswordEditorModelTest.swift */,
 				E5C9CA51097D060513870617 /* MainTabBarControllerTest.swift */,
 				719F1786C26897A81E473A2F /* NotificationCenterDispatcherTest.swift */,
+				067A29D7766ED9802C1AC431 /* VisiblePresenterTest.swift */,
 			);
 			name = Helpers;
 			path = Helpers;
@@ -921,6 +924,7 @@
 				446C8110139B987E68B6C9B0 /* PasswordEditorModelTest.swift in Sources */,
 				54D9D55E29100672186F4834 /* MainTabBarControllerTest.swift in Sources */,
 				7C9BEDA87A9B9EE8CB4B8024 /* NotificationCenterDispatcherTest.swift in Sources */,
+				CD0DA4461E4673CFFD37B535 /* VisiblePresenterTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

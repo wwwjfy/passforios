@@ -39,6 +39,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         )
     }()
 
+    private lazy var startupErrorPresenter = VisiblePresenter(host: self)
+
     private lazy var passwordsTableEntries = environment.passwordStore.fetchPasswordEntityCoreData(withDir: false)
         .map(PasswordTableEntry.init)
 
@@ -51,6 +53,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
             target: self,
             action: #selector(cancel)
         )
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        startupErrorPresenter.hostDidAppear()
     }
 
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
@@ -100,7 +107,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         let alert = UIAlertController.showErrorAlert(title: "Error".localize(), message: error.localizedDescription) { [unowned self] _ in
             extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.failed.rawValue))
         }
-        present(alert, animated: true)
+        startupErrorPresenter.present(alert)
     }
 
     @objc
