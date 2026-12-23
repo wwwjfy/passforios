@@ -140,6 +140,35 @@ final class PasswordsCoordinatorTest: XCTestCase {
         await waitUntilRoot(navigationController)
     }
 
+    func testTheDetailLeavesToTheRootFromUnderAnotherScreen() async throws {
+        let (coordinator, navigationController) = try makeCoordinator()
+        coordinator.showPassword(PasswordEntity.insert(name: "github", path: "github.gpg", isDir: false, into: persistence.viewContext()))
+        let detail = try XCTUnwrap(detailModel(of: navigationController.viewControllers.last))
+        navigationController.pushViewController(UIViewController(), animated: false)
+
+        detail.navigation.leaveToRoot()
+
+        await waitUntilRoot(navigationController)
+    }
+
+    func testAClosedDetailKeepsTheScreenOpenedAfterIt() async throws {
+        let (coordinator, navigationController) = try makeCoordinator()
+        coordinator.showPassword(PasswordEntity.insert(name: "github", path: "github.gpg", isDir: false, into: persistence.viewContext()))
+        let closed = try XCTUnwrap(navigationController.viewControllers.last)
+        let detail = try XCTUnwrap(detailModel(of: closed))
+        navigationController.popViewController(animated: false)
+        let opened = UIViewController()
+        navigationController.pushViewController(opened, animated: false)
+
+        withExtendedLifetime(closed) {
+            detail.navigation.leaveToRoot()
+        }
+
+        // The stack changes only some time after a pop.
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertTrue(navigationController.topViewController === opened)
+    }
+
     func testTheDetailOpensTheEditForm() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
         coordinator.showPassword(PasswordEntity.insert(name: "github", path: "github.gpg", isDir: false, into: persistence.viewContext()))

@@ -82,7 +82,10 @@ final class PasswordsCoordinator: NSObject {
             navigationController.popViewController(animated: true)
         }
         navigation.leaveToRoot = { [weak self] in
-            self?.navigationController.popToRootViewController(animated: true)
+            guard let self, let hostingController, navigationController.viewControllers.contains(hostingController) else {
+                return
+            }
+            navigationController.popToRootViewController(animated: true)
         }
         model.navigation = navigation
         let detail = UIHostingController(rootView: PasswordDetailView(model: model))
