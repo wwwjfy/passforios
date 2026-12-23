@@ -28,12 +28,15 @@ struct GopenPGPInterface: PGPInterface {
 
     private(set) var hasWellFormedPrivateKeys = true
 
+    private(set) var hasPublicKeysOnly = true
+
     init(publicArmoredKey: String, privateArmoredKey: String) throws {
         let privateBlocks = extractKeysFromArmored(str: privateArmoredKey)
 
         for block in extractKeysFromArmored(str: publicArmoredKey) {
             let keys = try Self.readKeys(from: block, privateBlocks: privateBlocks)
             self.usesAllKeys = usesAllKeys || keys.count > 1
+            self.hasPublicKeysOnly = hasPublicKeysOnly && !keys.contains { $0.isPrivate() }
             for key in keys {
                 Self.add(key, to: &publicKeys)
             }

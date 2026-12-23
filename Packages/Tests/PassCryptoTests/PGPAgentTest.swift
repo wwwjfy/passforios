@@ -377,6 +377,30 @@ final class PGPAgentTest: XCTestCase {
         }
     }
 
+    func testImportKeysRejectsPrivateKeyInPublicText() async {
+        let key = RSA3072_NO_PASSPHRASE
+        let publicTexts = [
+            key.privateKey,
+            key.publicKey + "\n" + key.privateKey,
+        ]
+
+        for publicText in publicTexts {
+            await assertThrowsError {
+                try await pgpAgent.importKeys(publicArmoredKey: publicText, privateArmoredKey: key.privateKey)
+            } check: {
+                XCTAssertEqual($0 as? AppError, .keyImport)
+            }
+            await assertThrowsError {
+                try await pgpAgent.importKeys(publicArmoredKey: publicText, privateArmoredKey: nil)
+            } check: {
+                XCTAssertEqual($0 as? AppError, .keyImport)
+            }
+        }
+
+        XCTAssertFalse(keychain.contains(key: PGPKey.PUBLIC.getKeychainKey()))
+        XCTAssertFalse(keychain.contains(key: PGPKey.PRIVATE.getKeychainKey()))
+    }
+
     func testImportPublicKeyOnlyDoesNotRecheckStoredPrivateText() async throws {
         let storedPrivateText = ED25519.privateKey + "\n" + ED25519.privateKey.prefix(300)
         try importKeys(RSA2048.publicKey, storedPrivateText)

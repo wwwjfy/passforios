@@ -24,6 +24,9 @@ public protocol PGPInterface {
     /// Whether the private text is blank or consists of complete armored blocks that hold at least one
     /// private key. Public keys in the private text are ignored.
     var hasWellFormedPrivateKeys: Bool { get }
+
+    /// Whether the public text holds no private key.
+    var hasPublicKeysOnly: Bool { get }
 }
 
 /// Throws `AppError.pgpKeyNotSupported` for keys GopenPGP rejects, and `AppError.keyImport` for malformed ones.
