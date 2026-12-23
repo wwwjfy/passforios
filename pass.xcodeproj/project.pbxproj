@@ -855,6 +855,7 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/Gopenpgp.framework",
 			);
 			name = "Remove SPM Duplicate Frameworks";
 			outputFileListPaths = (
@@ -863,7 +864,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -xe\n\nfind -L \"${BUILT_PRODUCTS_DIR}\" -type d -path \"*.appex/Frameworks\" -o -path \"*.framework/Frameworks\" -maxdepth 2 | xargs rm -rf\n";
+			shellScript = "set -xe\n\nfind -L \"${BUILT_PRODUCTS_DIR}\" -type d -path \"*.appex/Frameworks\" -o -path \"*.framework/Frameworks\" -maxdepth 2 | xargs rm -rf\n\n# Gopenpgp is a static library. Xcode still embeds a stub dylib for it that nothing links and that has no dSYM.\nAPP_FRAMEWORKS=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"\nrm -rf \"$APP_FRAMEWORKS/Gopenpgp.framework\"\nrmdir \"$APP_FRAMEWORKS\" 2>/dev/null || true\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
