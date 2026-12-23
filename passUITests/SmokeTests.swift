@@ -451,6 +451,50 @@ final class SmokeTests: XCTestCase {
         passcodeCell.staticTexts["On"].waitToExist()
     }
 
+    func testChangingThePasscodeAsksForTheCurrentOne() {
+        app.tabBars.buttons["Settings"].tap()
+        let passcodeRow = app.cells.staticTexts["Passcode Lock"]
+        passcodeRow.tap()
+        enterNewPasscode("1234")
+
+        passcodeRow.tap()
+        app.buttons["Change Passcode"].firstMatch.tap()
+        let currentPasscode = app.secureTextFields["Enter passcode for Pass"]
+        currentPasscode.waitToExist()
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        let start = currentPasscode.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -2))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 600)))
+        XCTAssertTrue(currentPasscode.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2))
+
+        passcodeRow.tap()
+        app.buttons["Change Passcode"].firstMatch.tap()
+        currentPasscode.waitToExist()
+        currentPasscode.tap()
+        currentPasscode.typeText("1234")
+        XCTAssertTrue(currentPasscode.waitForNonExistence(timeout: 5))
+        enterNewPasscode("5678")
+
+        passcodeRow.tap()
+        app.buttons["Remove Passcode"].firstMatch.tap()
+        currentPasscode.waitToExist()
+        currentPasscode.tap()
+        currentPasscode.typeText("5678")
+        app.cells.containing(.staticText, identifier: "Passcode Lock").staticTexts["Off"].waitToExist()
+    }
+
+    private func enterNewPasscode(_ passcode: String) {
+        let alert = app.alerts["Set Passcode"]
+        alert.waitToExist()
+        for index in 0 ... 1 {
+            let field = alert.secureTextFields.element(boundBy: index)
+            field.tap()
+            field.typeText(passcode)
+        }
+        alert.buttons["Save"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+    }
+
     private func dismissCannotSaveAlert() {
         let alert = app.alerts["Cannot Save"]
         alert.waitToExist()

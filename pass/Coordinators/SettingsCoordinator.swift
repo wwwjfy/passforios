@@ -293,10 +293,16 @@ final class SettingsCoordinator: NSObject {
         list?.showDetailViewController(container, sender: list)
     }
 
-    /// Asks for the current passcode before `onSuccess`.
+    /// Asks for the current passcode, then runs `onSuccess` once the lock is off the screen, so that it can present.
     private func confirmPasscode(then onSuccess: @escaping () -> Void) {
         let passcodeLock = PasscodeLockViewController(passcodeLock: environment.passcodeLock, passwordStore: environment.passwordStore)
-        passcodeLock.successCallback = onSuccess
+        passcodeLock.successCallback = { [weak passcodeLock] in
+            passcodeLock?.successCallback = nil
+            passcodeLock?.dismissCompletionCallback = {
+                passcodeLock?.dismissCompletionCallback = nil
+                onSuccess()
+            }
+        }
         presenter.present(passcodeLock, animated: true)
     }
 

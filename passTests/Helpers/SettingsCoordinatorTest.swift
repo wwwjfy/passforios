@@ -12,6 +12,7 @@ import UIKit
 import XCTest
 
 @testable import Pass
+@testable import PassUI
 
 @MainActor
 final class SettingsCoordinatorTest: XCTestCase {
@@ -274,7 +275,40 @@ final class SettingsCoordinatorTest: XCTestCase {
         XCTAssertEqual(armor.rootView.model.privateKey, "-----BEGIN OPENSSH PRIVATE KEY-----\nkey\n-----END OPENSSH PRIVATE KEY-----")
     }
 
-    private func makeCoordinator(regularWidth: Bool = false) throws -> SettingsCoordinator {
+    func testChangingThePasscodeShowsTheLockThenAsksForTheNewOne() throws {
+        let test = TestEnvironment()
+        test.environment.passcodeLock.save(passcode: "1234")
+        let coordinator = try makeCoordinator(environment: test.environment)
+        let settings = try XCTUnwrap(coordinator.settings)
+
+        settings.changePasscode()
+        let lock = try presentedLock(coordinator)
+        enter("wrong", in: lock)
+        XCTAssertFalse(lock.isBeingDismissed)
+        enter("1234", in: lock)
+        XCTAssertFalse(settings.setsPasscode)
+
+        waitUntil { settings.setsPasscode && coordinator.splitViewController.presentedViewController is UIAlertController }
+    }
+
+    func testClosingTheLockKeepsThePasscode() throws {
+        let test = TestEnvironment()
+        test.environment.passcodeLock.save(passcode: "1234")
+        let coordinator = try makeCoordinator(environment: test.environment)
+        let settings = try XCTUnwrap(coordinator.settings)
+
+        for action in [settings.changePasscode, settings.removePasscode] {
+            action()
+            let lock = try presentedLock(coordinator)
+            lock.passcodeLockDidCancel()
+            waitUntil { coordinator.splitViewController.presentedViewController == nil }
+
+            XCTAssertFalse(settings.setsPasscode)
+            XCTAssertTrue(test.environment.passcodeLock.check(passcode: "1234"))
+        }
+    }
+
+    private func makeCoordinator(regularWidth: Bool = false, environment: AppEnvironment? = nil) throws -> SettingsCoordinator {
         let root = MainTabBarController()
         if regularWidth {
             root.traitOverrides.horizontalSizeClass = .regular
@@ -284,11 +318,24 @@ final class SettingsCoordinatorTest: XCTestCase {
         window.rootViewController = root
         window.makeKeyAndVisible()
         self.window = window
-        let coordinator = try XCTUnwrap(SettingsCoordinator(settingsTabIn: root, environment: environment))
+        let coordinator = try XCTUnwrap(SettingsCoordinator(settingsTabIn: root, environment: environment ?? self.environment))
         root.selectedViewController = coordinator.splitViewController
         window.layoutIfNeeded()
         coordinator.start()
         return coordinator
+    }
+
+    private func presentedLock(_ coordinator: SettingsCoordinator) throws -> PasscodeLockViewController {
+        waitUntil {
+            let lock = coordinator.splitViewController.presentedViewController
+            return lock?.viewIfLoaded?.window != nil && lock?.transitionCoordinator == nil
+        }
+        return try XCTUnwrap(coordinator.splitViewController.presentedViewController as? PasscodeLockViewController)
+    }
+
+    private func enter(_ passcode: String, in lock: PasscodeLockViewController) {
+        lock.passcodeTextField?.text = passcode
+        lock.passcodeTextField?.sendActions(for: .editingChanged)
     }
 
     /// Finds the newest screen of `type` in the Settings tab.

@@ -23,7 +23,7 @@ final class SettingsModel {
     @ObservationIgnored private let progressPresenter: ProgressPresenting
     @ObservationIgnored private let supportsYubiKey: Bool
     @ObservationIgnored private var storeObservation: AnyCancellable?
-    /// Asks for the current passcode, then runs the closure.
+    /// Asks for the current passcode, then runs the closure once the lock is off the screen.
     @ObservationIgnored var confirmPasscode: ((@escaping () -> Void) -> Void)?
 
     private var settings: Settings { environment.settings }
@@ -154,7 +154,7 @@ final class SettingsModel {
         }
     }
 
-    func askForNewPasscode() {
+    private func askForNewPasscode() {
         passcode = ""
         passcodeConfirmation = ""
         setsPasscode = true
@@ -172,6 +172,16 @@ final class SettingsModel {
         passcode = ""
         passcodeConfirmation = ""
         hasPasscode = environment.passcodeLock.hasPasscode
+    }
+
+    func changePasscode() {
+        confirmPasscode? { [weak self] in
+            // "Forgot your passcode?" on the lock screen erases the passcode as well.
+            guard let self, environment.passcodeLock.hasPasscode else {
+                return
+            }
+            askForNewPasscode()
+        }
     }
 
     func removePasscode() {
@@ -210,7 +220,7 @@ struct SettingsView: View {
                 DisclosureRow(title: "PasscodeLock".localize(), value: (model.hasPasscode ? "On" : "Off").localize(), action: model.selectPasscodeLock)
                     .confirmationDialog("PasscodeLock".localize(), isPresented: $model.showsPasscodeActions) {
                         Button("RemovePasscode".localize(), role: .destructive, action: model.removePasscode)
-                        Button("ChangePasscode".localize(), action: model.askForNewPasscode)
+                        Button("ChangePasscode".localize(), action: model.changePasscode)
                         Button("Cancel".localize(), role: .cancel) {}
                     }
             }

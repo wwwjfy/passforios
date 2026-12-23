@@ -145,6 +145,42 @@ final class SettingsModelTest: XCTestCase {
         XCTAssertFalse(model.hasPasscode)
     }
 
+    func testChangingThePasscodeAsksForItFirst() {
+        test.environment.passcodeLock.save(passcode: "1234")
+        let model = makeModel()
+        var confirm: (() -> Void)?
+        model.confirmPasscode = { confirm = $0 }
+
+        model.changePasscode()
+        XCTAssertFalse(model.setsPasscode)
+        confirm?()
+
+        XCTAssertTrue(model.setsPasscode)
+        XCTAssertTrue(test.environment.passcodeLock.check(passcode: "1234"))
+    }
+
+    func testChangingThePasscodeStopsWhenTheStoreWasErasedInstead() async {
+        test.environment.passcodeLock.save(passcode: "1234")
+        let model = makeModel()
+        var confirm: (() -> Void)?
+        model.confirmPasscode = { confirm = $0 }
+
+        model.changePasscode()
+        await test.environment.passwordStore.erase()
+        confirm?()
+
+        XCTAssertFalse(model.setsPasscode)
+    }
+
+    func testSettingAFirstPasscodeAsksForNothing() {
+        let model = makeModel()
+        model.confirmPasscode = { _ in XCTFail("There is no passcode to ask for") }
+
+        model.selectPasscodeLock()
+
+        XCTAssertTrue(model.setsPasscode)
+    }
+
     func testBrokenKeysShowAnErrorAndKeepTheKeySource() async {
         test.settings.pgpKeySource = .url
         let model = makeModel()
