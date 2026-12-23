@@ -113,6 +113,19 @@ final class RepositoryServiceTest: XCTestCase {
         XCTAssertFalse(repository.isOpen)
     }
 
+    func testRemoveWorkingCopyClosesTheRepositoryBeforeDeletingItsFiles() async throws {
+        nonisolated(unsafe) let fileManager = ObservedFileManager()
+        let repository = RepositoryService(storeURL: storeURL, settings: settings, fileManager: fileManager)
+        try await clone(into: repository)
+        var isOpenWhileDeleting = [Bool]()
+        fileManager.willRemoveItem = { _ in isOpenWhileDeleting.append(repository.isOpen) }
+
+        repository.removeWorkingCopy()
+
+        XCTAssertEqual(isOpenWhileDeleting, [false])
+        XCTAssertFalse(repository.exists)
+    }
+
     func testCloneDropsItsResultWhenTheWorkingCopyIsRemovedMeanwhile() async {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
 
@@ -230,5 +243,14 @@ final class RepositoryServiceTest: XCTestCase {
     private func numberOfCommits(of repository: RepositoryService) async throws -> Int {
         let numberOfCommits = await repository.numberOfCommits
         return try XCTUnwrap(numberOfCommits)
+    }
+}
+
+private final class ObservedFileManager: FileManager {
+    var willRemoveItem: ((URL) -> Void)?
+
+    override func removeItem(at url: URL) throws {
+        willRemoveItem?(url)
+        try super.removeItem(at: url)
     }
 }

@@ -17,13 +17,11 @@ public actor RepositoryService {
     public nonisolated let storeURL: URL
 
     private nonisolated let settings: Settings
+    /// `FileManager.default` is thread-safe; other managers are only injected by tests.
+    private nonisolated(unsafe) let fileManager: FileManager
     private nonisolated let queue = DispatchSerialQueue(label: "RepositoryService", qos: .userInitiated)
     /// The repository is only used for git operations on `queue`; the lock allows closing it while one is running.
     private nonisolated let workingCopy: OSAllocatedUnfairLock<WorkingCopy>
-
-    private nonisolated var fileManager: FileManager {
-        .default
-    }
 
     public nonisolated var unownedExecutor: UnownedSerialExecutor {
         queue.asUnownedSerialExecutor()
@@ -31,10 +29,15 @@ public actor RepositoryService {
 
     /// Opens the repository at `storeURL` if there is one.
     public init(storeURL: URL, settings: Settings) {
+        self.init(storeURL: storeURL, settings: settings, fileManager: .default)
+    }
+
+    init(storeURL: URL, settings: Settings, fileManager: FileManager) {
         self.storeURL = storeURL
         self.settings = settings
+        self.fileManager = fileManager
         var repository: (any GitRepository)?
-        if FileManager.default.fileExists(atPath: storeURL.path) {
+        if fileManager.fileExists(atPath: storeURL.path) {
             do {
                 repository = try GitBackend.openRepository(at: storeURL)
             } catch {
@@ -170,14 +173,15 @@ public actor RepositoryService {
         _ = try repository.commit(signature: signature, message: message)
     }
 
-    /// Deletes the working copy and closes the repository, without waiting for a running operation. A running clone or
-    /// pull then deletes what it wrote and throws.
+    /// Closes the repository and deletes the working copy, without waiting for a running operation. A running clone or
+    /// pull then deletes what it wrote and throws. The removal is counted before the files go, so that an operation
+    /// finishing in between cannot keep its result.
     nonisolated func removeWorkingCopy() {
-        try? fileManager.removeItem(at: storeURL)
         workingCopy.withLockUnchecked { workingCopy in
             workingCopy.repository = nil
             workingCopy.removals += 1
         }
+        try? fileManager.removeItem(at: storeURL)
     }
 
     /// Runs `operation`; if the working copy was removed since `removals` was read, deletes what the operation wrote into
