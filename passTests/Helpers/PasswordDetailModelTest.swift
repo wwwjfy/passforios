@@ -593,6 +593,21 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(stored, "mine\n")
     }
 
+    func testAnEditWhoseCommitFailedIsShownAndCopied() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\nusername: octocat\n")
+        try Data().write(to: test.repositoryURL.appendingPathComponent(".git/index.lock"))
+
+        await model.saveEdited(password)
+
+        XCTAssertEqual(model.alert?.title, "Error".localize())
+        XCTAssertEqual(titles(model.sections[0]), ["username", "password"])
+        try model.copy(field("password", in: model))
+        XCTAssertEqual(test.pasteboard.copied, ["mine"])
+    }
+
     func testSavingAgainAfterAFailedMoveDoesNotAskAboutTheOwnChange() async throws {
         let model = try await makeModel(plainText: "secret\n")
         await model.decrypt()

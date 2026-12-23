@@ -436,6 +436,7 @@ final class PasswordDetailModel {
             if isContentChanged, fileData() != fileBefore {
                 // The edit was written before it failed; the next save must not take it for a change by the store.
                 loadedFile = fileData()
+                rebuild()
             }
             showSaveFailure(error, of: password)
         }
