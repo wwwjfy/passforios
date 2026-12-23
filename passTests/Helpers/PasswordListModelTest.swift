@@ -185,6 +185,30 @@ final class PasswordListModelTest: XCTestCase {
         XCTAssertEqual(shown, ["github.gpg"])
     }
 
+    func testSelectingASearchResultEndsTheSearch() async throws {
+        test.settings.searchDefault = .all
+        test.settings.isYubiKeyEnabled = true
+        try await add("github.gpg")
+        try await add("email/work.gpg")
+        let model = makeModel()
+        var shown: [String] = []
+        model.navigation.showPassword = { shown.append($0.path) }
+        model.navigation.showFolder = { shown.append($0.path) }
+
+        for (query, scope) in [("work", SearchBarScope.all), ("email", .current)] {
+            model.isSearchPresented = true
+            model.searchScope = scope
+            model.searchText = query
+            model.select(try XCTUnwrap(model.groups.first?.entries.first))
+
+            XCTAssertFalse(model.isSearchPresented)
+            XCTAssertEqual(model.searchText, "")
+        }
+
+        XCTAssertEqual(shown, ["email/work.gpg", "email"])
+        XCTAssertEqual(titles(model), [["email"], ["github"]])
+    }
+
     func testAddingAPasswordNeedsAKeyAndARepository() {
         let model = makeModel()
         var added = false

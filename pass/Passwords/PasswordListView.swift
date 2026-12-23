@@ -134,7 +134,9 @@ final class PasswordListModel {
         scrollToTopRequests += 1
     }
 
+    /// Shows the entry; choosing it ends the search.
     func select(_ entry: PasswordTableEntry) {
+        defer { isSearchPresented = false }
         if entry.isDir {
             navigation.showFolder(entry.passwordEntity)
             return
