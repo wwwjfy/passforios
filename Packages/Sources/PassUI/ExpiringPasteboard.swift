@@ -7,18 +7,18 @@
 
 import PassServices
 import UIKit
+import UniformTypeIdentifiers
 
-/// Clears the pasteboard only while the process keeps running; the app uses a pasteboard that asks for background time.
+/// Lets the system expire the copied text, because an extension's process may end long before the expiration time.
 public final class ExpiringPasteboard: Pasteboard {
-    public init() {}
+    private let pasteboard: UIPasteboard
+
+    public init(pasteboard: UIPasteboard = .general) {
+        self.pasteboard = pasteboard
+    }
 
     public func copy(textToCopy: String?, expirationTime: Double) {
-        UIPasteboard.general.string = textToCopy ?? ""
-        guard expirationTime > 0 else {
-            return
-        }
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + expirationTime) {
-            UIPasteboard.general.string = ""
-        }
+        let options: [UIPasteboard.OptionsKey: Any] = expirationTime > 0 ? [.expirationDate: Date(timeIntervalSinceNow: expirationTime)] : [:]
+        pasteboard.setItems([[UTType.utf8PlainText.identifier: textToCopy ?? ""]], options: options)
     }
 }
