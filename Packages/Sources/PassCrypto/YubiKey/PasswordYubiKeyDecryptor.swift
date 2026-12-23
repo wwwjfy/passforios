@@ -72,7 +72,17 @@ func decryptData(deciphered: Data, ciphertext: Data) throws -> Data {
         throw AppError.yubiKey(.decipher(message: "Failed to new session key."))
     }
 
-    guard let session_key = Gopenpgp.CryptoNewSessionKeyFromToken(deciphered[1 ..< deciphered.count - 2], algo) else {
+    let bytes = [UInt8](deciphered)
+    guard bytes.count >= 3 else {
+        throw AppError.yubiKey(.decipher(message: "The deciphered session key is too short."))
+    }
+    let key = bytes[1 ..< bytes.count - 2]
+    let checksum = UInt16(bytes[bytes.count - 2]) << 8 | UInt16(bytes[bytes.count - 1])
+    guard key.reduce(UInt16(0), { $0 &+ UInt16($1) }) == checksum else {
+        throw AppError.yubiKey(.decipher(message: "The deciphered session key has a wrong checksum."))
+    }
+
+    guard let session_key = Gopenpgp.CryptoNewSessionKeyFromToken(Data(key), algo) else {
         throw AppError.yubiKey(.decipher(message: "Failed to new session key."))
     }
 

@@ -52,14 +52,40 @@ final class YubiKeyTest: XCTestCase {
         let (ciphertext, sessionKey) = try encryptWithRSA2048(Data("secret".utf8))
         let algorithmIDs: [String: UInt8] = ["3des": 2, "cast5": 3, "aes128": 7, "aes192": 8, "aes256": 9]
         let algorithmID = try XCTUnwrap(algorithmIDs[sessionKey.algo])
-        let deciphered = try Data([algorithmID]) + XCTUnwrap(sessionKey.key) + Data([0x00, 0x00])
+        let deciphered = try reply(algorithmID: algorithmID, key: XCTUnwrap(sessionKey.key))
 
         XCTAssertEqual(try decryptData(deciphered: deciphered, ciphertext: ciphertext), Data("secret".utf8))
     }
 
+    func testDecryptDataRejectsShortReplies() throws {
+        let (ciphertext, _) = try encryptWithRSA2048(Data("secret".utf8))
+
+        for deciphered in [Data([0x09]), Data([0x09, 0x00])] {
+            XCTAssertThrowsError(try decryptData(deciphered: deciphered, ciphertext: ciphertext)) { error in
+                XCTAssertEqual(error as? AppError, .yubiKey(.decipher(message: "The deciphered session key is too short.")))
+            }
+        }
+    }
+
+    func testDecryptDataRejectsWrongChecksum() throws {
+        let (ciphertext, sessionKey) = try encryptWithRSA2048(Data("secret".utf8))
+        var deciphered = try reply(algorithmID: 0x09, key: XCTUnwrap(sessionKey.key))
+        deciphered[deciphered.count - 1] ^= 0x01
+
+        XCTAssertThrowsError(try decryptData(deciphered: deciphered, ciphertext: ciphertext)) { error in
+            XCTAssertEqual(error as? AppError, .yubiKey(.decipher(message: "The deciphered session key has a wrong checksum.")))
+        }
+    }
+
+    func testChecksumIsTheKeyByteSumModulo65536() {
+        let key = Data(repeating: 0xFF, count: 300)
+
+        XCTAssertEqual([UInt8](reply(algorithmID: 0x09, key: key).suffix(2)), [0x2A, 0xD4])
+    }
+
     func testDecryptDataRejectsUnknownAlgorithm() throws {
         let (ciphertext, sessionKey) = try encryptWithRSA2048(Data("secret".utf8))
-        let deciphered = try Data([0x01]) + XCTUnwrap(sessionKey.key) + Data([0x00, 0x00])
+        let deciphered = try reply(algorithmID: 0x01, key: XCTUnwrap(sessionKey.key))
 
         XCTAssertThrowsError(try decryptData(deciphered: deciphered, ciphertext: ciphertext)) { error in
             XCTAssertEqual(error as? AppError, .yubiKey(.decipher(message: "Failed to new session key.")))
@@ -69,7 +95,7 @@ final class YubiKeyTest: XCTestCase {
     func testDecryptDataRejectsWrongSessionKey() throws {
         let (ciphertext, sessionKey) = try encryptWithRSA2048(Data("secret".utf8))
         let wrongKey = try Data(repeating: 0x11, count: XCTUnwrap(sessionKey.key).count)
-        let deciphered = Data([0x09]) + wrongKey + Data([0x00, 0x00])
+        let deciphered = reply(algorithmID: 0x09, key: wrongKey)
 
         XCTAssertThrowsError(try decryptData(deciphered: deciphered, ciphertext: ciphertext)) { error in
             assertSessionKeyDecryptionError(error)
@@ -79,11 +105,16 @@ final class YubiKeyTest: XCTestCase {
     func testDecryptDataRejectsMessageWithoutDataPacket() throws {
         let (ciphertext, sessionKey) = try encryptWithRSA2048(Data("secret".utf8))
         let keyPacketOnly = try XCTUnwrap(createPGPMessage(from: ciphertext)?.splitMessage().keyPacket)
-        let deciphered = try Data([0x09]) + XCTUnwrap(sessionKey.key) + Data([0x00, 0x00])
+        let deciphered = try reply(algorithmID: 0x09, key: XCTUnwrap(sessionKey.key))
 
         XCTAssertThrowsError(try decryptData(deciphered: deciphered, ciphertext: keyPacketOnly)) { error in
             assertSessionKeyDecryptionError(error)
         }
+    }
+
+    private func reply(algorithmID: UInt8, key: Data) -> Data {
+        let checksum = key.reduce(UInt16(0)) { $0 &+ UInt16($1) }
+        return Data([algorithmID]) + key + Data([UInt8(checksum >> 8), UInt8(checksum & 0xFF)])
     }
 
     private func assertSessionKeyDecryptionError(_ error: Error, file: StaticString = #filePath, line: UInt = #line) {
