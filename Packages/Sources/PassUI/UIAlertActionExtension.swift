@@ -11,9 +11,10 @@ import PassCrypto
 import UIKit
 
 public extension UIAlertAction {
-    static func cancelAndPopView(controller: UIViewController) -> UIAlertAction {
+    static func cancelAndPopView(controller: UIViewController, then: (@MainActor () -> Void)? = nil) -> UIAlertAction {
         cancel { _ in
             controller.navigationController?.popViewController(animated: true)
+            then?()
         }
     }
 
@@ -29,7 +30,12 @@ public extension UIAlertAction {
         UIAlertAction(title: "Ok".localize(), style: .default, handler: handler)
     }
 
-    static func selectKey(controller: UIViewController, pgpAgent: PGPAgent, handler: ((UIAlertAction) -> Void)?) -> UIAlertAction {
+    static func selectKey(
+        controller: UIViewController,
+        pgpAgent: PGPAgent,
+        onCancel: (@MainActor () -> Void)? = nil,
+        handler: ((UIAlertAction) -> Void)?
+    ) -> UIAlertAction {
         UIAlertAction(title: "Select Key", style: .default) { _ in
             Task {
                 let selectKeyAlert = UIAlertController(title: "Select from imported keys", message: nil, preferredStyle: .actionSheet)
@@ -37,7 +43,7 @@ public extension UIAlertAction {
                     let action = UIAlertAction(title: keyID, style: .default, handler: handler)
                     selectKeyAlert.addAction(action)
                 }
-                selectKeyAlert.addAction(Self.cancelAndPopView(controller: controller))
+                selectKeyAlert.addAction(Self.cancelAndPopView(controller: controller, then: onCancel))
                 controller.present(selectKeyAlert, animated: true, completion: nil)
             }
         }

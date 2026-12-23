@@ -40,17 +40,23 @@ final class CredentialProviderTest: XCTestCase {
     private let service = ASCredentialServiceIdentifier(identifier: "https://github.com/login", type: .URL)
     private var decryptedPaths: [String] = []
     private var decryptControllers: [UIViewController] = []
+    private var decryptInteractions: [Bool] = []
     private var afterDecryption: [Password] = []
 
-    private func makeProvider(plainText: String = "secret\nusername: alice") -> CredentialProvider {
+    private func makeProvider(plainText: String = "secret\nusername: alice", fails: Bool = false) -> CredentialProvider {
         CredentialProvider(
             viewController: viewController,
             extensionContext: request,
             identityStore: identityStore,
-            decrypt: { controller, path, completion in
+            decrypt: { controller, path, allowsUserInteraction, completion, failure in
                 self.decryptControllers.append(controller)
                 self.decryptedPaths.append(path)
-                completion(Password(name: "login", path: path, plainText: plainText))
+                self.decryptInteractions.append(allowsUserInteraction)
+                if fails {
+                    failure()
+                } else {
+                    completion(Password(name: "login", path: path, plainText: plainText))
+                }
             },
             afterDecryption: { self.afterDecryption.append($0) }
         )
@@ -60,7 +66,7 @@ final class CredentialProviderTest: XCTestCase {
         let provider = makeProvider()
         let identity = ASPasswordCredentialIdentity(serviceIdentifier: service, user: "alice", recordIdentifier: "web/github.gpg")
 
-        provider.credentials(for: identity)
+        provider.credentials(for: identity, allowsUserInteraction: true)
 
         XCTAssertEqual(decryptedPaths, ["web/github.gpg"])
         XCTAssertTrue(decryptControllers.first === viewController)
@@ -76,7 +82,7 @@ final class CredentialProviderTest: XCTestCase {
         let provider = makeProvider()
         let identity = ASPasswordCredentialIdentity(serviceIdentifier: service, user: "alice", recordIdentifier: nil)
 
-        provider.credentials(for: identity)
+        provider.credentials(for: identity, allowsUserInteraction: true)
 
         XCTAssertTrue(decryptedPaths.isEmpty)
         XCTAssertTrue(request.credentials.isEmpty)
@@ -84,6 +90,45 @@ final class CredentialProviderTest: XCTestCase {
         let error = try XCTUnwrap(request.cancelErrors.first as? ASExtensionError)
         XCTAssertEqual(request.cancelErrors.count, 1)
         XCTAssertEqual(error.code, .credentialIdentityNotFound)
+    }
+
+    func testAFailureWithoutUserInteractionAsksForIt() throws {
+        let provider = makeProvider(fails: true)
+        let identity = ASPasswordCredentialIdentity(serviceIdentifier: service, user: "alice", recordIdentifier: "web/github.gpg")
+
+        provider.credentials(for: identity, allowsUserInteraction: false)
+
+        XCTAssertEqual(decryptInteractions, [false])
+        XCTAssertTrue(request.credentials.isEmpty)
+        XCTAssertTrue(afterDecryption.isEmpty)
+        let error = try XCTUnwrap(request.cancelErrors.first as? ASExtensionError)
+        XCTAssertEqual(request.cancelErrors.count, 1)
+        XCTAssertEqual(error.code, .userInteractionRequired)
+    }
+
+    func testAFailureWithUserInteractionEndsTheRequest() throws {
+        let provider = makeProvider(fails: true)
+        let identity = ASPasswordCredentialIdentity(serviceIdentifier: service, user: "alice", recordIdentifier: "web/github.gpg")
+
+        provider.credentials(for: identity, allowsUserInteraction: true)
+
+        XCTAssertEqual(decryptInteractions, [true])
+        XCTAssertTrue(request.credentials.isEmpty)
+        let error = try XCTUnwrap(request.cancelErrors.first as? ASExtensionError)
+        XCTAssertEqual(request.cancelErrors.count, 1)
+        XCTAssertEqual(error.code, .failed)
+    }
+
+    func testAFailureFromTheListLeavesTheRequestOpen() {
+        let provider = makeProvider(fails: true)
+        provider.identifier = service
+
+        provider.persistAndProvideCredentials(with: "web/github.gpg")
+
+        XCTAssertEqual(decryptInteractions, [true])
+        XCTAssertTrue(request.credentials.isEmpty)
+        XCTAssertTrue(request.cancelErrors.isEmpty)
+        XCTAssertTrue(identityStore.saved.isEmpty)
     }
 
     func testPersistAndProvideSavesIdentityForServiceAndCompletesRequest() throws {

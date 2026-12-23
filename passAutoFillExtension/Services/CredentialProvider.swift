@@ -11,7 +11,14 @@ import PassCore
 import PassServices
 import UIKit
 
-typealias PasswordDecrypting = @MainActor (_ controller: UIViewController, _ passwordPath: String, _ completion: @escaping @MainActor (Password) -> Void) -> Void
+/// Calls `completion` with the decrypted password, or `failure` when it can't (after the user dismissed the error, if shown).
+typealias PasswordDecrypting = @MainActor (
+    _ controller: UIViewController,
+    _ passwordPath: String,
+    _ allowsUserInteraction: Bool,
+    _ completion: @escaping @MainActor (Password) -> Void,
+    _ failure: @escaping @MainActor () -> Void
+) -> Void
 
 protocol CredentialRequestCompleting: AnyObject {
     func completeRequest(withSelectedCredential credential: ASPasswordCredential, completionHandler: ((Bool) -> Void)?)
@@ -59,20 +66,24 @@ class CredentialProvider {
         self.afterDecryption = afterDecryption
     }
 
-    func credentials(for identity: ASPasswordCredentialIdentity) {
+    /// Without user interaction, any failure asks the system to retry with UI, where the user sees the prompt or error.
+    func credentials(for identity: ASPasswordCredentialIdentity, allowsUserInteraction: Bool) {
         guard let recordIdentifier = identity.recordIdentifier else {
             extensionContext.cancelRequest(withError: ASExtensionError(.credentialIdentityNotFound))
             return
         }
 
-        decrypt(viewController, recordIdentifier) { password in
+        decrypt(viewController, recordIdentifier, allowsUserInteraction) { password in
             self.extensionContext.completeRequest(withSelectedCredential: .from(password), completionHandler: nil)
             self.afterDecryption(password)
+        } _: {
+            self.extensionContext.cancelRequest(withError: ASExtensionError(allowsUserInteraction ? .failed : .userInteractionRequired))
         }
     }
 
+    /// A failure leaves the request open: the user is still on the list and can pick another password or cancel.
     func persistAndProvideCredentials(with passwordPath: String) {
-        decrypt(viewController, passwordPath) { password in
+        decrypt(viewController, passwordPath, true) { password in
             if let identifier = self.identifier {
                 let credentialIdentity = ASPasswordCredentialIdentity(
                     serviceIdentifier: identifier,
@@ -83,7 +94,7 @@ class CredentialProvider {
             }
             self.extensionContext.completeRequest(withSelectedCredential: .from(password), completionHandler: nil)
             self.afterDecryption(password)
-        }
+        } _: {}
     }
 }
 

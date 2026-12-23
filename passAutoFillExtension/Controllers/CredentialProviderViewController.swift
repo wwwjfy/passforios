@@ -32,7 +32,9 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         CredentialProvider(
             viewController: self,
             extensionContext: extensionContext,
-            decrypt: { [environment] in decryptPassword(in: $0, with: $1, environment: environment, completion: $2) },
+            decrypt: { [environment] in
+                decryptPassword(in: $0, with: $1, environment: environment, allowsUserInteraction: $2, completion: $3, failure: $4)
+            },
             afterDecryption: { [environment] in
                 NotificationCenterDispatcher.showOTPNotification(password: $0, settings: environment.settings, pasteboard: environment.pasteboard)
             }
@@ -85,7 +87,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         }
         credentialProvider.identifier = credentialIdentity.serviceIdentifier
         if !environment.passcodeLock.hasPasscode, environment.settings.isRememberPGPPassphraseOn {
-            credentialProvider.credentials(for: credentialIdentity)
+            credentialProvider.credentials(for: credentialIdentity, allowsUserInteraction: false)
         } else {
             extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.userInteractionRequired.rawValue))
         }
@@ -99,7 +101,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         passcodelock.presentPasscodeLockIfNeeded(self) {
             self.view.isHidden = true
         } after: { [unowned self] in
-            credentialProvider.credentials(for: credentialIdentity)
+            credentialProvider.credentials(for: credentialIdentity, allowsUserInteraction: true)
         }
     }
 
