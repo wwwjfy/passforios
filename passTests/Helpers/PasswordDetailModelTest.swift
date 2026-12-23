@@ -22,6 +22,25 @@ final class PasswordDetailModelTest: XCTestCase {
         }
     }
 
+    /// Counts the prompts and answers them only when told to.
+    @MainActor
+    private final class HeldPassphrase: PassphraseProvider {
+        private(set) var prompts = 0
+        private var pending: [CheckedContinuation<String?, Never>] = []
+
+        nonisolated init() {}
+
+        func passphrase(for _: PassphraseRequest, prefill _: String?) async -> String? {
+            prompts += 1
+            return await withCheckedContinuation { pending.append($0) }
+        }
+
+        func answer(_ passphrase: String) {
+            pending.forEach { $0.resume(returning: passphrase) }
+            pending = []
+        }
+    }
+
     private final class Navigation {
         var edited: [Password] = []
         var shownRaw: [Password] = []
@@ -54,6 +73,7 @@ final class PasswordDetailModelTest: XCTestCase {
     private func makeModel(
         plainText: String,
         passphrase: String = "passforios",
+        passphraseProvider: PassphraseProvider? = nil,
         supportsYubiKey: Bool = false,
         yubiKeyDecrypt: @escaping PasswordDetailModel.YubiKeyDecrypt = { _, _ in Data() }
     ) async throws -> PasswordDetailModel {
@@ -64,7 +84,7 @@ final class PasswordDetailModelTest: XCTestCase {
             environment: test.environment,
             entity: entity,
             progressPresenter: progress,
-            makePassphraseProvider: { FixedPassphrase(passphrase: passphrase) },
+            makePassphraseProvider: { passphraseProvider ?? FixedPassphrase(passphrase: passphrase) },
             supportsYubiKey: supportsYubiKey,
             yubiKeyDecrypt: yubiKeyDecrypt
         )
@@ -410,6 +430,70 @@ final class PasswordDetailModelTest: XCTestCase {
 
         await model.editorCancelled()
         XCTAssertEqual(model.password?.plainText, "remote\n")
+    }
+
+    func testStoreChangesDuringADecryptionAskOnceAndAreShownAfterIt() async throws {
+        let held = HeldPassphrase()
+        let model = try await makeModel(plainText: "secret\n", passphraseProvider: held)
+        model.appear()
+        await waitUntil { held.prompts == 1 }
+
+        try await changeInTheStore(to: "first\n")
+        try await changeInTheStore(to: "second\n")
+        let reloads = [Task { await model.load() }, Task { await model.reloadAfterPossibleUpdate() }]
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(held.prompts, 1)
+
+        held.answer("passforios")
+        await waitUntil { held.prompts == 2 || model.password?.plainText == "second\n" }
+        held.answer("passforios")
+        await waitUntil { model.password?.plainText == "second\n" }
+        for reload in reloads {
+            await reload.value
+        }
+        XCTAssertNil(model.alert)
+    }
+
+    func testAStoreChangeWaitsUntilTheRawTextIsClosed() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let rawText = NSObject()
+        model.rawText = rawText
+
+        try await changeInTheStore(to: "remote\n")
+        await model.reloadAfterPossibleUpdate()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(model.password?.plainText, "secret\n")
+
+        await model.rawTextClosed()
+        XCTAssertEqual(model.password?.plainText, "remote\n")
+    }
+
+    func testReturningToTheAppKeepsAnEditOnTheVersionItStartedFrom() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let editor = NSObject()
+        model.editor = editor
+        try await changeInTheStore(to: "remote\n")
+
+        await model.reloadAfterPossibleUpdate()
+        let password = try XCTUnwrap(model.password)
+        XCTAssertEqual(password.plainText, "secret\n")
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n")
+        await model.saveEdited(password)
+
+        XCTAssertEqual(model.alert?.title, "Overwrite?".localize())
+    }
+
+    func testReturningToTheAppKeepsTheEnteredPIN() async throws {
+        test.settings.isYubiKeyEnabled = true
+        let model = try await makeModel(plainText: "secret\n", supportsYubiKey: true)
+        await model.load()
+        model.yubiKeyPIN = "1234"
+
+        await model.reloadAfterPossibleUpdate()
+
+        XCTAssertEqual(model.yubiKeyPIN, "1234")
     }
 
     func testSavingAnUnchangedPasswordCatchesUpWithTheStore() async throws {

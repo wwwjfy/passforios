@@ -222,11 +222,25 @@ final class PasswordsCoordinatorTest: XCTestCase {
         await fulfillment(of: [closed], timeout: 5)
     }
 
+    func testSwipingTheRawTextDownGoesBack() async throws {
+        let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        let detail = makeDetailModel()
+        coordinator.showRawPassword(Password(name: "github", path: "github.gpg", plainText: "secret\n"), from: detail)
+        let presentation = try XCTUnwrap(navigationController.presentedViewController?.presentationController)
+
+        presentation.delegate?.presentationControllerDidDismiss?(presentation)
+
+        let closed = expectation(for: NSPredicate { _, _ in detail.rawText == nil }, evaluatedWith: nil)
+        await fulfillment(of: [closed], timeout: 5)
+    }
+
     func testShowRawPasswordPresentsTheText() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        let detail = makeDetailModel()
         let password = Password(name: "github", path: "github.gpg", plainText: "secret\n")
 
-        coordinator.showRawPassword(password)
+        coordinator.showRawPassword(password, from: detail)
+        XCTAssertNotNil(detail.rawText)
 
         let presented = try XCTUnwrap(navigationController.presentedViewController as? UINavigationController)
         XCTAssertEqual(presented.modalTransitionStyle, .flipHorizontal)
@@ -235,6 +249,8 @@ final class PasswordsCoordinatorTest: XCTestCase {
 
         raw.rootView.onBack()
         waitUntilDismissed(navigationController)
+        let closed = expectation(for: NSPredicate { _, _ in detail.rawText == nil }, evaluatedWith: nil)
+        wait(for: [closed], timeout: 5)
     }
 
     func testDeletingFromTheEditFormDeletesThroughTheDetail() async throws {

@@ -71,7 +71,9 @@ final class PasswordsCoordinator: NSObject {
         navigation.edit = { [weak self, weak model] password in
             model.map { self?.editPassword(password, from: $0) }
         }
-        navigation.showRaw = { [weak self] in self?.showRawPassword($0) }
+        navigation.showRaw = { [weak self, weak model] password in
+            model.map { self?.showRawPassword(password, from: $0) }
+        }
         navigation.open = { UIApplication.shared.open($0) }
         navigation.leave = { [weak self] in
             guard let self, let hostingController, navigationController.topViewController === hostingController else {
@@ -126,13 +128,17 @@ final class PasswordsCoordinator: NSObject {
         present(editor)
     }
 
-    func showRawPassword(_ password: Password) {
-        let container = UINavigationController()
-        let raw = UIHostingController(rootView: RawPasswordView(password: password) { [weak container] in
-            container?.dismiss(animated: true)
+    /// Presents the raw text of the password `detail` shows.
+    func showRawPassword(_ password: Password, from detail: PasswordDetailModel) {
+        let raw = UIHostingController(rootView: RawPasswordView(password: password) { [weak self, weak detail] in
+            self?.dismissPresented {
+                Task { await detail?.rawTextClosed() }
+            }
         })
-        container.viewControllers = [raw]
+        let container = UINavigationController(rootViewController: raw)
         container.modalTransitionStyle = .flipHorizontal
+        container.presentationController?.delegate = self
+        detail.rawText = container
         navigationController.present(container, animated: true)
     }
 
@@ -259,10 +265,12 @@ final class PasswordsCoordinator: NSObject {
 }
 
 extension PasswordsCoordinator: UIAdaptivePresentationControllerDelegate {
-    /// Swiping a form down cancels it; UIKit doesn't call this when the app dismisses the form.
+    /// Swiping a form down cancels it, swiping the raw text down goes back; UIKit doesn't call this when the app dismisses
+    /// them.
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         let root = (presentationController.presentedViewController as? UINavigationController)?.viewControllers.first
         (root as? UIHostingController<PasswordEditorView>)?.rootView.model.cancel()
+        (root as? UIHostingController<RawPasswordView>)?.rootView.onBack()
     }
 }
 

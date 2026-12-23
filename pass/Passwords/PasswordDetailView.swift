@@ -89,6 +89,10 @@ final class PasswordDetailModel {
     @ObservationIgnored private var loadedFile: Data?
     /// The edit form of the password while it is open; the detail doesn't reload under it.
     @ObservationIgnored weak var editor: AnyObject?
+    /// The screen with the raw text while it is open; the detail doesn't reload under it.
+    @ObservationIgnored weak var rawText: AnyObject?
+    /// The password is being decrypted, including the question for its passphrase or PIN.
+    @ObservationIgnored private var isLoading = false
     @ObservationIgnored var navigation = Navigation()
 
     private var settings: Settings { environment.settings }
@@ -153,8 +157,16 @@ final class PasswordDetailModel {
         }
     }
 
-    /// Decrypts with the YubiKey (after asking for its PIN) or with the imported private key.
+    private var isCovered: Bool {
+        editor != nil || rawText != nil
+    }
+
+    /// Decrypts with the YubiKey (after asking for its PIN) or with the imported private key. Does nothing while a prompt
+    /// for it could not be shown.
     func load() async {
+        guard !isLoading, !isCovered, alert == nil, keyChoice == nil else {
+            return
+        }
         if usesYubiKey {
             requestYubiKeyPIN()
         } else {
@@ -163,13 +175,17 @@ final class PasswordDetailModel {
     }
 
     func decrypt(keyID: String? = nil) async {
+        guard !isLoading else {
+            return
+        }
         guard let entity else {
             alert = ActionAlert(title: "CannotShowPassword".localize(), message: "PasswordDoesNotExist".localize(), actions: [.ok { [weak self] in self?.navigation.leave() }])
             return
         }
         do {
-            let password = try await passwordStore.decrypt(passwordEntity: entity, passphraseProvider: makePassphraseProvider(), keyID: keyID)
-            await show(password)
+            let file = fileData()
+            let password = try await decryptedPassword(of: entity, keyID: keyID)
+            await show(password, from: file)
         } catch let error as AppError {
             if case .pgpPrivateKeyNotFound = error {
                 offerKeyChoice(title: "CannotShowPassword".localize(), message: error.localizedDescription) { [weak self] keyID in
@@ -185,16 +201,22 @@ final class PasswordDetailModel {
         }
     }
 
+    private func decryptedPassword(of entity: PasswordEntity, keyID: String?) async throws -> Password {
+        isLoading = true
+        defer { isLoading = false }
+        return try await passwordStore.decrypt(passwordEntity: entity, passphraseProvider: makePassphraseProvider(), keyID: keyID)
+    }
+
     func submitYubiKeyPIN() async {
         guard let entity, let encryptedData = yubiKeyEncryptedData else {
             return
         }
         do {
-            let decryptedData = try await yubiKeyDecrypt(encryptedData, yubiKeyPIN)
+            let decryptedData = try await yubiKeyDecryptedData(from: encryptedData)
             guard let plainText = String(data: decryptedData, encoding: .utf8) else {
                 throw AppError.yubiKey(.decipher(message: "Failed to convert plaintext to string."))
             }
-            await show(Password(name: entity.name, path: entity.path, plainText: plainText))
+            await show(Password(name: entity.name, path: entity.path, plainText: plainText), from: encryptedData)
         } catch let error as AppError {
             showFailure(error)
         } catch {
@@ -202,7 +224,13 @@ final class PasswordDetailModel {
         }
     }
 
+    private func yubiKeyDecryptedData(from encryptedData: Data) async throws -> Data {
+        defer { isLoading = false }
+        return try await yubiKeyDecrypt(encryptedData, yubiKeyPIN)
+    }
+
     func cancelYubiKeyPIN() {
+        isLoading = false
         navigation.leave()
     }
 
@@ -353,6 +381,12 @@ final class PasswordDetailModel {
         await reloadIfFileChanged()
     }
 
+    /// The raw text was closed; catches up with a change the store made meanwhile.
+    func rawTextClosed() async {
+        rawText = nil
+        await reloadIfFileChanged()
+    }
+
     func delete() async {
         editor = nil
         guard let entity else {
@@ -378,6 +412,7 @@ final class PasswordDetailModel {
         defer { isCommitting = false }
         do {
             self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID)
+            self.password = password
             loadedFile = fileData()
             rebuild()
             progressPresenter.flashSuccess("Success".localize())
@@ -397,12 +432,18 @@ final class PasswordDetailModel {
         }
     }
 
-    private func show(_ password: Password) async {
+    /// Shows the password decrypted from `file`, then catches up if the store changed the file during the decryption. A
+    /// reload that ends under an open edit form or raw text or during a commit is dropped; closing them catches up.
+    private func show(_ password: Password, from file: Data?) async {
+        guard self.password == nil || (!isCovered && !isCommitting) else {
+            return
+        }
         self.password = password
-        loadedFile = fileData()
+        loadedFile = file
         revealedFields = []
         rebuild()
         await refreshLastUpdated()
+        await reloadIfFileChanged()
     }
 
     private func refreshLastUpdated() async {
@@ -445,6 +486,7 @@ final class PasswordDetailModel {
         }
         yubiKeyEncryptedData = encryptedData
         yubiKeyPIN = ""
+        isLoading = true
         isRequestingYubiKeyPIN = true
     }
 
@@ -520,10 +562,10 @@ final class PasswordDetailModel {
     }
 
     /// After the store changed, for example by a sync that runs in the app: fetches the entity again and decrypts again
-    /// if the password's file changed. Commits of the detail itself, an open edit form and a question about a failed or
-    /// conflicting edit are left alone.
+    /// if the password's file changed. Commits of the detail itself, a running decryption, the screens opened from it and
+    /// open alerts are left alone.
     func reloadIfFileChanged() async {
-        guard password != nil, editor == nil, alert == nil, keyChoice == nil, !isCommitting, !isDeleted else {
+        guard password != nil, !isLoading, !isCovered, alert == nil, keyChoice == nil, !isCommitting, !isDeleted else {
             return
         }
         guard let entity = passwordStore.fetchPasswordEntity(with: path) else {
@@ -542,6 +584,9 @@ final class PasswordDetailModel {
 
     /// Fetches the entity again, since the store re-creates all entities when it updates.
     func reloadAfterPossibleUpdate() async {
+        if usesYubiKey, !isRequestingYubiKeyPIN {
+            isLoading = false // an NFC session ends in the background, sometimes without an answer
+        }
         entity = passwordStore.fetchPasswordEntity(with: path)
         if entity == nil {
             navigation.leaveToRoot()
