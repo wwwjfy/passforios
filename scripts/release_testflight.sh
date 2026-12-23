@@ -105,6 +105,8 @@ main() {
   archive="$out/pass.xcarchive"
   mkdir -p "$out"
 
+  # The library builds can take minutes, and the trap discards changes made to the project meanwhile.
+  require_clean
   trap 'git restore "$project"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM HUP
