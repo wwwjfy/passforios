@@ -314,17 +314,17 @@ final class PasswordDetailModelTest: XCTestCase {
     func testNextHOTPWorksAfterTheReloadOfAStaleDetailWasCancelled() async throws {
         let held = HeldPassphrase()
         let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n", passphraseProvider: held)
-        try await answer(held, with: "passforios") { await model.decrypt() }
+        await answer(held, with: "passforios") { await model.decrypt() }
         let remote = "remote\n\(Self.hotp)\n"
         try await changeInTheStoreUnnoticed(by: model, to: remote)
 
-        try await answer(held, with: nil) { await model.copyNextHOTP() }
+        await answer(held, with: nil) { await model.copyNextHOTP() }
 
         XCTAssertNil(model.alert)
         XCTAssertEqual(navigation.leaves, 0)
         XCTAssertEqual(model.password?.plainText, "secret\n\(Self.hotp)\n")
 
-        try await answer(held, with: "passforios") { await model.copyNextHOTP() }
+        await answer(held, with: "passforios") { await model.copyNextHOTP() }
 
         XCTAssertEqual(model.password?.plainText, remote)
         XCTAssertEqual(test.pasteboard.copied, [])
