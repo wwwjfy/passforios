@@ -260,6 +260,7 @@ public final class PasswordStore: Sendable {
             newPasswordEntity = await indexCommitted(password)
             await index.delete(path: oldPath)
         }
+        password.changed = 0
         eventBroadcaster.send(.updated)
         return newPasswordEntity
     }

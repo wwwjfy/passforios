@@ -270,6 +270,21 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertNil(test.environment.passwordStore.fetchPasswordEntity(with: "github.gpg"))
     }
 
+    func testASavedRenameCanBeEditedAgain() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "gitlab", path: "gitlab.gpg", plainText: "secret\n")
+        await model.saveEdited(password)
+        password.updatePassword(name: "gitlab", path: "gitlab.gpg", plainText: "changed\n")
+
+        await model.saveEdited(password)
+
+        XCTAssertNil(model.alert)
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "changed\n")
+    }
+
     func testSavingAnUnchangedPasswordDoesNothing() async throws {
         let model = try await makeModel(plainText: "secret\n")
         await model.decrypt()
