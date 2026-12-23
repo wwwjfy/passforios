@@ -315,13 +315,36 @@ final class PasswordDetailModel {
         }
     }
 
-    /// Takes the password from the edit form and saves it if it changed.
+    /// Takes the password from the edit form and saves it if it changed; asks first if the store changed it meanwhile.
     func saveEdited(_ password: Password) async {
         editor = nil
         self.password = password
-        if password.changed != 0 {
-            await save(password)
+        guard password.changed != 0 else {
+            await reloadIfFileChanged()
+            return
         }
+        guard fileData() != loadedFile else {
+            await save(password)
+            return
+        }
+        guard let entity = passwordStore.fetchPasswordEntity(with: path) else {
+            alert = ActionAlert(title: "CannotSave".localize(), message: "PasswordDoesNotExist".localize(), actions: [.ok { [weak self] in self?.navigation.leaveToRoot() }])
+            return
+        }
+        self.entity = entity
+        alert = ActionAlert(
+            title: "Overwrite?".localize(),
+            message: "PasswordChangedWhileEditing.".localize(),
+            actions: [
+                .cancel { [weak self] in
+                    self?.alert = nil
+                    Task { await self?.reloadIfFileChanged() }
+                },
+                ActionAlert.Action(title: "Overwrite".localize(), role: .destructive) { [weak self] in
+                    Task { await self?.save(password) }
+                },
+            ]
+        )
     }
 
     /// The edit form was closed without changes; catches up with a change the store made meanwhile.
@@ -497,9 +520,10 @@ final class PasswordDetailModel {
     }
 
     /// After the store changed, for example by a sync that runs in the app: fetches the entity again and decrypts again
-    /// if the password's file changed. Commits of the detail itself and an open edit form are left alone.
+    /// if the password's file changed. Commits of the detail itself, an open edit form and a question about a failed or
+    /// conflicting edit are left alone.
     func reloadIfFileChanged() async {
-        guard password != nil, editor == nil, !isCommitting, !isDeleted else {
+        guard password != nil, editor == nil, alert == nil, keyChoice == nil, !isCommitting, !isDeleted else {
             return
         }
         guard let entity = passwordStore.fetchPasswordEntity(with: path) else {

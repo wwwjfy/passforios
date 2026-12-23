@@ -261,6 +261,7 @@
 "PreviousChangesDiscarded."     = "Tutte le modifiche precedenti sono state scartate. Verranno mostrate le password attuali.";
 "CannotShowPassword"            = "Impossibile mostrare la password";
 "PasswordDoesNotExist"          = "La password non esiste.";
+"PasswordChangedWhileEditing."  = "La password è stata modificata nello store mentre la stavi modificando. Sovrascrivi quella modifica con la tua oppure annulla per scartare la tua e mostrare la password salvata.";
 "Saving"                        = "Salvataggio";
 "Success"                       = "Successo";
 "OneTimePassword"               = "One-time password";

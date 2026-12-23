@@ -174,6 +174,19 @@ final class SmokeTests: XCTestCase {
         XCTAssertFalse(editor.exists)
     }
 
+    func testSwipingTheEditFormDownCancelsIt() {
+        entry("github").tap()
+        app.navigationBars.buttons["Edit"].tap()
+        let editor = app.navigationBars["Edit Password"]
+        editor.waitToExist()
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+
+        app.navigationBars.buttons["Edit"].tap()
+        editor.waitToExist()
+    }
+
     func testAddPasswordInFolderStartsWithTheFolder() {
         entry("email").tap()
         app.navigationBars["email"].buttons["add"].tap()

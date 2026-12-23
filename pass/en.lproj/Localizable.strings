@@ -265,6 +265,7 @@
 "PreviousChangesDiscarded."     = "All previous local changes have been discarded. Your current Password Store will be shown.";
 "CannotShowPassword"            = "Cannot show password";
 "PasswordDoesNotExist"          = "The password does not exist.";
+"PasswordChangedWhileEditing."  = "The password was changed in the store while you were editing it. Overwrite that change with yours, or cancel to discard your edit and show the stored password.";
 "Saving"                        = "Saving";
 "Success"                       = "Success";
 "OneTimePassword"               = "One-Time Password";

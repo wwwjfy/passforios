@@ -412,6 +412,67 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(model.password?.plainText, "remote\n")
     }
 
+    func testSavingAnUnchangedPasswordCatchesUpWithTheStore() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let editor = NSObject()
+        model.editor = editor
+        try await changeInTheStore(to: "remote\n")
+
+        try await model.saveEdited(XCTUnwrap(model.password))
+
+        XCTAssertEqual(model.password?.plainText, "remote\n")
+    }
+
+    func testAnEditOfAPasswordTheStoreChangedMeanwhileAsksBeforeOverwriting() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        try await editWhileTheStoreChanges(model)
+
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "remote\n")
+        let alert = try XCTUnwrap(model.alert)
+        XCTAssertEqual(alert.actions.map(\.title), ["Cancel".localize(), "Overwrite".localize()])
+
+        model.alert = nil
+        alert.actions[1].perform()
+
+        await waitUntil { self.progress.calls.contains(.success("Success".localize())) }
+        let overwritten = try await decryptAgain(model)
+        XCTAssertEqual(overwritten, "mine\n")
+        XCTAssertEqual(model.password?.plainText, "mine\n")
+    }
+
+    func testCancellingTheOverwriteShowsTheStoredPassword() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        try await editWhileTheStoreChanges(model)
+
+        let alert = try XCTUnwrap(model.alert)
+        model.alert = nil
+        alert.actions[0].perform()
+
+        await waitUntil { model.password?.plainText == "remote\n" }
+        XCTAssertEqual(progress.calls, [])
+    }
+
+    func testAnEditOfAPasswordDeletedMeanwhileIsRefused() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let editor = NSObject()
+        model.editor = editor
+        let store = test.environment.passwordStore
+        try await store.delete(passwordEntity: XCTUnwrap(store.fetchPasswordEntity(with: "github.gpg")))
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n")
+
+        await model.saveEdited(password)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: test.repositoryURL.appendingPathComponent("github.gpg").path))
+        let alert = try XCTUnwrap(model.alert)
+        XCTAssertEqual(alert.message, "PasswordDoesNotExist".localize())
+        alert.actions[0].perform()
+        XCTAssertEqual(navigation.leavesToRoot, 1)
+    }
+
     func testOwnCommitsDoNotReloadOrLeave() async throws {
         let model = try await makeModel(plainText: "secret\n")
         await model.decrypt()
@@ -426,6 +487,16 @@ final class PasswordDetailModelTest: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(navigation.leaves, 1)
         XCTAssertEqual(navigation.leavesToRoot, 0)
+    }
+
+    private func editWhileTheStoreChanges(_ model: PasswordDetailModel) async throws {
+        await model.decrypt()
+        let editor = NSObject()
+        model.editor = editor
+        try await changeInTheStore(to: "remote\n")
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n")
+        await model.saveEdited(password)
     }
 
     private func changeInTheStore(to plainText: String) async throws {

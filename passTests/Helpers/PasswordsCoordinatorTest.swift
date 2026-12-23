@@ -208,6 +208,20 @@ final class PasswordsCoordinatorTest: XCTestCase {
         waitUntilDismissed(navigationController)
     }
 
+    func testSwipingTheEditFormDownCancelsIt() async throws {
+        let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
+        let detail = makeDetailModel()
+        coordinator.editPassword(Password(name: "github", path: "github.gpg", plainText: "secret\n"), from: detail)
+        let presentation = try XCTUnwrap(navigationController.presentedViewController?.presentationController)
+        let delegate = try XCTUnwrap(presentation.delegate)
+        XCTAssertNotNil(detail.editor)
+
+        delegate.presentationControllerDidDismiss?(presentation)
+
+        let closed = expectation(for: NSPredicate { _, _ in detail.editor == nil }, evaluatedWith: nil)
+        await fulfillment(of: [closed], timeout: 5)
+    }
+
     func testShowRawPasswordPresentsTheText() throws {
         let (coordinator, navigationController) = try makeCoordinator(inWindow: true)
         let password = Password(name: "github", path: "github.gpg", plainText: "secret\n")

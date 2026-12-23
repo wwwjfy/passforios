@@ -109,14 +109,18 @@ final class PasswordsCoordinator: NSObject {
         let editor = PasswordEditorModel(environment: environment, editing: password)
         detail.editor = editor
         editor.onFinish = { [weak self, weak detail] result in
-            self?.navigationController.dismiss(animated: true)
-            switch result {
-            case .cancel:
-                Task { await detail?.editorCancelled() }
-            case let .save(password):
-                Task { await detail?.saveEdited(password) }
-            case .delete:
-                Task { await detail?.delete() }
+            // The detail may show an alert, which needs the form to be gone.
+            self?.dismissPresented {
+                Task {
+                    switch result {
+                    case .cancel:
+                        await detail?.editorCancelled()
+                    case let .save(password):
+                        await detail?.saveEdited(password)
+                    case .delete:
+                        await detail?.delete()
+                    }
+                }
             }
         }
         present(editor)
@@ -239,7 +243,26 @@ final class PasswordsCoordinator: NSObject {
         }
         let form = UIHostingController(rootView: PasswordEditorView(model: editor))
         hostingController = form
-        navigationController.present(UINavigationController(rootViewController: form), animated: true)
+        let container = UINavigationController(rootViewController: form)
+        container.presentationController?.delegate = self
+        navigationController.present(container, animated: true)
+    }
+
+    /// Runs `completion` once nothing is presented any more, also if the user already swiped the sheet away.
+    private func dismissPresented(completion: @escaping @MainActor () -> Void) {
+        if navigationController.presentedViewController == nil {
+            completion()
+        } else {
+            navigationController.dismiss(animated: true, completion: completion)
+        }
+    }
+}
+
+extension PasswordsCoordinator: UIAdaptivePresentationControllerDelegate {
+    /// Swiping a form down cancels it; UIKit doesn't call this when the app dismisses the form.
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        let root = (presentationController.presentedViewController as? UINavigationController)?.viewControllers.first
+        (root as? UIHostingController<PasswordEditorView>)?.rootView.model.cancel()
     }
 }
 

@@ -265,6 +265,7 @@
 "PreviousChangesDiscarded."     = "Alle vorherigen lokalen Änderungen wurden verworfen. Dein aktueller Password Store wird angezeigt.";
 "CannotShowPassword"            = "Passwort kann nicht angezeigt werden";
 "PasswordDoesNotExist"          = "Das Passwort existiert nicht.";
+"PasswordChangedWhileEditing."  = "Das Passwort wurde im Password Store geändert, während du es bearbeitet hast. Überschreibe diese Änderung mit deiner oder brich ab, um deine Bearbeitung zu verwerfen und das gespeicherte Passwort anzuzeigen.";
 "Saving"                        = "Speichere";
 "Success"                       = "Erfolg";
 "OneTimePassword"               = "Einmalkennwort";
