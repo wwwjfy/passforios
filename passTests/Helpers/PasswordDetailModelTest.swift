@@ -213,6 +213,27 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertTrue(stored.contains("counter=2"), stored)
     }
 
+    func testAFailedCounterCommitKeepsTheCounterAndCopiesNothing() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+        let lock = test.repositoryURL.appendingPathComponent(".git/index.lock")
+        try Data().write(to: lock)
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(test.pasteboard.copied, [])
+        XCTAssertTrue(try XCTUnwrap(model.password).plainText.contains("counter=1"))
+        XCTAssertFalse(progress.calls.contains(.success("PasswordCopied".localize() | "CounterUpdated".localize())), "\(progress.calls)")
+        XCTAssertEqual(progress.calls.count, 2, "error and dismiss: \(progress.calls)")
+
+        try FileManager.default.removeItem(at: lock)
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(test.pasteboard.copied.count, 1)
+        let stored = try await decryptAgain(model)
+        XCTAssertTrue(stored.contains("counter=2"), stored)
+    }
+
     func testNextHOTPOfAnotherPasswordShowsAnError() async throws {
         let model = try await makeModel(plainText: "secret\n\(Self.totp)\n")
         await model.decrypt()

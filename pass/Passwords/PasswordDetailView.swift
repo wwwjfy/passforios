@@ -245,7 +245,8 @@ final class PasswordDetailModel {
         return "https://\(address)"
     }
 
-    /// Copies the next HOTP and commits the increased counter.
+    /// Commits the increased counter, then copies the next HOTP; after a failed commit the shown password keeps its
+    /// counter, so no code is skipped or handed out twice.
     func copyNextHOTP() async {
         guard !isCommitting else {
             return
@@ -254,17 +255,20 @@ final class PasswordDetailModel {
             alert = ActionAlert(title: "Error".localize(), message: "GetNextPasswordOfNonHotp.".localize(), actions: [.ok()])
             return
         }
-        if let nextPassword = password.getNextHotp() {
-            environment.pasteboard.copy(textToCopy: nextPassword)
-        }
-        rebuild()
-        guard password.changed != 0 else {
+        let next = Password(name: password.name, path: password.path, plainText: password.plainText)
+        let nextCode = next.getNextHotp()
+        guard next.changed != 0 else {
             return
         }
         isCommitting = true
         defer { isCommitting = false }
         do {
-            self.entity = try await passwordStore.edit(passwordEntity: entity, password: password)
+            self.entity = try await passwordStore.edit(passwordEntity: entity, password: next)
+            self.password = next
+            rebuild()
+            if let nextCode {
+                environment.pasteboard.copy(textToCopy: nextCode)
+            }
             progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
         } catch {
             progressPresenter.flashError(error.localizedDescription)
