@@ -17,9 +17,45 @@ enum Algorithm {
     case others
 }
 
-struct ApplicationRelatedData {
+struct ApplicationRelatedData: Equatable {
+    static let unreadableError = AppError.yubiKey(.decipher(message: "Failed to read the card's application related data."))
+
     let isCommandChaining: Bool
     let decryptionAlgorithm: Algorithm
+
+    init(parsing data: Data) throws {
+        guard let outer = TKBERTLVRecord.sequenceOfRecords(from: data)?.first,
+              let records = TKBERTLVRecord.sequenceOfRecords(from: outer.value) else {
+            throw Self.unreadableError
+        }
+        var isCommandChaining = false
+        var algorithm = Algorithm.others
+        for record in records {
+            if record.tag == 0x5F52 { // 0x5f52: Historical Bytes
+                // Category indicator byte, compact-TLV data objects, 3-byte status indicator.
+                let historical = [UInt8](record.value)
+                guard historical.count >= 4 else {
+                    continue
+                }
+                guard let dos = TKCompactTLVRecord.sequenceOfRecords(from: Data(historical[1 ..< historical.count - 3])) else {
+                    throw Self.unreadableError
+                }
+                for record2 in dos where record2.tag == 7 && record2.value.count == 3 {
+                    isCommandChaining = ([UInt8](record2.value)[2] & 0x80) != 0
+                }
+            } else if record.tag == 0x73 { // 0x73: Discretionary data objects
+                guard let discretionary = TKBERTLVRecord.sequenceOfRecords(from: record.value) else {
+                    throw Self.unreadableError
+                }
+                // 0xC2: Algorithm attributes decryption, 0x01: RSA
+                for record2 in discretionary where record2.tag == 0xC2 && record2.value.first == 0x01 {
+                    algorithm = .rsa
+                }
+            }
+        }
+        self.isCommandChaining = isCommandChaining
+        self.decryptionAlgorithm = algorithm
+    }
 }
 
 extension YKFSmartCardInterface {
@@ -32,31 +68,7 @@ extension YKFSmartCardInterface {
     }
 
     func getApplicationRelatedData() async throws -> ApplicationRelatedData {
-        let data = try await executeCommand(YubiKeyAPDU.getApplicationRelatedData())
-        var isCommandChaining = false
-        var algorithm = Algorithm.others
-        let tlv = TKBERTLVRecord.sequenceOfRecords(from: data)!
-        for record in TKBERTLVRecord.sequenceOfRecords(from: tlv.first!.value)! {
-            if record.tag == 0x5F52 { // 0x5f52: Historical Bytes
-                let historical = record.value
-                if historical.count < 4 {
-                    isCommandChaining = false
-                }
-                if historical[0] != 0 {
-                    isCommandChaining = false
-                }
-                let dos = historical[1 ..< historical.endIndex - 3]
-                for record2 in TKCompactTLVRecord.sequenceOfRecords(from: dos)! where record2.tag == 7 && record2.value.count == 3 {
-                    isCommandChaining = (record2.value[2] & 0x80) != 0
-                }
-            } else if record.tag == 0x73 { // 0x73: Discretionary data objects
-                // 0xC2: Algorithm attributes decryption, 0x01: RSA
-                for record2 in TKBERTLVRecord.sequenceOfRecords(from: record.value)! where record2.tag == 0xC2 && record2.value.first! == 0x01 {
-                    algorithm = .rsa
-                }
-            }
-        }
-        return ApplicationRelatedData(isCommandChaining: isCommandChaining, decryptionAlgorithm: algorithm)
+        try await ApplicationRelatedData(parsing: executeCommand(YubiKeyAPDU.getApplicationRelatedData()))
     }
 
     func decipher(ciphertext: Data) async throws -> Data {
