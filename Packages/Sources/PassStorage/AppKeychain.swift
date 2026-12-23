@@ -50,7 +50,19 @@ public final class AppKeychain: KeyStore {
     }
 
     public func contains(key: String) -> Bool {
-        SecItemCopyMatching(query(for: key) as CFDictionary, nil) == errSecSuccess
+        (try? exists(key: key)) ?? false
+    }
+
+    public func exists(key: String) throws -> Bool {
+        let status = SecItemCopyMatching(query(for: key) as CFDictionary, nil)
+        switch status {
+        case errSecSuccess:
+            return true
+        case errSecItemNotFound:
+            return false
+        default:
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
     }
 
     public func get(for key: String) -> String? {
@@ -118,6 +130,10 @@ public final class InMemoryAppKeychain: KeyStore {
     }
 
     public func contains(key: String) -> Bool {
+        exists(key: key)
+    }
+
+    public func exists(key: String) -> Bool {
         items.withLock { $0[key] != nil }
     }
 

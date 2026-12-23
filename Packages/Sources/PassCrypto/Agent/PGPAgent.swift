@@ -49,11 +49,11 @@ public actor PGPAgent {
         self.pgpInterface = pgpInterface
     }
 
-    /// Puts the previous public key back if the private key cannot be stored. A previous key that exists but cannot be read
-    /// is left replaced rather than deleted.
+    /// Puts the previous public key back if the private key cannot be stored. A previous key that exists, or may
+    /// exist, but cannot be read is left replaced rather than deleted.
     private func storeKeys(publicArmoredKey: String, privateArmoredKey: String) throws {
         let previousPublicKey = keyStore.get(for: PGPKey.PUBLIC.getKeychainKey())
-        let canRestorePublicKey = previousPublicKey != nil || !keyStore.contains(key: PGPKey.PUBLIC.getKeychainKey())
+        let canRestorePublicKey = previousPublicKey != nil || isKnownMissing(PGPKey.PUBLIC)
         try keyStore.add(string: publicArmoredKey, for: PGPKey.PUBLIC.getKeychainKey())
         do {
             try keyStore.add(string: privateArmoredKey, for: PGPKey.PRIVATE.getKeychainKey())
@@ -63,6 +63,11 @@ public actor PGPAgent {
             }
             throw error
         }
+    }
+
+    /// `false` also when the key store fails to look the key up.
+    private func isKnownMissing(_ key: PGPKey) -> Bool {
+        (try? keyStore.exists(key: key.getKeychainKey())) == false
     }
 
     public func uninitKeys() {

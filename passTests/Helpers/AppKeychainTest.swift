@@ -62,6 +62,13 @@ final class AppKeychainTest: XCTestCase {
         XCTAssertFalse(keychain.contains(key: key("missing")))
     }
 
+    func testExistsTellsStoredFromMissingItems() throws {
+        try keychain.add(string: "value", for: key("exists"))
+
+        XCTAssertTrue(try keychain.exists(key: key("exists")))
+        XCTAssertFalse(try keychain.exists(key: key("missing")))
+    }
+
     // MARK: - removeContent
 
     func testRemoveContent() throws {

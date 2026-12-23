@@ -24,6 +24,7 @@ final class MigrationsTest: XCTestCase {
         }
 
         func contains(key _: String) -> Bool { false }
+        func exists(key _: String) -> Bool { false }
         func get(for _: String) -> String? { nil }
         func removeContent(for _: String) {}
         func removeAllContent() {}
