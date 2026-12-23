@@ -637,7 +637,7 @@ struct PasswordDetailView: View {
     @Bindable var model: PasswordDetailModel
     @State private var width: CGFloat = 0
     @State private var safeAreaInsets = EdgeInsets()
-    @ScaledMetric(relativeTo: .body) private var readableWidth: CGFloat = 672
+    @ScaledMetric private var readableWidth: CGFloat = 672
 
     var body: some View {
         List {
