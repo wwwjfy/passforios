@@ -68,6 +68,23 @@ final class SmokeTests: XCTestCase {
         XCTAssertLessThanOrEqual(toggle.frame.height, concealedFrame.height + 1)
     }
 
+    func testDetailHasAReadableWidthAndKeepsTheRevealedPasswordInLandscape() {
+        entry("github").tap()
+        app.buttons["toggleReveal"].waitToExist()
+        app.buttons["toggleReveal"].tap()
+        let secret = app.staticTexts["github-secret"]
+        secret.waitToExist()
+
+        rotate(to: .landscapeLeft)
+        XCTAssertTrue(secret.exists)
+        let row = app.cells.containing(.staticText, identifier: "octocat").firstMatch
+        XCTAssertLessThanOrEqual(row.frame.width, 673)
+        XCTAssertEqual(row.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1)
+
+        rotate(to: .portrait)
+        XCTAssertTrue(secret.exists)
+    }
+
     func testTapBesideTheRevealIconRevealsThePassword() {
         entry("github").tap()
         let toggle = app.buttons["toggleReveal"]

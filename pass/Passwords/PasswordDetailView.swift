@@ -635,6 +635,9 @@ private extension Password {
 
 struct PasswordDetailView: View {
     @Bindable var model: PasswordDetailModel
+    @State private var width: CGFloat = 0
+    @State private var safeAreaInsets = EdgeInsets()
+    @ScaledMetric(relativeTo: .body) private var readableWidth: CGFloat = 672
 
     var body: some View {
         List {
@@ -680,6 +683,10 @@ struct PasswordDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .contentMargins(.leading, margin(besides: safeAreaInsets.leading), for: .scrollContent)
+        .contentMargins(.trailing, margin(besides: safeAreaInsets.trailing), for: .scrollContent)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeAreaInsets = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -700,6 +707,12 @@ struct PasswordDetailView: View {
         } message: {
             Text("Verify YubiKey OpenPGP PIN.")
         }
+    }
+
+    /// Centers the fields at a readable width on wide screens; `nil` keeps the list's own margin. A list measures its
+    /// margins from the screen's edge, not from the safe area.
+    private func margin(besides safeAreaInset: CGFloat) -> CGFloat? {
+        width > readableWidth + 40 ? safeAreaInset + (width - readableWidth) / 2 : nil
     }
 }
 
