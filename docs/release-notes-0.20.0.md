@@ -22,8 +22,9 @@ Your passwords, keys, git settings and passcode carry over; nothing to set up ag
 
 ## Fixes
 
-- Adding a password with a name that already exists shows an error instead of losing what you typed.
+- If a sync changes a password while you edit it, saving asks before overwriting the change.
 - Renaming a password onto an existing name is blocked.
+- A renamed password can be edited again right away.
 - AutoFill always finishes, even when decryption fails.
 - One-time codes copied from a notification clear from the clipboard like other copies.
 - HOTP counters only advance once the change is saved.
