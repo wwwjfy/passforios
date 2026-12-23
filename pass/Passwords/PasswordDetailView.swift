@@ -293,6 +293,7 @@ final class PasswordDetailModel {
         guard next.changed != 0 else {
             return
         }
+        let fileBefore = fileData()
         isCommitting = true
         defer { isCommitting = false }
         do {
@@ -305,6 +306,10 @@ final class PasswordDetailModel {
             }
             progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
         } catch {
+            if fileBefore == loadedFile {
+                // The counter may have been written before this failed; the next save must not take it for a change by the store.
+                loadedFile = fileData()
+            }
             progressPresenter.flashError(error.localizedDescription)
         }
     }

@@ -254,6 +254,41 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertTrue(stored.contains("counter=2"), stored)
     }
 
+    func testAnEditAfterAFailedCounterCommitDoesNotAskAboutTheOwnChange() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+        try await failToCommitTheNextCounter(model)
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n\(Self.hotp)\n")
+
+        await model.saveEdited(password)
+
+        XCTAssertNil(model.alert)
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "mine\n\(Self.hotp)\n")
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(test.pasteboard.copied.count, 1)
+        let advanced = try await decryptAgain(model)
+        XCTAssertTrue(advanced.contains("counter=2"), advanced)
+    }
+
+    func testAFailedCounterCommitStillAsksAboutAnEarlierChangeByTheStore() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+        let editor = NSObject()
+        model.editor = editor
+        try await changeInTheStore(to: "remote\n")
+        try await failToCommitTheNextCounter(model)
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "mine\n")
+
+        await model.saveEdited(password)
+
+        XCTAssertEqual(model.alert?.title, "Overwrite?".localize())
+    }
+
     func testNextHOTPOfAnotherPasswordShowsAnError() async throws {
         let model = try await makeModel(plainText: "secret\n\(Self.totp)\n")
         await model.decrypt()
@@ -684,6 +719,14 @@ final class PasswordDetailModelTest: XCTestCase {
         let password = try XCTUnwrap(model.password)
         password.updatePassword(name: name, path: "\(name).gpg", plainText: plainText)
         await model.saveEdited(password)
+    }
+
+    private func failToCommitTheNextCounter(_ model: PasswordDetailModel) async throws {
+        let lock = test.repositoryURL.appendingPathComponent(".git/index.lock")
+        try Data().write(to: lock)
+        await model.copyNextHOTP()
+        try FileManager.default.removeItem(at: lock)
+        XCTAssertEqual(test.pasteboard.copied, [])
     }
 
     private func changeInTheStore(to plainText: String) async throws {
