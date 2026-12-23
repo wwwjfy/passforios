@@ -113,6 +113,17 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(entry("github").exists)
     }
 
+    func testAddDuplicateShowsError() {
+        app.navigationBars["Password Store"].buttons["add"].tap()
+        let name = app.textFields.firstMatch
+        name.waitToExist()
+        name.tap()
+        name.typeText("github")
+        app.navigationBars.buttons["Save"].tap()
+
+        app.alerts["Error"].waitToExist()
+    }
+
     func testEraseEmptiesTheListAndSettings() {
         app.tabBars.buttons["Settings"].tap()
         let keyCell = app.cells.containing(.staticText, identifier: "PGP Key").firstMatch
