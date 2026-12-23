@@ -656,7 +656,10 @@ private struct PasswordFieldRow: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 21, height: 13)
+                        .frame(width: 29, height: 36)
+                        .contentShape(Rectangle())
                 }
+                .padding(.vertical, -2) // keeps the row as high as its text
                 .accessibilityLabel((model.isRevealed(field) ? "Conceal" : "Reveal").localize())
                 .accessibilityIdentifier("toggleReveal")
             }

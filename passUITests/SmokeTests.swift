@@ -67,6 +67,16 @@ final class SmokeTests: XCTestCase {
         XCTAssertLessThanOrEqual(toggle.frame.height, concealedFrame.height + 1)
     }
 
+    func testTapBesideTheRevealIconRevealsThePassword() {
+        entry("github").tap()
+        let toggle = app.buttons["toggleReveal"]
+        toggle.waitToExist()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -20, dy: 0)).tap()
+
+        app.staticTexts["github-secret"].waitToExist()
+        XCTAssertFalse(app.buttons["Copy"].exists)
+    }
+
     func testOpenPasswordInFolder() {
         entry("email").tap()
         entry("work").tap()
