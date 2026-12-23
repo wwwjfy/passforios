@@ -82,6 +82,8 @@ final class PasswordDetailModel {
     @ObservationIgnored private var hasAppeared = false
     @ObservationIgnored private var areChangesDiscarded = false
     @ObservationIgnored private var yubiKeyEncryptedData: Data?
+    /// A commit of the password is running; another HOTP tap meanwhile is ignored.
+    @ObservationIgnored private var isCommitting = false
     @ObservationIgnored var navigation = Navigation()
 
     private var settings: Settings { environment.settings }
@@ -245,6 +247,9 @@ final class PasswordDetailModel {
 
     /// Copies the next HOTP and commits the increased counter.
     func copyNextHOTP() async {
+        guard !isCommitting else {
+            return
+        }
         guard let password, let entity, password.otpType == .hotp else {
             alert = ActionAlert(title: "Error".localize(), message: "GetNextPasswordOfNonHotp.".localize(), actions: [.ok()])
             return
@@ -256,6 +261,8 @@ final class PasswordDetailModel {
         guard password.changed != 0 else {
             return
         }
+        isCommitting = true
+        defer { isCommitting = false }
         do {
             self.entity = try await passwordStore.edit(passwordEntity: entity, password: password)
             progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())

@@ -199,6 +199,20 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertTrue(stored.contains("counter=2"), stored)
     }
 
+    func testATapWhileTheCounterIsCommittedIsIgnored() async throws {
+        let model = try await makeModel(plainText: "secret\n\(Self.hotp)\n")
+        await model.decrypt()
+
+        async let first: Void = model.copyNextHOTP()
+        async let second: Void = model.copyNextHOTP()
+        _ = await (first, second)
+
+        XCTAssertEqual(test.pasteboard.copied.count, 1)
+        XCTAssertEqual(progress.calls.filter { $0 == .success("PasswordCopied".localize() | "CounterUpdated".localize()) }.count, 1)
+        let stored = try await decryptAgain(model)
+        XCTAssertTrue(stored.contains("counter=2"), stored)
+    }
+
     func testNextHOTPOfAnotherPasswordShowsAnError() async throws {
         let model = try await makeModel(plainText: "secret\n\(Self.totp)\n")
         await model.decrypt()
