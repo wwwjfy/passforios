@@ -373,6 +373,58 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(navigation.leavesToRoot, 1)
     }
 
+    func testAStoreChangeToTheShownPasswordReloadsIt() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+
+        try await changeInTheStore(to: "remote\n")
+
+        await waitUntil { model.password?.plainText == "remote\n" }
+        XCTAssertEqual(navigation.leavesToRoot, 0)
+    }
+
+    func testAStoreChangeWaitsUntilTheEditFormIsClosed() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let editor = NSObject()
+        model.editor = editor
+
+        try await changeInTheStore(to: "remote\n")
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(model.password?.plainText, "secret\n")
+
+        await model.editorCancelled()
+        XCTAssertEqual(model.password?.plainText, "remote\n")
+    }
+
+    func testOwnCommitsDoNotReloadOrLeave() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        await model.decrypt()
+        let password = try XCTUnwrap(model.password)
+        password.updatePassword(name: "github", path: "github.gpg", plainText: "changed\n")
+
+        await model.saveEdited(password)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(model.password === password)
+
+        await model.delete()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(navigation.leaves, 1)
+        XCTAssertEqual(navigation.leavesToRoot, 0)
+    }
+
+    private func changeInTheStore(to plainText: String) async throws {
+        let store = test.environment.passwordStore
+        let changed = Password(name: "github", path: "github.gpg", plainText: "")
+        changed.updatePassword(name: "github", path: "github.gpg", plainText: plainText)
+        _ = try await store.edit(passwordEntity: XCTUnwrap(store.fetchPasswordEntity(with: "github.gpg")), password: changed)
+    }
+
+    private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
+        let met = expectation(for: NSPredicate { _, _ in MainActor.assumeIsolated { condition() } }, evaluatedWith: nil)
+        await fulfillment(of: [met], timeout: 5)
+    }
+
     func testEditAndRawNeedTheDecryptedPassword() async throws {
         let model = try await makeModel(plainText: "secret\n")
         model.edit()

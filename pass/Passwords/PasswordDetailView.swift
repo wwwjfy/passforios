@@ -84,6 +84,11 @@ final class PasswordDetailModel {
     @ObservationIgnored private var yubiKeyEncryptedData: Data?
     /// A commit of the password is running; another HOTP tap meanwhile is ignored.
     @ObservationIgnored private var isCommitting = false
+    @ObservationIgnored private var isDeleted = false
+    /// The encrypted file the shown password was read from, to tell whether the store changed it.
+    @ObservationIgnored private var loadedFile: Data?
+    /// The edit form of the password while it is open; the detail doesn't reload under it.
+    @ObservationIgnored weak var editor: AnyObject?
     @ObservationIgnored var navigation = Navigation()
 
     private var settings: Settings { environment.settings }
@@ -265,6 +270,7 @@ final class PasswordDetailModel {
         do {
             self.entity = try await passwordStore.edit(passwordEntity: entity, password: next)
             self.password = next
+            loadedFile = fileData()
             rebuild()
             if let nextCode {
                 environment.pasteboard.copy(textToCopy: nextCode)
@@ -311,18 +317,29 @@ final class PasswordDetailModel {
 
     /// Takes the password from the edit form and saves it if it changed.
     func saveEdited(_ password: Password) async {
+        editor = nil
         self.password = password
         if password.changed != 0 {
             await save(password)
         }
     }
 
+    /// The edit form was closed without changes; catches up with a change the store made meanwhile.
+    func editorCancelled() async {
+        editor = nil
+        await reloadIfFileChanged()
+    }
+
     func delete() async {
+        editor = nil
         guard let entity else {
             return
         }
+        isCommitting = true
+        defer { isCommitting = false }
         do {
             try await passwordStore.delete(passwordEntity: entity)
+            isDeleted = true
             navigation.leave()
         } catch {
             alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok { [weak self] in self?.navigation.leave() }])
@@ -334,8 +351,11 @@ final class PasswordDetailModel {
             return
         }
         progressPresenter.show(status: "Saving".localize())
+        isCommitting = true
+        defer { isCommitting = false }
         do {
             self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID)
+            loadedFile = fileData()
             rebuild()
             progressPresenter.flashSuccess("Success".localize())
             await refreshLastUpdated()
@@ -356,6 +376,7 @@ final class PasswordDetailModel {
 
     private func show(_ password: Password) async {
         self.password = password
+        loadedFile = fileData()
         revealedFields = []
         rebuild()
         await refreshLastUpdated()
@@ -446,8 +467,13 @@ final class PasswordDetailModel {
 
     private func observeChanges() {
         observations.append(passwordStore.observeEvents { [weak self] event in
-            if event == .localChangesDiscarded {
+            switch event {
+            case .updated:
+                Task { await self?.reloadIfFileChanged() }
+            case .localChangesDiscarded:
                 self?.areChangesDiscarded = true
+            case .erased, .pushed:
+                break
             }
         })
         let center = NotificationCenter.default
@@ -468,6 +494,26 @@ final class PasswordDetailModel {
                 Task { await self.reloadAfterPossibleUpdate() }
             }
         })
+    }
+
+    /// After the store changed, for example by a sync that runs in the app: fetches the entity again and decrypts again
+    /// if the password's file changed. Commits of the detail itself and an open edit form are left alone.
+    func reloadIfFileChanged() async {
+        guard password != nil, editor == nil, !isCommitting, !isDeleted else {
+            return
+        }
+        guard let entity = passwordStore.fetchPasswordEntity(with: path) else {
+            navigation.leaveToRoot()
+            return
+        }
+        self.entity = entity
+        if fileData() != loadedFile {
+            await load()
+        }
+    }
+
+    private func fileData() -> Data? {
+        try? Data(contentsOf: passwordStore.storeURL.appendingPathComponent(path))
     }
 
     /// Fetches the entity again, since the store re-creates all entities when it updates.

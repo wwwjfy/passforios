@@ -107,11 +107,12 @@ final class PasswordsCoordinator: NSObject {
     /// Presents the edit form for the password `detail` shows; `detail` saves or deletes it.
     func editPassword(_ password: Password, from detail: PasswordDetailModel) {
         let editor = PasswordEditorModel(environment: environment, editing: password)
+        detail.editor = editor
         editor.onFinish = { [weak self, weak detail] result in
             self?.navigationController.dismiss(animated: true)
             switch result {
             case .cancel:
-                break
+                Task { await detail?.editorCancelled() }
             case let .save(password):
                 Task { await detail?.saveEdited(password) }
             case .delete:
