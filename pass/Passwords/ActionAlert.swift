@@ -52,6 +52,19 @@ private func isPresented(_ alert: Binding<ActionAlert?>) -> Binding<Bool> {
     )
 }
 
+/// Whether `item` is shown; dismissing clears only the item that was shown, not one set meanwhile.
+func isPresented<Item: Equatable & Sendable>(_ item: Binding<Item?>) -> Binding<Bool> {
+    let shown = item.wrappedValue
+    return Binding<Bool>(
+        get: { item.wrappedValue != nil },
+        set: { isPresented in
+            if !isPresented, item.wrappedValue == shown {
+                item.wrappedValue = nil
+            }
+        }
+    )
+}
+
 private func isPresented(_ choice: Binding<KeyChoice?>) -> Binding<Bool> {
     let shown = choice.wrappedValue?.id
     return Binding<Bool>(

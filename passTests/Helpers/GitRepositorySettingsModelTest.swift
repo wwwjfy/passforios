@@ -8,6 +8,7 @@
 import PassCore
 import PassGit
 import PassStorage
+import SwiftUI
 import XCTest
 
 @testable import Pass
@@ -153,6 +154,22 @@ final class GitRepositorySettingsModelTest: XCTestCase {
 
         XCTAssertTrue(test.settings.isRememberGitCredentialPassphraseOn)
         XCTAssertEqual(test.environment.passwordStore.gitPassword, "secret")
+    }
+
+    func testClosingAPromptKeepsTheOneThatFollowedIt() {
+        let model = makeModel()
+        let request = Model.CloneRequest(url: URL(fileURLWithPath: "/repo"), branch: "main", username: "git")
+        let prompt = Binding(get: { model.prompt }, set: { model.prompt = $0 })
+
+        model.prompt = .overwrite(request)
+        let overwriteShown = isPresented(prompt)
+        model.prompt = .saveCredential
+        overwriteShown.wrappedValue = false
+        XCTAssertEqual(model.prompt, .saveCredential)
+
+        let credentialShown = isPresented(prompt)
+        credentialShown.wrappedValue = false
+        XCTAssertNil(model.prompt)
     }
 
     func testFailedCloneShowsTheErrorAndKeepsTheForm() async {

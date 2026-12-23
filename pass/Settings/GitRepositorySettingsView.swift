@@ -24,7 +24,7 @@ final class GitRepositorySettingsModel {
         let username: String
     }
 
-    enum Prompt {
+    enum Prompt: Equatable {
         case overwrite(CloneRequest), saveCredential
     }
 
@@ -279,7 +279,7 @@ struct GitRepositorySettingsView: View {
             }
         }
         .onAppear(perform: model.refresh)
-        .alert(promptTitle, isPresented: isPrompting, presenting: model.prompt) { prompt in
+        .alert(promptTitle, isPresented: isPresented($model.prompt), presenting: model.prompt) { prompt in
             switch prompt {
             case let .overwrite(request):
                 Button("Overwrite".localize(), role: .destructive) {
@@ -359,16 +359,5 @@ struct GitRepositorySettingsView: View {
         case nil:
             ""
         }
-    }
-
-    private var isPrompting: Binding<Bool> {
-        Binding(
-            get: { model.prompt != nil },
-            set: { isPrompting in
-                if !isPrompting {
-                    model.prompt = nil
-                }
-            }
-        )
     }
 }
