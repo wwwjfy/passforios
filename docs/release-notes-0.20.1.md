@@ -15,4 +15,4 @@
 - "Next" on a counter-based one-time password no longer overwrites a change a sync just brought in: it shows the new version, tap again for the code.
 - After a failed save, saving again no longer asks to overwrite your own change, and the details show and copy what was written.
 - Renaming a password that a sync just changed no longer asks to overwrite it, and shows the new content.
-- If a sync deletes the password you are editing, the edit form stays open and your text is not lost.
+- If a sync deletes the password you are editing, the edit form stays open, so you can still copy your text; saving is refused.
