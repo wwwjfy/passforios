@@ -6,6 +6,7 @@
 //
 
 import PassCore
+import PassGit
 import PassServices
 import PassStorage
 import XCTest
@@ -41,6 +42,37 @@ final class PasswordDetailModelTest: XCTestCase {
         }
     }
 
+    /// A pull that stops in the middle, keeping the repository queue busy, until it is released.
+    private final class HeldPull: Sendable {
+        private let started = DispatchSemaphore(value: 0)
+        private let released = DispatchSemaphore(value: 0)
+        private let task: Task<Void, any Error>
+
+        init(into store: PasswordStore) {
+            self.task = Task { [started, released] in
+                try await store.pullRepository(options: GitCredentialOptions()) { _, _ in
+                    started.signal()
+                    released.wait()
+                    released.signal()
+                }
+            }
+        }
+
+        func waitUntilStarted() async {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global().async { [started] in
+                    XCTAssertEqual(started.wait(timeout: .now() + 5), .success)
+                    continuation.resume()
+                }
+            }
+        }
+
+        func finish() async throws {
+            released.signal()
+            try await task.value
+        }
+    }
+
     private final class Navigation {
         var edited: [Password] = []
         var shownRaw: [Password] = []
@@ -55,6 +87,7 @@ final class PasswordDetailModelTest: XCTestCase {
     private var test: TestEnvironment!
     private var progress: RecordingProgressPresenter!
     private var navigation: Navigation!
+    private var remote: TestEnvironment?
 
     override func setUp() async throws {
         try await super.setUp()
@@ -67,6 +100,8 @@ final class PasswordDetailModelTest: XCTestCase {
     override func tearDown() async throws {
         test.removeRepository()
         test = nil
+        remote?.removeRepository()
+        remote = nil
         try await super.tearDown()
     }
 
@@ -336,6 +371,85 @@ final class PasswordDetailModelTest: XCTestCase {
         let stored = try await decryptAgain(model)
         XCTAssertTrue(stored.hasPrefix("remote\n"), stored)
         XCTAssertTrue(stored.contains("counter=2"), stored)
+    }
+
+    func testNextHOTPWaitingForAPullThatChangesThePasswordReloadsItAndWritesNothing() async throws {
+        let model = try await makeModelOfAClone(plainText: "secret\n\(Self.hotp)\n")
+        let remote = "remote\n\(Self.hotp.replacingOccurrences(of: "counter=1", with: "counter=5"))\n"
+
+        try await duringAPull(thatChangesItTo: remote) { await model.copyNextHOTP() }
+
+        XCTAssertEqual(test.pasteboard.copied, [])
+        XCTAssertEqual(progress.calls, [])
+        await waitUntil { model.password?.plainText == remote }
+        let untouched = try await decryptAgain(model)
+        XCTAssertEqual(untouched, remote)
+        let localCommits = await test.environment.passwordStore.numberOfLocalCommits
+        XCTAssertEqual(localCommits, 0)
+
+        await model.copyNextHOTP()
+
+        XCTAssertEqual(test.pasteboard.copied.count, 1)
+        let stored = try await decryptAgain(model)
+        XCTAssertTrue(stored.contains("counter=6"), stored)
+    }
+
+    func testNextHOTPWaitingForAPullThatDeletesThePasswordLeaves() async throws {
+        let model = try await makeModelOfAClone(plainText: "secret\n\(Self.hotp)\n")
+
+        try await duringAPull(thatChangesItTo: nil) { await model.copyNextHOTP() }
+
+        XCTAssertGreaterThan(navigation.leavesToRoot, 0)
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(test.pasteboard.copied, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: test.repositoryURL.appendingPathComponent("github.gpg").path))
+    }
+
+    func testAnEditWaitingForAPullThatChangesThePasswordAsksBeforeOverwriting() async throws {
+        let model = try await makeModelOfAClone(plainText: "secret\n")
+
+        try await duringAPull(thatChangesItTo: "remote\n") {
+            await self.saveEdit(of: model, plainText: "mine\n")
+        }
+
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "remote\n")
+        let alert = try XCTUnwrap(model.alert)
+        XCTAssertEqual(alert.title, "Overwrite?".localize())
+        XCTAssertEqual(progress.calls.count, 2, "saving and dismiss: \(progress.calls)")
+
+        model.alert = nil
+        alert.actions[1].perform()
+
+        await waitUntil { self.progress.calls.contains(.success("Success".localize())) }
+        let overwritten = try await decryptAgain(model)
+        XCTAssertEqual(overwritten, "mine\n")
+        XCTAssertEqual(model.password?.plainText, "mine\n")
+    }
+
+    func testAnOverwriteAsksAgainIfThePasswordChangedSinceTheQuestion() async throws {
+        let model = try await makeModel(plainText: "secret\n")
+        try await editWhileTheStoreChanges(model)
+        let question = try XCTUnwrap(model.alert)
+        try await changeInTheStore(to: "newer\n")
+
+        model.alert = nil
+        question.actions[1].perform()
+
+        await waitUntil { model.alert != nil }
+        XCTAssertEqual(model.alert?.title, "Overwrite?".localize())
+        let stored = try await decryptAgain(model)
+        XCTAssertEqual(stored, "newer\n")
+    }
+
+    func testAnEditWaitingForAPullThatDeletesThePasswordIsRefused() async throws {
+        let model = try await makeModelOfAClone(plainText: "secret\n")
+
+        try await duringAPull(thatChangesItTo: nil) { await self.saveEdit(of: model, plainText: "mine\n") }
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: test.repositoryURL.appendingPathComponent("github.gpg").path))
+        XCTAssertEqual(model.alert?.title, "CannotSave".localize())
+        XCTAssertEqual(model.alert?.message, "PasswordDoesNotExist".localize())
     }
 
     func testNextHOTPOfAPasswordDeletedMeanwhileLeaves() async throws {
@@ -796,8 +910,51 @@ final class PasswordDetailModelTest: XCTestCase {
         XCTAssertEqual(test.pasteboard.copied, [])
     }
 
+    private func saveEdit(of model: PasswordDetailModel, plainText: String) async {
+        guard let password = model.password else {
+            XCTFail("not decrypted")
+            return
+        }
+        password.updatePassword(name: "github", path: "github.gpg", plainText: plainText)
+        await model.saveEdited(password)
+    }
+
+    /// Like `makeModel`, but the store is a clone of `remote`'s repository, and the password is decrypted.
+    private func makeModelOfAClone(plainText: String) async throws -> PasswordDetailModel {
+        let model = try await makeModel(plainText: plainText)
+        let remote = TestEnvironment(withRepository: true)
+        self.remote = remote
+        try await remote.environment.pgpAgent.importKeys(publicArmoredKey: PGP_RSA2048_PUBLIC_KEY, privateArmoredKey: PGP_RSA2048_PRIVATE_KEY)
+        _ = try await remote.environment.passwordStore.add(password: Password(name: "github", path: "github.gpg", plainText: plainText))
+        try await test.environment.passwordStore.cloneRepository(remoteRepoURL: remote.repositoryURL, branchName: "master")
+        await model.reloadAfterPossibleUpdate()
+        XCTAssertEqual(model.password?.plainText, plainText)
+        return model
+    }
+
+    /// Runs `action` while a pull that changes the password, or deletes it for `nil`, holds the repository queue; returns
+    /// after both ended.
+    private func duringAPull(thatChangesItTo plainText: String?, action: @escaping @MainActor () async -> Void) async throws {
+        let store = try XCTUnwrap(remote).environment.passwordStore
+        if let plainText {
+            try await changeInTheStore(store, to: plainText)
+        } else {
+            try await store.delete(passwordEntity: XCTUnwrap(store.fetchPasswordEntity(with: "github.gpg")))
+        }
+        let pull = HeldPull(into: test.environment.passwordStore)
+        await pull.waitUntilStarted()
+        let running = Task { await action() }
+        // Long enough for the action to encrypt and to queue behind the pull.
+        try await Task.sleep(for: .milliseconds(500))
+        try await pull.finish()
+        await running.value
+    }
+
     private func changeInTheStore(to plainText: String) async throws {
-        let store = test.environment.passwordStore
+        try await changeInTheStore(test.environment.passwordStore, to: plainText)
+    }
+
+    private func changeInTheStore(_ store: PasswordStore, to plainText: String) async throws {
         let changed = Password(name: "github", path: "github.gpg", plainText: "")
         changed.updatePassword(name: "github", path: "github.gpg", plainText: plainText)
         _ = try await store.edit(passwordEntity: XCTUnwrap(store.fetchPasswordEntity(with: "github.gpg")), password: changed)

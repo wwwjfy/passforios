@@ -225,8 +225,14 @@ public final class PasswordStore: Sendable {
         eventBroadcaster.send(.updated)
     }
 
+    /// With an `expectedFile`, changed content only replaces that encrypted file; throws `FileChangedError` if it is another one.
     @MainActor
-    public func edit(passwordEntity: PasswordEntity, password: Password, keyID: String? = nil) async throws -> PasswordEntity? {
+    public func edit(
+        passwordEntity: PasswordEntity,
+        password: Password,
+        keyID: String? = nil,
+        replacing expectedFile: Data? = nil
+    ) async throws -> PasswordEntity? {
         guard !passwordEntity.isDir else {
             // caller should ensure this, so this is not a user-facing error
             throw AppError.other(message: "Cannot edit a directory")
@@ -244,7 +250,7 @@ public final class PasswordStore: Sendable {
 
         if isContentChanged {
             let encryptedData = try await crypto.encrypt(password.plainData, path: newPath, keyID: keyID)
-            try await repository.save(encryptedData, at: oldPath, message: "EditPassword.".localize(oldPath))
+            try await repository.save(encryptedData, at: oldPath, message: "EditPassword.".localize(oldPath), replacing: expectedFile)
             newPasswordEntity = await index.markUnsynced(path: oldPath) ?? passwordEntity
         }
 

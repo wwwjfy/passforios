@@ -208,6 +208,33 @@ final class RepositoryServiceTest: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: storeURL.appendingPathComponent("a.gpg")), Data("old".utf8))
     }
 
+    func testSaveReplacesOnlyTheExpectedFile() async throws {
+        let repository = RepositoryService(storeURL: storeURL, settings: settings)
+        try await clone(into: repository)
+        try await repository.save(Data("old".utf8), at: "a.gpg", message: "Add")
+        let fileURL = storeURL.appendingPathComponent("a.gpg")
+
+        try await repository.save(Data("new".utf8), at: "a.gpg", message: "Edit", replacing: Data("old".utf8))
+        XCTAssertEqual(try Data(contentsOf: fileURL), Data("new".utf8))
+
+        await assertThrowsError {
+            try await repository.save(Data("newer".utf8), at: "a.gpg", message: "Edit", replacing: Data("old".utf8))
+        } check: {
+            XCTAssertTrue($0 is FileChangedError)
+        }
+        XCTAssertEqual(try Data(contentsOf: fileURL), Data("new".utf8))
+
+        try await repository.delete(path: "a.gpg", isDirectory: false, message: "Delete")
+        await assertThrowsError {
+            try await repository.save(Data("newer".utf8), at: "a.gpg", message: "Edit", replacing: Data("new".utf8))
+        } check: {
+            XCTAssertTrue($0 is FileChangedError)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+        let localCommits = try await repository.localCommits()
+        XCTAssertEqual(localCommits.count, 3)
+    }
+
     func testConcurrentChangesAreCommittedSeparately() async throws {
         let repository = RepositoryService(storeURL: storeURL, settings: settings)
         try await clone(into: repository)

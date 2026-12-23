@@ -11,6 +11,9 @@ import PassCore
 import PassGit
 import PassStorage
 
+/// The file to replace is not the expected one anymore, for example because a pull changed or deleted it; nothing was written.
+public struct FileChangedError: Error {}
+
 /// The git working copy of the password store at `storeURL`. Git operations run one at a time on a queue of their own,
 /// since remote ones block their thread for as long as the network takes.
 public actor RepositoryService {
@@ -143,10 +146,14 @@ public actor RepositoryService {
         return localCommitsCount
     }
 
-    /// Writes `data` to the file at `path`, creating the directories above it, and commits it.
-    func save(_ data: Data, at path: String, message: String) throws {
+    /// Writes `data` to the file at `path`, creating the directories above it, and commits it. With an `expectedFile`,
+    /// throws `FileChangedError` instead if the file has other contents once the operations before this one are done.
+    func save(_ data: Data, at path: String, message: String, replacing expectedFile: Data? = nil) throws {
         let (repository, signature) = try prepareCommit()
         let url = storeURL.appendingPathComponent(path)
+        if let expectedFile, (try? Data(contentsOf: url)) != expectedFile {
+            throw FileChangedError()
+        }
         try createParentDirectories(of: url)
         try data.write(to: url)
         try repository.add(path: path)

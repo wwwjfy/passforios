@@ -292,15 +292,22 @@ final class PasswordDetailModel {
             await reloadIfFileChanged()
             return
         }
+        if await !commitNextHOTP(of: password, entity: entity) {
+            await catchUpWithChangedFile()
+        }
+    }
+
+    /// Returns `false` if nothing was written because the store changed the file while the commit waited for it.
+    private func commitNextHOTP(of password: Password, entity: PasswordEntity) async -> Bool {
         let next = Password(name: password.name, path: password.path, plainText: password.plainText)
         let nextCode = next.getNextHotp()
         guard next.changed != 0 else {
-            return
+            return true
         }
         isCommitting = true
         defer { isCommitting = false }
         do {
-            self.entity = try await passwordStore.edit(passwordEntity: entity, password: next)
+            self.entity = try await passwordStore.edit(passwordEntity: entity, password: next, replacing: loadedFile)
             self.password = next
             loadedFile = fileData()
             rebuild()
@@ -308,10 +315,23 @@ final class PasswordDetailModel {
                 environment.pasteboard.copy(textToCopy: nextCode)
             }
             progressPresenter.flashSuccess("PasswordCopied".localize() | "CounterUpdated".localize())
+        } catch is FileChangedError {
+            return false
         } catch {
             // The counter may have been written before this failed; the next save must not take it for a change by the store.
             loadedFile = fileData()
             progressPresenter.flashError(error.localizedDescription)
+        }
+        return true
+    }
+
+    /// The index may not know yet that the file was deleted.
+    private func catchUpWithChangedFile() async {
+        if fileData() == nil, !isCovered {
+            isDeleted = true
+            navigation.leaveToRoot()
+        } else {
+            await reloadIfFileChanged()
         }
     }
 
@@ -359,16 +379,29 @@ final class PasswordDetailModel {
             return
         }
         guard fileData() != loadedFile else {
-            await save(password)
+            await save(password, replacing: loadedFile)
             return
         }
         guard let entity = passwordStore.fetchPasswordEntity(with: path) else {
-            alert = ActionAlert(title: "CannotSave".localize(), message: "PasswordDoesNotExist".localize(), actions: [.ok { [weak self] in self?.navigation.leaveToRoot() }])
+            refuseToSaveDeletedPassword()
             return
         }
         self.entity = entity
         guard password.isContentChanged else {
-            await save(password)
+            await save(password, replacing: nil)
+            return
+        }
+        askToOverwrite(with: password)
+    }
+
+    private func refuseToSaveDeletedPassword() {
+        alert = ActionAlert(title: "CannotSave".localize(), message: "PasswordDoesNotExist".localize(), actions: [.ok { [weak self] in self?.navigation.leaveToRoot() }])
+    }
+
+    /// Overwrites only the file that is there now; if the store changes it once more, asks again.
+    private func askToOverwrite(with password: Password) {
+        guard let changedFile = fileData() else {
+            refuseToSaveDeletedPassword()
             return
         }
         alert = ActionAlert(
@@ -380,7 +413,7 @@ final class PasswordDetailModel {
                     Task { await self?.reloadIfFileChanged() }
                 },
                 ActionAlert.Action(title: "Overwrite".localize(), role: .destructive) { [weak self] in
-                    Task { await self?.save(password) }
+                    Task { await self?.save(password, replacing: changedFile) }
                 },
             ]
         )
@@ -415,12 +448,12 @@ final class PasswordDetailModel {
     }
 
     /// Saves the password, then catches up if it was only renamed and the store had changed its content.
-    private func save(_ password: Password, keyID: String? = nil) async {
-        await commit(password, keyID: keyID)
+    private func save(_ password: Password, replacing expectedFile: Data?, keyID: String? = nil) async {
+        await commit(password, replacing: expectedFile, keyID: keyID)
         await reloadIfFileChanged()
     }
 
-    private func commit(_ password: Password, keyID: String?) async {
+    private func commit(_ password: Password, replacing expectedFile: Data?, keyID: String?) async {
         guard let entity else {
             return
         }
@@ -430,7 +463,7 @@ final class PasswordDetailModel {
         isCommitting = true
         defer { isCommitting = false }
         do {
-            self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID)
+            self.entity = try await passwordStore.edit(passwordEntity: entity, password: password, keyID: keyID, replacing: expectedFile)
             self.password = password
             if isContentChanged {
                 loadedFile = fileData()
@@ -438,21 +471,24 @@ final class PasswordDetailModel {
             rebuild()
             progressPresenter.flashSuccess("Success".localize())
             await refreshLastUpdated()
+        } catch is FileChangedError {
+            progressPresenter.dismiss()
+            askToOverwrite(with: password)
         } catch {
             if isContentChanged, fileData() != fileBefore {
                 // The edit was written before it failed; the next save must not take it for a change by the store.
                 loadedFile = fileData()
                 rebuild()
             }
-            showSaveFailure(error, of: password)
+            showSaveFailure(error, of: password, replacing: expectedFile)
         }
     }
 
-    private func showSaveFailure(_ error: Error, of password: Password) {
+    private func showSaveFailure(_ error: Error, of password: Password, replacing expectedFile: Data?) {
         progressPresenter.dismiss()
         if case AppError.pgpPublicKeyNotFound = error {
             offerKeyChoice(title: "Cannot Edit Password", message: error.localizedDescription) { [weak self] keyID in
-                await self?.save(password, keyID: keyID)
+                await self?.save(password, replacing: expectedFile, keyID: keyID)
             }
         } else {
             alert = ActionAlert(title: "Error".localize(), message: error.localizedDescription, actions: [.ok()])
