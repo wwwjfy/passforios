@@ -6,7 +6,6 @@
 //
 
 import PassCore
-import PassGit
 import PassServices
 import PassStorage
 import XCTest

@@ -30,10 +30,15 @@ class PasswordManager {
         }
     }
 
-    func addPassword(with password: Password) {
-        encryptPassword(in: viewController, with: password, environment: environment) { [progressPresenter] in
-            progressPresenter.setAppearance(.light)
-            progressPresenter.flashSuccess("Done".localize())
+    /// `completion` runs once the password is added or the error is shown, but not if the user cancels the choice of a
+    /// key, which leaves the screen.
+    func addPassword(with password: Password, completion: @escaping @MainActor () -> Void) {
+        encryptPassword(in: viewController, with: password, environment: environment) { [progressPresenter] isAdded in
+            if isAdded {
+                progressPresenter.setAppearance(.light)
+                progressPresenter.flashSuccess("Done".localize())
+            }
+            completion()
         }
     }
 }

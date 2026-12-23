@@ -17,12 +17,12 @@ func encryptPassword(
     with password: Password,
     environment: AppEnvironment,
     keyID: String? = nil,
-    completion: @escaping @MainActor () -> Void
+    completion: @escaping @MainActor (_ isAdded: Bool) -> Void
 ) {
     Task {
         do {
             _ = try await environment.passwordStore.add(password: password, keyID: keyID)
-            completion()
+            completion(true)
         } catch let AppError.pgpPublicKeyNotFound(keyID: key) {
             let alert = UIAlertController(title: "Cannot Encrypt Password", message: AppError.pgpPublicKeyNotFound(keyID: key).localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction.cancelAndPopView(controller: controller))
@@ -34,6 +34,7 @@ func encryptPassword(
             controller.present(alert, animated: true)
         } catch {
             Utils.alert(title: "Error".localize(), message: error.localizedDescription, controller: controller, completion: nil)
+            completion(false)
         }
     }
 }

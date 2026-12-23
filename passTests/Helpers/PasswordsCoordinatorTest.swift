@@ -363,6 +363,43 @@ final class PasswordsCoordinatorTest: XCTestCase {
         withExtendedLifetime(coordinator) {}
     }
 
+    func testAddingToAnotherFolderAfterTheFolderWasDeletedReturnsToTheRoot() async throws {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingAFolderWithOnePassword()
+        model(of: navigationController.topViewController)?.navigation.addPassword("email")
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        editor.name = "other/new"
+        editor.password = "typed"
+
+        try await deleteTheOnlyPassword()
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 2)
+        editor.save()
+
+        await waitUntilRoot(navigationController)
+        XCTAssertNotNil(environment.passwordStore.fetchPasswordEntity(with: "other/new.gpg"))
+        withExtendedLifetime(coordinator) {}
+    }
+
+    func testAFailedAddAfterTheFolderWasDeletedShowsTheErrorOnTheRoot() async throws {
+        let (coordinator, navigationController) = try await makeCoordinatorShowingAFolderWithOnePassword()
+        _ = try await environment.passwordStore.add(password: Password(name: "github", path: "github.gpg", plainText: "secret\n"))
+        model(of: navigationController.topViewController)?.navigation.addPassword("email")
+        let editor = try XCTUnwrap(editorModel(of: navigationController))
+        editor.name = "github"
+        editor.password = "typed"
+
+        try await deleteTheOnlyPassword()
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(navigationController.viewControllers.count, 2)
+        editor.save()
+
+        await waitUntilRoot(navigationController)
+        try await Task.sleep(for: .milliseconds(700))
+        let alert = try XCTUnwrap(navigationController.presentedViewController as? UIAlertController)
+        XCTAssertEqual(alert.message, AppError.passwordDuplicated.localizedDescription)
+        withExtendedLifetime(coordinator) {}
+    }
+
     func testCancellingTheAddFormOfAFolderThatWasDeletedReturnsToTheRoot() async throws {
         let (coordinator, navigationController) = try await makeCoordinatorShowingAFolderWithOnePassword()
         model(of: navigationController.topViewController)?.navigation.addPassword("email")

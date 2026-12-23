@@ -101,14 +101,25 @@ final class PasswordsCoordinator: NSObject {
             guard let self else {
                 return
             }
-            dismissPresented {
-                // The list of a deleted folder stays under the form; a saved password brings the folder back.
-                if case .cancel = result {
+            // The list of a deleted folder stays under the form. It reloads once the form is gone and the add has ended,
+            // since a saved password may bring the folder back.
+            var isFormClosed = false
+            var isAdding = false
+            let catchUp = { [weak list] in
+                if isFormClosed, !isAdding {
                     (list as? UIHostingController<PasswordListView>)?.rootView.model.reload()
                 }
             }
             if case let .save(password) = result, let list {
-                passwordManager(in: list).addPassword(with: password)
+                isAdding = true
+                passwordManager(in: list).addPassword(with: password) {
+                    isAdding = false
+                    catchUp()
+                }
+            }
+            dismissPresented {
+                isFormClosed = true
+                catchUp()
             }
         }
         present(editor)
