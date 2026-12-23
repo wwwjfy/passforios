@@ -19,8 +19,9 @@ public final class PasscodeLock: Sendable {
         self.keyStore = keyStore
     }
 
+    /// Also `true` when the store cannot tell, so that a read error does not skip the lock.
     public var hasPasscode: Bool {
-        passcode != nil
+        (try? keyStore.exists(key: Self.identifier)) ?? true
     }
 
     public func save(passcode: String) {

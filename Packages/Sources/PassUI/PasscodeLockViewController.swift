@@ -141,11 +141,33 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
         view.addGestureRecognizer(tap)
     }
 
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        for name in [UIApplication.didBecomeActiveNotification, UIApplication.protectedDataDidBecomeAvailableNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(unlockIfNoPasscodeIsSet), name: name, object: nil)
+        }
+    }
+
     override open func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if unlockIfNoPasscodeIsSet() {
+            return
+        }
         if let biometryAuthButton {
             bioButtonPressedAction(biometryAuthButton)
         }
+    }
+
+    /// The lock is also shown when the keychain cannot be read. Opens it once the keychain tells that there is no passcode,
+    /// since nothing typed could match then.
+    @objc
+    @discardableResult
+    private func unlockIfNoPasscodeIsSet() -> Bool {
+        guard viewIfLoaded?.window != nil, !isBeingDismissed, !passcodeLock.hasPasscode else {
+            return false
+        }
+        passcodeLockDidSucceed()
+        return true
     }
 
     private func dismissPasscodeLock(completionHandler: (() -> Void)? = nil) {
@@ -194,6 +216,9 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
 
     @objc
     func forgotPasscodeButtonPressedAction(_: UIButton) {
+        if unlockIfNoPasscodeIsSet() {
+            return
+        }
         let alert = UIAlertController(title: "ResetPass".localize(), message: "ResetPassExplanation.".localize(), preferredStyle: UIAlertController.Style.alert)
         alert.addAction(
             UIAlertAction(title: "ErasePasswordStoreData".localize(), style: UIAlertAction.Style.destructive) { [unowned self] _ in
@@ -227,7 +252,7 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
     }
 
     override public func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        if textField == passcodeTextField {
+        if textField == passcodeTextField, !unlockIfNoPasscodeIsSet() {
             if !passcodeLock.check(passcode: textField.text ?? "") {
                 passcodeTextField?.placeholder =
                     "TryAgain".localize()
@@ -243,6 +268,8 @@ open class PasscodeLockViewController: UIViewController, UITextFieldDelegate {
     func passcodeTextFieldDidChange(_ textField: UITextField) {
         if passcodeLock.check(passcode: textField.text ?? "") {
             passcodeLockDidSucceed()
+        } else {
+            unlockIfNoPasscodeIsSet()
         }
     }
 
