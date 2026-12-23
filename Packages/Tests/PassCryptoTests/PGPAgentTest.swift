@@ -450,6 +450,26 @@ final class PGPAgentTest: XCTestCase {
         XCTAssertEqual(decrypted, testData)
     }
 
+    func testImportKeysWithoutPrivateKeyNeverWritesTheStoredPrivateKey() async throws {
+        let privateKey = PGPKey.PRIVATE.getKeychainKey()
+        let keyStores = [
+            FailingKeyStore(failingKey: privateKey),
+            FailingKeyStore(unreadableKey: privateKey),
+            FailingKeyStore(erroringKey: privateKey),
+        ]
+
+        for keyStore in keyStores {
+            keyStore.store.add(string: RSA2048.publicKey, for: PGPKey.PUBLIC.getKeychainKey())
+            keyStore.store.add(string: RSA2048.privateKey, for: privateKey)
+            let pgpAgent = PGPAgent(keyStore: keyStore, settings: settings)
+
+            try await pgpAgent.importKeys(publicArmoredKey: ED25519.publicKey, privateArmoredKey: nil)
+
+            XCTAssertEqual(keyStore.store.get(for: PGPKey.PUBLIC.getKeychainKey()), ED25519.publicKey)
+            XCTAssertEqual(keyStore.store.get(for: privateKey), RSA2048.privateKey)
+        }
+    }
+
     func testImportKeysWithoutAnyPrivateKeyStoresEmptyPrivateKey() async throws {
         try await pgpAgent.importKeys(publicArmoredKey: ED25519.publicKey, privateArmoredKey: nil)
 

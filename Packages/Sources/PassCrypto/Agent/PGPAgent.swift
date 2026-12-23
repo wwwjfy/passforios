@@ -32,8 +32,8 @@ public actor PGPAgent {
     }
 
     /// Stores the keys and forgets remembered passphrases only if both keys load; otherwise the stored keys and passphrases
-    /// stay. A `nil` private key keeps the stored one as it is. An empty private key is allowed (YubiKey only); any other
-    /// new private text must yield at least one private key. The public text must not hold private keys.
+    /// stay. A `nil` private key leaves the stored one untouched, readable or not; an empty one is stored only if there is
+    /// none. An empty private key is allowed (YubiKey only); any other new private text must yield at least one private key. The public text must not hold private keys.
     public func importKeys(publicArmoredKey: String, privateArmoredKey newPrivateArmoredKey: String?) throws {
         let privateArmoredKey = newPrivateArmoredKey ?? keyStore.get(for: PGPKey.PRIVATE.getKeychainKey()) ?? ""
         guard (publicArmoredKey + privateArmoredKey).unicodeScalars.allSatisfy(\.isASCII) else {
@@ -44,17 +44,21 @@ public actor PGPAgent {
               newPrivateArmoredKey == nil || pgpInterface.hasWellFormedPrivateKeys else {
             throw AppError.keyImport
         }
-        try storeKeys(publicArmoredKey: publicArmoredKey, privateArmoredKey: privateArmoredKey)
+        let privateArmoredKeyToStore = newPrivateArmoredKey ?? (isKnownMissing(PGPKey.PRIVATE) ? "" : nil)
+        try storeKeys(publicArmoredKey: publicArmoredKey, privateArmoredKey: privateArmoredKeyToStore)
         keyStore.removeAllContent(withPrefix: Globals.pgpKeyPassphrase)
         self.pgpInterface = pgpInterface
     }
 
     /// Puts the previous public key back if the private key cannot be stored. A previous key that exists, or may
     /// exist, but cannot be read is left replaced rather than deleted.
-    private func storeKeys(publicArmoredKey: String, privateArmoredKey: String) throws {
+    private func storeKeys(publicArmoredKey: String, privateArmoredKey: String?) throws {
         let previousPublicKey = keyStore.get(for: PGPKey.PUBLIC.getKeychainKey())
         let canRestorePublicKey = previousPublicKey != nil || isKnownMissing(PGPKey.PUBLIC)
         try keyStore.add(string: publicArmoredKey, for: PGPKey.PUBLIC.getKeychainKey())
+        guard let privateArmoredKey else {
+            return
+        }
         do {
             try keyStore.add(string: privateArmoredKey, for: PGPKey.PRIVATE.getKeychainKey())
         } catch {
